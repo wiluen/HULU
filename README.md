@@ -20,7 +20,7 @@ hulu_artifact/
   scripts/          # offline pipeline entry points
   prompts/          # general LLM prompts for atom extraction/merging/DAG composition
   configs/          # symptom-to-root-cause grouping files
-  outputs/          # released construction outputs and statistics
+  outputs/          # released construction outputs
   examples/         # one readable end-to-end construction example
   agent_framework/  # online HULU RCA agent derived from Cloud-OpsBench ReAct
   requirements.txt
@@ -135,9 +135,6 @@ outputs/offline_construction/<system>/<fault_category>/
   core_paths.yaml         # root-cause-level backbone paths and backbone atoms
 ```
 
-`outputs/statistics/` contains the atom-count summaries used to report the
-construction pipeline size. See `outputs/README.md` for the exact output format.
-
 `examples/boutique_infrastructure_case3_containerd_unavailable/` gives one
 readable end-to-end example, including source trajectories, extracted atoms,
 merged atoms, transition edges, and backbone atoms.
@@ -195,18 +192,6 @@ Run diagnosis:
 ```bash
 python run.py
 ```
-
-For a sampled category/root-cause test run:
-
-```bash
-python scripts/run_symptom_category_tests.py \
-  --fault-type codedefect \
-  --root-causes code_memory_leak \
-  --split test \
-  --sample-size 3
-```
-
-Use `--dry-run` to print the selected cases without calling the model.
 
 ### Evaluation
 

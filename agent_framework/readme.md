@@ -31,7 +31,6 @@ agent_framework/
   prompts/        # base RCA prompt and prompt utilities
   atom_cards/     # released symptom DAGs and atom cards
   configs/        # sanitized example config and test split
-  scripts/        # helper scripts for category/root-cause runs
   tests/          # lightweight runtime tests
 ```
 
@@ -49,18 +48,6 @@ Set the model endpoint, `OPENAI_API_KEY`, `diagnosis.dataset_root`, and
 ```bash
 python run.py
 ```
-
-For a sampled root-cause run:
-
-```bash
-python scripts/run_symptom_category_tests.py \
-  --fault-type codedefect \
-  --root-causes code_memory_leak \
-  --split test \
-  --sample-size 3
-```
-
-Use `--dry-run` to inspect selected cases without calling the model.
 
 ## Evaluation
 
