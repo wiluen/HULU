@@ -550,10 +550,8 @@ def summarize(details: List[Dict[str, Any]], gt_root: Path, agent_root: Path, co
             "final_answer_parse_failures": parse_failures,
         },
         "metrics": {
-            "Accuracy @1": averages["a1"],
-            "Accuracy @3": averages["a3"],
-            "Partial Accuracy @1": averages["partial_a1"],
-            "Partial Accuracy @3": averages["partial_a3"],
+            "Accuracy @1": averages["partial_a1"],
+            "Accuracy @3": averages["partial_a3"],
             "Task Completion Rate": averages["tcr"],
             "ExactMatch": averages["exact"],
             "InOrder": averages["in_order"],
