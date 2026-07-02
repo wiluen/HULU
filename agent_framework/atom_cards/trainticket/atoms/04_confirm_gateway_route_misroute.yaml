@@ -1,0 +1,18 @@
+atom_id: service.confirm_gateway_route_misroute
+name: confirm_gateway_route_misroute
+intent: 'Compare the failing request path with the gateway route rule and configured backend target
+  to test whether a route-to-backend mismatch explains the observed HTTP error. The HTTP
+  status code is evidence context, not a precondition for this gateway-route check.
+
+  '
+core_action: GetAppYAML(app_name=<gateway_service>)
+optional_actions:
+- GetResources(resource_type=configmaps, namespace=<namespace>, name=<gateway_route_configmap>, output_yaml=true)
+- GetErrorLogs(namespace=<namespace>, service_name=<gateway_service>) -> GetAppYAML(app_name=<gateway_service>)
+expected_evidence:
+- gateway_route_path
+- expected_backend
+- configured_backend
+- route_target_mismatch
+- root_cause_gateway_misrouted
+- root_cause_confirmation

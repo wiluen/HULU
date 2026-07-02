@@ -1,0 +1,479 @@
+system: trainticket
+fault_category: performance
+root_causes:
+  pod_network_delay:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Inspect performance alerts to identify whether latency degradation
+        has a dominant anomalous service or a widespread systemic scope, using only
+        alert evidence and service-topology reasoning available at the beginning of
+        the investigation.
+      merged_description: Retrieve active performance alerts and preserve whether
+        the evidence points to a dominant latency service or to widespread degradation
+        across services. Interpret the dominant service as the service with the largest
+        relative latency increase, strongest throughput drop, or the most plausible
+        upstream position when many services degrade together.
+      when_to_load:
+        hard:
+        - service quality degradation reported
+        - performance alerts not yet inspected
+        soft:
+        - high latency or throughput drop symptoms
+        negative:
+        - dominant latency service already identified
+      precondition: Service quality degradation is reported and performance alerts
+        have not been inspected.
+      primary_path: GetAlerts()
+      alternative_paths: []
+      expected_evidence_output:
+      - performance_alert_summary
+      - latency_delta_ranked_services
+      - throughput_drop_signals
+      - dominant_latency_service
+      - candidate_latency_root_service
+      - widespread_degradation_scope
+      - upstream_candidate_preferred_when_widespread
+      - dominant_latency_service_identified
+      - widespread_degradation_observed
+      candidate_decision_made:
+      - condition: Performance alerts reveal a single dominant service with the most
+          extreme latency delta, throughput drop, or upstream explanatory position.
+        decision: dominant_latency_service_identified
+        evidence_output:
+        - dominant_latency_service_identified
+        - dominant_latency_service
+        - candidate_latency_root_service
+        - latency_delta_ranked_services
+        - throughput_drop_signals
+        source_atom_ids:
+        - qwen3.5-plus-performance-case1_a1
+        - qwen3.5-plus-performance-case3_a1
+        - qwen3.5-plus-performance-case9_a1
+        - qwen3.5-plus-performance-case17_a1
+        - qwen3.5-plus-performance-case2_a1
+        - qwen3.5-plus-performance-case11_a1
+      - condition: Performance alerts show widespread degradation across many services;
+          choose the most plausible upstream candidate for exclusion-based diagnosis.
+        decision: widespread_degradation_observed
+        evidence_output:
+        - widespread_degradation_observed
+        - widespread_degradation_scope
+        - upstream_candidate_preferred_when_widespread
+        - candidate_latency_root_service
+        source_atom_ids:
+        - qwen3.5-plus-performance-case4_a1
+      quality: clean
+      quality_note: 'Manually reviewed: mutually exclusive alert-localization outcomes
+        have separate source provenance. Candidate service selection is an interpretation
+        of GetAlerts output, not an added tool step.'
+      source_atom_ids:
+      - qwen3.5-plus-performance-case1_a1
+      - qwen3.5-plus-performance-case3_a1
+      - qwen3.5-plus-performance-case9_a1
+      - qwen3.5-plus-performance-case17_a1
+      - qwen3.5-plus-performance-case2_a1
+      - qwen3.5-plus-performance-case11_a1
+      - qwen3.5-plus-performance-case4_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Exclude application-level errors by inspecting error logs
+        for the anomalous service.
+      merged_description: Retrieve error logs for the anomalous service to check for
+        runtime exceptions or application errors.
+      when_to_load:
+        hard:
+        - anomalous service identified
+        - pod is Running and Ready
+        - error logs not yet inspected
+        soft:
+        - nodes healthy
+        - dominant latency anomaly
+        negative:
+        - error logs already inspected
+        - application errors already found
+      precondition: An anomalous service has been localized and its pod is healthy;
+        error logs have not been inspected.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=<dominant_latency_service>)
+      alternative_paths:
+      - GetErrorLogs(namespace=train-ticket, service_name=<secondary_latency_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<dominant_latency_service>)
+        -> GetErrorLogs(namespace=train-ticket, service_name=<dependent_service>)
+      expected_evidence_output:
+      - application_error_status
+      - error_logs_empty
+      - application_errors_excluded
+      candidate_decision_made:
+      - condition: No error log entries found for the anomalous service.
+        decision: application_errors_excluded
+        evidence_output:
+        - application_errors_excluded
+        source_atom_ids:
+        - qwen3.5-plus-performance-case1_a4
+        - qwen3.5-plus-performance-case11_a4
+        - qwen3.5-plus-performance-case2_a3
+        - qwen3.5-plus-performance-case3_a3
+        - qwen3.5-plus-performance-case9_a3
+        - qwen3.5-plus-performance-case17_a3
+      quality: clean
+      quality_note: 'Manually reviewed: application-error exclusion evidence key is
+        exposed for downstream loading.'
+      source_atom_ids:
+      - qwen3.5-plus-performance-case1_a4
+      - qwen3.5-plus-performance-case11_a4
+      - qwen3.5-plus-performance-case2_a3
+      - qwen3.5-plus-performance-case3_a3
+      - qwen3.5-plus-performance-case9_a3
+      - qwen3.5-plus-performance-case17_a3
+    - merged_id: m3
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Verify pod surface health to exclude pod crashes, restarts,
+        or readiness failures.
+      merged_description: List pods in namespace and describe failing ones to check
+        status, readiness, and restarts.
+      when_to_load:
+        hard:
+        - performance degradation or latency anomaly identified
+        - pod health not yet checked
+        soft:
+        - dominant latency service localized
+        - nodes healthy
+        negative:
+        - pod surface health already confirmed
+      precondition: Pod health has not been inspected; performance degradation observed.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=train-ticket, show_labels=true)
+      expected_evidence_output:
+      - pod_surface_health
+      - no_recent_restarts
+      - pod_surface_health_confirmed
+      candidate_decision_made:
+      - condition: All pods are Running, Ready, with no recent restarts.
+        decision: pod_surface_health_confirmed
+        evidence_output:
+        - pod_surface_health_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-performance-case1_a3
+        - qwen3.5-plus-performance-case3_a2
+        - qwen3.5-plus-performance-case4_a3
+        - qwen3.5-plus-performance-case9_a2
+        - qwen3.5-plus-performance-case11_a2
+        - qwen3.5-plus-performance-case17_a2
+      quality: clean
+      quality_note: 'Manually reviewed: pod-health confirmation key is exposed for
+        downstream loading.'
+      source_atom_ids:
+      - qwen3.5-plus-performance-case1_a3
+      - qwen3.5-plus-performance-case3_a2
+      - qwen3.5-plus-performance-case4_a3
+      - qwen3.5-plus-performance-case9_a2
+      - qwen3.5-plus-performance-case11_a2
+      - qwen3.5-plus-performance-case17_a2
+    - merged_id: m4
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Verify cluster node health to exclude node-level resource
+        pressure or readiness issues.
+      merged_description: Inspect node conditions for MemoryPressure, DiskPressure,
+        PIDPressure, and readiness.
+      when_to_load:
+        hard:
+        - performance degradation alerts observed
+        - node health not verified
+        soft:
+        - widespread degradation
+        - dominant service identified
+        negative:
+        - node health already confirmed
+      precondition: Node health is unknown; performance degradation alerts observed.
+      primary_path: GetClusterConfiguration()
+      alternative_paths: []
+      expected_evidence_output:
+      - node_health_status
+      - node_pressure_exclusion
+      - node_health_confirmed
+      candidate_decision_made:
+      - condition: All nodes are Ready with no memory, disk, or PID pressure conditions.
+        decision: node_health_confirmed
+        evidence_output:
+        - node_health_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-performance-case1_a2
+        - qwen3.5-plus-performance-case4_a2
+      quality: clean
+      quality_note: 'Manually reviewed: node-health confirmation key is exposed for
+        downstream loading.'
+      source_atom_ids:
+      - qwen3.5-plus-performance-case1_a2
+      - qwen3.5-plus-performance-case4_a2
+    - merged_id: m5
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Check kube-proxy service node health to exclude network routing
+        component failure.
+      merged_description: Inspect kube-proxy systemd service status on one worker
+        node.
+      when_to_load:
+        hard:
+        - performance degradation is systemic
+        - pod health normal
+        - node health normal
+        - network routing component not yet verified
+        soft: []
+        negative:
+        - kube-proxy already confirmed healthy
+      precondition: Systemic degradation with healthy pods/nodes; kube-proxy status
+        unknown.
+      primary_path: CheckNodeServiceStatus(node_name=<sample_worker_node>, service_name=kube-proxy)
+      alternative_paths: []
+      expected_evidence_output:
+      - kube_proxy_active
+      - kube_proxy_healthy
+      candidate_decision_made:
+      - condition: kube-proxy service is active and running normally.
+        decision: kube_proxy_healthy
+        evidence_output:
+        - kube_proxy_healthy
+        source_atom_ids:
+        - qwen3.5-plus-performance-case4_a4
+      quality: clean
+      quality_note: 'Manually reviewed: concrete worker node is parameterized and
+        kube-proxy decision key is exposed.'
+      source_atom_ids:
+      - qwen3.5-plus-performance-case4_a4
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Assess whether downstream services could be causing latency
+        by inspecting the service's dependency graph.
+      merged_description: Query dependency graph of anomalous service to determine
+        if it is a leaf node.
+      when_to_load:
+        hard:
+        - anomalous service identified
+        - pod is Running
+        soft:
+        - no error logs found
+        - latency degradation alerts
+        negative:
+        - downstream dependencies already analyzed
+        - root cause already confirmed
+      precondition: Anomalous service healthy; dependency graph unknown.
+      primary_path: GetServiceDependencies(service_name=<dominant_latency_service>)
+      alternative_paths:
+      - GetServiceDependencies(service_name=<secondary_latency_service>)
+      - GetServiceDependencies(service_name=<dominant_latency_service>) -> inspect
+        downstream latency metrics
+      expected_evidence_output:
+      - service_dependency_context
+      - leaf_node_status
+      - downstream_call_absence
+      - downstream_latency_propagation_excluded
+      - downstream_dependencies_identified
+      candidate_decision_made:
+      - condition: The anomalous service is a leaf node with no downstream calls.
+        decision: downstream_latency_propagation_excluded
+        evidence_output:
+        - downstream_latency_propagation_excluded
+        - leaf_node_status
+        - downstream_call_absence
+        source_atom_ids:
+        - qwen3.5-plus-performance-case2_a4
+        - qwen3.5-plus-performance-case17_a4
+      - condition: The anomalous service has downstream dependencies that must be
+          considered before final attribution.
+        decision: downstream_dependencies_identified
+        evidence_output:
+        - downstream_dependencies_identified
+        - service_dependency_context
+        source_atom_ids:
+        - qwen3.5-plus-performance-case11_a3
+      quality: clean
+      quality_note: 'Manually reviewed: leaf-node and has-downstream outcomes have
+        separate source provenance.'
+      source_atom_ids:
+      - qwen3.5-plus-performance-case2_a4
+      - qwen3.5-plus-performance-case17_a4
+      - qwen3.5-plus-performance-case11_a3
+    - merged_id: m7
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the application processes requests normally
+        without internal errors, and attribute latency to pod network delay.
+      merged_description: Inspect recent application logs to verify successful internal
+        processing and confirm network-level delay attribution.
+      when_to_load:
+        hard:
+        - anomalous service identified
+        - pod healthy
+        - no application errors
+        - leaf node (no downstream dependencies)
+        soft: []
+        negative:
+        - recent logs already inspected
+      precondition: Anomalous service is a leaf node, pod healthy, no application
+        errors; recent logs not inspected.
+      primary_path: GetRecentLogs(namespace=train-ticket, service_name=<dominant_latency_service>)
+      alternative_paths:
+      - GetRecentLogs(namespace=train-ticket, service_name=<secondary_latency_service>)
+      expected_evidence_output:
+      - recent_log_summary
+      - application_processing_success
+      - pod_network_delay_attribution
+      candidate_decision_made:
+      - condition: Recent logs show successful request processing without internal
+          errors, consistent with network delay.
+        decision: pod_network_delay_attribution
+        evidence_output:
+        - pod_network_delay_attribution
+        source_atom_ids:
+        - qwen3.5-plus-performance-case2_a5
+        - qwen3.5-plus-performance-case17_a5
+      quality: clean
+      quality_note: 'Manually reviewed: concrete service names are parameterized.'
+      source_atom_ids:
+      - qwen3.5-plus-performance-case2_a5
+      - qwen3.5-plus-performance-case17_a5
+    - merged_id: m8
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Confirm root cause pod_network_delay by inspecting recent
+        application logs for normal internal processing despite externally observed
+        latency degradation, after pod health and application errors have been excluded.
+      merged_description: Retrieve recent logs for the alert-selected latency candidate
+        and compare internal processing evidence with external latency alerts. Because
+        chaosblade-injected pod network delay leaves no durable configuration artifact,
+        this atom closes the diagnosis by exclusion rather than by finding an explicit
+        config marker. The terminal root cause label emitted by this atom is pod_network_delay.
+      when_to_load:
+        hard:
+        - anomalous service identified
+        - pods Running
+        - error logs empty
+        - pod_network_delay suspected
+        soft:
+        - node health normal
+        - extreme latency spike metrics
+        negative:
+        - root cause already confirmed
+        - application errors already found
+      precondition: Anomalous service healthy, no application errors; pod_network_delay
+        suspected but not confirmed.
+      primary_path: GetRecentLogs(namespace=train-ticket, service_name=<dominant_latency_service>)
+      alternative_paths:
+      - GetRecentLogs(namespace=train-ticket, service_name=<secondary_latency_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<dependent_service>)
+      expected_evidence_output:
+      - recent_log_analysis
+      - internal_processing_vs_external_latency_discrepancy
+      - pod_surface_health_confirmed
+      - application_errors_excluded
+      - no_direct_delay_artifact_expected
+      - exclusion_based_network_delay_attribution
+      - pod_network_delay_attribution
+      - root_cause_pod_network_delay
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: Recent logs show normal internal processing or no application errors
+          while alerts show high external latency; pod health was already normal.
+        decision: root_cause_pod_network_delay_confirmed_by_exclusion
+        evidence_output:
+        - recent_log_analysis
+        - internal_processing_vs_external_latency_discrepancy
+        - application_errors_excluded
+        - pod_surface_health_confirmed
+        - no_direct_delay_artifact_expected
+        - exclusion_based_network_delay_attribution
+        - pod_network_delay_attribution
+        - root_cause_pod_network_delay
+        - root_cause_confirmation
+        source_atom_ids:
+        - qwen3.5-plus-performance-case1_a5
+        - qwen3.5-plus-performance-case3_a4
+        - qwen3.5-plus-performance-case9_a4
+        - qwen3.5-plus-performance-case11_a5
+      quality: clean
+      quality_note: 'Manually reviewed: concrete service names are parameterized.
+        This is an exclusion-based attribution atom: pod network delay is inferred
+        after alert selection, pod-surface health, and application-error exclusions.'
+      source_atom_ids:
+      - qwen3.5-plus-performance-case1_a5
+      - qwen3.5-plus-performance-case3_a4
+      - qwen3.5-plus-performance-case9_a4
+      - qwen3.5-plus-performance-case11_a5
+    - merged_id: m9
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Check dependencies and network connectivity to confirm pod
+        network delay as root cause.
+      merged_description: Inspect service dependencies and conduct TCP connectivity
+        test to distinguish network delay from downstream bottleneck.
+      when_to_load:
+        hard:
+        - pods normal
+        - error logs empty
+        - recent logs normal
+        - dependencies/connectivity not verified
+        soft: []
+        negative: []
+      precondition: All application-level checks normal; dependencies and connectivity
+        need verification.
+      primary_path: GetServiceDependencies(service_name=<dominant_latency_service>)
+        -> CheckServiceConnectivity(service_name=<dominant_latency_service>, port=<service_port>,
+        namespace=train-ticket)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_dependency_context
+      - service_connectivity_status
+      - pod_network_delay_attribution
+      candidate_decision_made:
+      - condition: No single downstream dependency explains latency; TCP connectivity
+          shows delay but not total reachability failure.
+        decision: pod_network_delay_attribution
+        evidence_output:
+        - pod_network_delay_attribution
+        source_atom_ids:
+        - qwen3.5-plus-performance-case3_a5
+      quality: clean
+      quality_note: 'Manually reviewed: concrete service name and port are parameterized.'
+      source_atom_ids:
+      - qwen3.5-plus-performance-case3_a5
+    - merged_id: m10
+      action_verb: check
+      atom_type: confirmation
+      diagnostic_intent: Test connectivity to a service to detect network reachability
+        or delay.
+      merged_description: Attempt a TCP connection to the service port to confirm
+        network-level fault.
+      when_to_load:
+        hard:
+        - pods and nodes are healthy
+        - kube-proxy confirmed healthy
+        - network-level issue suspected
+        soft: []
+        negative:
+        - service connectivity already tested
+      precondition: Health checks passed; network-level issue suspected, connectivity
+        not tested.
+      primary_path: CheckServiceConnectivity(service_name=<dominant_latency_service>,
+        port=<service_port>, namespace=train-ticket)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_connectivity_failure
+      - network_reachability_failure_confirmed
+      candidate_decision_made:
+      - condition: Connection to the service fails.
+        decision: network_reachability_failure_confirmed
+        evidence_output:
+        - network_reachability_failure_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-performance-case4_a5
+      quality: clean
+      quality_note: 'Manually reviewed: concrete service name and port are parameterized;
+        connectivity decision key is exposed.'
+      source_atom_ids:
+      - qwen3.5-plus-performance-case4_a5

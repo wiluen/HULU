@@ -1,0 +1,19 @@
+atom_id: runtime.confirm_sidecar_port_conflict
+name: confirm_sidecar_port_conflict
+intent: 'Confirm sidecar/application port conflict by inspecting deployment YAML, sidecar logs,
+  or service reachability on the conflicting port.
+
+  '
+core_action: GetAppYAML(app_name=<affected_service>) -> GetRecentLogs(namespace=<namespace>, service_name=<affected_service>, container=istio-proxy)
+optional_actions:
+- CheckServiceConnectivity(service_name=<affected_service>, port=<conflicting_port>, namespace=<namespace>)
+- GetResources(resource_type=deployments, namespace=<namespace>, name=<affected_workload>, output_yaml=true)
+expected_evidence:
+- deployment_port_configuration
+- deployment_container_port_configuration
+- sidecar_statusport_annotation
+- istio_sidecar_port_annotation
+- istio_proxy_port_binding_logs
+- service_reachability_status
+- verified_port_conflict
+- root_cause_confirmed

@@ -1,0 +1,16 @@
+atom_id: scheduling.confirm_node_cordon_status
+name: confirm_node_cordon_status
+intent: 'Confirm node_cordon_mismatch when every node that satisfies the Pod''s selector or required affinity
+  is administratively unschedulable through spec.unschedulable=true, SchedulingDisabled, or node.kubernetes.io/unschedulable:NoSchedule.
+  This Kubernetes cordon marker is not an ordinary taint/toleration mismatch.
+
+  '
+core_action: GetClusterConfiguration()
+optional_actions:
+- GetResources(resource_type=nodes)
+- DescribeResource(resource_type=node, name=<candidate_node>)
+expected_evidence:
+- placement_matching_nodes
+- node_spec_unschedulable
+- unschedulable_taint_present
+- node_cordon_confirmed

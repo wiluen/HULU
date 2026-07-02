@@ -1,0 +1,11 @@
+atom_id: admission.locate_unreachable_downstream_service
+name: locate_unreachable_downstream_service
+intent: Using service dependencies and connectivity probes, locate which downstream service is unreachable.
+core_action: GetServiceDependencies(service_name=<entrypoint_workload>) -> CheckServiceConnectivity(service_name=<target_workload>,
+  port=7070, namespace=<application_namespace>) -> CheckServiceConnectivity(service_name=<target_workload>,
+  port=8080, namespace=<application_namespace>) -> CheckServiceConnectivity(service_name=<target_workload>,
+  port=9555, namespace=<application_namespace>)
+optional_actions: []
+expected_evidence:
+- unreachable_service_name
+- connectivity_status

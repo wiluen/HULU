@@ -1,0 +1,19 @@
+atom_id: shared.locate_pending_storage_workload
+name: locate_pending_storage_workload
+intent: 'Locate the Pending storage-backed pod and affected workload while retaining only the node/alert
+  context needed to enter PVC dependency classification.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>)
+- GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+- GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+expected_evidence:
+- pending_pod_identified
+- pending_pod_name
+- affected_workload
+- failing_service
+- pod_status_summary
+- active_alerts_summary
+- node_status_summary

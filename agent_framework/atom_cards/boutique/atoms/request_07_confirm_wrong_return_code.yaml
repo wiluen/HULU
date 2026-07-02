@@ -1,0 +1,18 @@
+atom_id: codedefect.confirm_wrong_return_code
+name: confirm_wrong_return_code
+intent: 'Confirm code_wrong_return only when the defect is at the return statement, response construction,
+  or status-code selection itself: valid inputs reach the function, but it unconditionally or incorrectly
+  returns an error, wrong status, or wrong response object. An error caused by input data being cleared,
+  omitted, nil, empty, defaulted, or passed to the wrong position does not by itself confirm code_wrong_return.
+
+  '
+core_action: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=<candidate_source_file>)
+optional_actions:
+- GetSourceCode(app_name=<service_name>, file_path=main.go)
+- GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+- GetSourceCode(app_name=<service_name>, file_path=rpc.go)
+expected_evidence:
+- source_code_evidence
+- valid_inputs_reach_return_path
+- incorrect_return_statement_or_response
+- code_wrong_return_confirmed

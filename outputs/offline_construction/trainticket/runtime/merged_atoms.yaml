@@ -1,0 +1,3873 @@
+system: trainticket
+fault_category: runtime
+root_causes:
+  db_connection_exhaustion:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate which services are experiencing failures when a service
+        disruption is reported.
+      merged_description: List all pods in the namespace to identify unhealthy statuses
+        and abnormal states.
+      when_to_load:
+        hard:
+        - service disruption reported
+        - affected workloads not yet identified
+        soft:
+        - partial service unreachability
+        - multiple services may be affected
+        negative:
+        - affected workloads already identified
+      precondition: Service disruption reported, no pod health baseline collected,
+        affected workloads not localized.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket)
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket)
+      expected_evidence_output:
+      - pod_health_baseline
+      - affected_workloads
+      - crash_loop_backoff_pods
+      candidate_decision_made:
+      - condition: Pod listing or runtime baseline localizes multiple services in
+          CrashLoopBackOff.
+        decision: affected_workloads_identified; inspect representative crashing service
+          logs
+        evidence_output:
+        - affected_workloads
+        - crash_loop_backoff_pods
+        source_atom_ids:
+        - gpt-5-ca-runtime-case2_a1
+        - deepseek-v3.2-runtime-case3_a2
+        - gemini-2.5-pro-runtime-case1_a1
+        - gemini-2.5-pro-runtime-case2_a1
+        - gpt-5-ca-runtime-case3_a1
+      quality: clean
+      quality_note: 'Manually reviewed: duplicate localization decisions collapsed
+        into one observed outcome.'
+      source_atom_ids:
+      - gpt-5-ca-runtime-case2_a1
+      - deepseek-v3.2-runtime-case3_a2
+      - gemini-2.5-pro-runtime-case1_a1
+      - gemini-2.5-pro-runtime-case2_a1
+      - gpt-5-ca-runtime-case3_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the crash reason of a CrashLoopBackOff pod by inspecting
+        pod details and error logs.
+      merged_description: Describe a CrashLoopBackOff pod to see container state and
+        events, and retrieve recent error logs to identify the failure reason.
+      when_to_load:
+        hard:
+        - at least one service pod is in CrashLoopBackOff
+        - crash reason is unknown
+        soft:
+        - multiple services are in CrashLoopBackOff
+        - database pods are running
+        - pod container exits with error code
+        negative:
+        - crash reason already classified
+      precondition: A CrashLoopBackOff pod exists and the crash reason has not been
+        determined.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      alternative_paths:
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, namespace=train-ticket, name=<affected_workload>)
+      expected_evidence_output:
+      - pod_state_details
+      - application_error_logs
+      - crash_reason
+      - db_connection_exhaustion
+      - pod_exit_error_code_1_no_root_cause
+      candidate_decision_made:
+      - condition: Application logs show MySQL connection pool failure with Too many
+          connections.
+        decision: crash_reason=db_connection_exhaustion
+        evidence_output:
+        - db_connection_exhaustion
+        - crash_reason
+        source_atom_ids:
+        - gpt-5-ca-runtime-case3_a2
+        - gemini-2.5-pro-runtime-case2_a2
+        - deepseek-v3.2-runtime-case3_a4
+      - condition: Pod events only show exit code 1/CrashLoopBackOff without the application-level
+          root cause.
+        decision: pod_exit_error_code_1_no_root_cause; inspect application logs
+        evidence_output:
+        - pod_exit_error_code_1_no_root_cause
+        - pod_state_details
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case3_a3
+      quality: clean
+      quality_note: 'Manually reviewed: pod-state classifier and log-based root-cause
+        classifier are separated.'
+      source_atom_ids:
+      - gpt-5-ca-runtime-case3_a2
+      - gemini-2.5-pro-runtime-case2_a2
+      - deepseek-v3.2-runtime-case3_a4
+      - deepseek-v3.2-runtime-case3_a3
+    - merged_id: m3
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm database connection exhaustion as the root cause
+        by inspecting error logs of a representative crashing service.
+      merged_description: Retrieve recent error logs of a representative failing service
+        to identify common error pattern.
+      when_to_load:
+        hard:
+        - multiple services are in CrashLoopBackOff
+        - crash cause needs to be diagnosed from application logs
+        soft: []
+        negative: []
+      precondition: Multiple services are CrashLoopBackOff and need log inspection
+        to determine if database connection exhaustion is the cause.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      alternative_paths:
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      expected_evidence_output:
+      - application_error_logs
+      - root_cause_confirmation
+      - db_connection_exhaustion_confirmed
+      candidate_decision_made:
+      - condition: Application error logs contain 'Too many connections' or other
+          database connection exhaustion evidence.
+        decision: root_cause_confirmed=db_connection_exhaustion
+        evidence_output:
+        - db_connection_exhaustion_confirmed
+        source_atom_ids:
+        - gpt-5-ca-runtime-case2_a2
+        - gemini-2.5-pro-runtime-case1_a2
+      quality: clean
+      quality_note: 'Manually reviewed: confirmation evidence key is declared.'
+      source_atom_ids:
+      - gpt-5-ca-runtime-case2_a2
+      - gemini-2.5-pro-runtime-case1_a2
+    - merged_id: m4
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the same database connection exhaustion error
+        occurs on another crashing service.
+      merged_description: Retrieve error logs for another affected service to cross-validate
+        the 'Too many connections' error.
+      when_to_load:
+        hard:
+        - one service shows database connection exhaustion errors
+        - another affected service needs cross-validation
+        soft: []
+        negative: []
+      precondition: Strong suspicion of db_connection_exhaustion from one service's
+        logs; another crashing service exists to validate.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - cross_service_error_confirmation
+      - db_connection_exhaustion_cross_validated
+      candidate_decision_made:
+      - condition: Another service's error logs also contain 'Too many connections'
+          error.
+        decision: cross_service_validation_pass=db_connection_exhaustion
+        evidence_output:
+        - db_connection_exhaustion_cross_validated
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case3_a6
+      quality: clean
+      quality_note: 'Manually reviewed: cross-service validation evidence key is declared.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case3_a6
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Verify whether the MySQL database is healthy after database
+        connection exhaustion is suspected.
+      merged_description: Check MySQL pod status and retrieve database error logs
+        to confirm the database is operational.
+      when_to_load:
+        hard:
+        - database connection exhaustion is suspected from application error logs
+        - MySQL pod health not yet inspected
+        soft:
+        - many services show 'Too many connections' error
+        negative:
+        - database pod status and logs already inspected
+      precondition: Application logs indicate database connection exhaustion and database
+        health verification is needed.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket, name=<mysql_workload>)
+      alternative_paths:
+      - GetErrorLogs(namespace=train-ticket, service_name=<mysql_service>)
+      expected_evidence_output:
+      - database_pod_status
+      - database_log_status
+      - database_operational
+      candidate_decision_made:
+      - condition: MySQL pod is Running (with optional restarts) and no error logs
+          found.
+        decision: database_operational
+        evidence_output:
+        - database_operational
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case3_a5
+        - deepseek-v3.2-runtime-case3_a8
+      quality: clean
+      quality_note: 'Manually reviewed: database-operational evidence key is declared.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case3_a5
+      - deepseek-v3.2-runtime-case3_a8
+    - merged_id: m6
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Check for infrastructure-level alerts or node problems that
+        could impact service availability.
+      merged_description: Check for system alerts and cluster node health to rule
+        out infrastructure issues.
+      when_to_load:
+        hard:
+        - service disruption reported
+        - infrastructure health not yet checked
+        soft: []
+        negative: []
+      precondition: User reports service availability disruption; no prior diagnostic
+        evidence.
+      primary_path: GetAlerts() -> GetClusterConfiguration()
+      alternative_paths: []
+      expected_evidence_output:
+      - cluster_health_status
+      - alert_status
+      - no_infrastructure_issues
+      candidate_decision_made:
+      - condition: No infrastructure alerts or node issues detected.
+        decision: no_infrastructure_issues; redirect to workload-level inspection
+        evidence_output:
+        - no_infrastructure_issues
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case3_a1
+      quality: clean
+      quality_note: 'Manually reviewed: infrastructure exclusion evidence key is declared.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case3_a1
+  db_readonly_mode:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify which services are failing and assess pod/infrastructure
+        health.
+      merged_description: Check active alerts and list pods/nodes to localize error‑producing
+        services and verify pod health.
+      when_to_load:
+        hard:
+        - service availability disruption reported
+        - affected services not yet localized
+        - no prior health baseline collected
+        soft:
+        - HTTP 5xx errors reported
+        - partial unreachability reported
+        negative:
+        - affected services already identified
+        - pod‑level failure already pinpointed
+        - baseline health already checked
+      precondition: Service disruption reported, and failing services have not yet
+        been pinpointed.
+      primary_path: GetAlerts()
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket, show_labels=true)
+      - GetResources(resource_type=pods, namespace=train-ticket)
+      - GetResources(resource_type=pods, namespace=train-ticket) -> GetErrorLogs(namespace=train-ticket,
+        service_name=<affected_service>) -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=train-ticket) -> GetResources(resource_type=services,
+        namespace=train-ticket)
+      - GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=train-ticket)
+      expected_evidence_output:
+      - affected_services
+      - pod_health_status
+      - alert_summary
+      - node_health_status
+      - service_health_overview
+      - affected_services_identified
+      - pod_health_ok
+      - no_infrastructure_anomaly_detected
+      candidate_decision_made:
+      - condition: Alerts or business-flow errors localize failing payment/order services
+          while pods are generally healthy.
+        decision: affected_services_identified; pod_health_ok
+        evidence_output:
+        - affected_services_identified
+        - affected_services
+        - pod_health_ok
+        source_atom_ids:
+        - gpt-5-ca-runtime-case7_a1
+        - gpt-5-ca-runtime-case8_a3
+        - gpt-5-ca-runtime-case9_a3
+        - deepseek-v3.2-runtime-case9_a1
+        - gemini-2.5-pro-runtime-case7_a1
+        - gpt-5-ca-runtime-case10_a5
+        - deepseek-v3.2-runtime-case10_a2
+        - deepseek-v3.2-runtime-case8_a1
+      - condition: Cluster/pod baseline shows no pod, service, or node-level anomaly.
+        decision: no_infrastructure_anomaly_detected; inspect service logs
+        evidence_output:
+        - no_infrastructure_anomaly_detected
+        - pod_health_status
+        - node_health_status
+        source_atom_ids:
+        - gpt-5-ca-runtime-case8_a1
+        - gpt-5-ca-runtime-case9_a1
+        - gpt-5-ca-runtime-case10_a1
+        - deepseek-v3.2-runtime-case10_a1
+      quality: clean
+      quality_note: 'Manually reviewed: alert localization and healthy baseline outcomes
+        have separate provenance.'
+      source_atom_ids:
+      - gpt-5-ca-runtime-case7_a1
+      - gpt-5-ca-runtime-case8_a3
+      - gpt-5-ca-runtime-case9_a3
+      - deepseek-v3.2-runtime-case9_a1
+      - gemini-2.5-pro-runtime-case7_a1
+      - gpt-5-ca-runtime-case8_a1
+      - gpt-5-ca-runtime-case9_a1
+      - gpt-5-ca-runtime-case10_a1
+      - deepseek-v3.2-runtime-case10_a1
+      - gpt-5-ca-runtime-case10_a5
+      - deepseek-v3.2-runtime-case10_a2
+      - deepseek-v3.2-runtime-case8_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the source of 500 errors from the affected service
+        and identify any downstream dependency failure.
+      merged_description: Inspect error logs of the failing service to determine if
+        errors are internal or caused by a downstream service.
+      when_to_load:
+        hard:
+        - a service experiencing HTTP 5xx errors has been identified
+        - error logs of that service not yet inspected
+        soft:
+        - pods of affected service are running
+        negative:
+        - error source already classified
+        - downstream service already identified
+      precondition: A service with HTTP 5xx errors is known and its error logs have
+        not yet been inspected.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=<entry_service>)
+      alternative_paths:
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=<entry_workload>)
+        -> GetErrorLogs(namespace=train-ticket, service_name=<entry_service>)
+      expected_evidence_output:
+      - error_log_analysis
+      - downstream_failure_source
+      - suspected_downstream_service
+      - failure_source
+      - downstream_service_identified
+      candidate_decision_made:
+      - condition: Entry or upstream service logs show HTTP 5xx responses coming from
+          a downstream payment dependency.
+        decision: failure_source=downstream_dependency; downstream_service_identified
+        evidence_output:
+        - failure_source
+        - downstream_service_identified
+        - downstream_failure_source
+        source_atom_ids:
+        - gpt-5-ca-runtime-case7_a2
+        - gpt-5-ca-runtime-case8_a4
+        - gpt-5-ca-runtime-case10_a6
+        - deepseek-v3.2-runtime-case8_a3
+        - deepseek-v3.2-runtime-case9_a2
+        - deepseek-v3.2-runtime-case10_a3
+        - gemini-2.5-pro-runtime-case7_a2
+        - gpt-5-ca-runtime-case9_a4
+      quality: clean
+      quality_note: 'Manually reviewed: duplicate downstream-localization branches
+        collapsed into one observed outcome.'
+      source_atom_ids:
+      - gpt-5-ca-runtime-case7_a2
+      - gpt-5-ca-runtime-case8_a4
+      - gpt-5-ca-runtime-case10_a6
+      - deepseek-v3.2-runtime-case8_a3
+      - deepseek-v3.2-runtime-case9_a2
+      - deepseek-v3.2-runtime-case10_a3
+      - gemini-2.5-pro-runtime-case7_a2
+      - gpt-5-ca-runtime-case9_a4
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify root cause of 500 errors from the downstream service
+        (e.g., database read‑only mode).
+      merged_description: Inspect error logs of the identified downstream service
+        to determine if the root cause is database read‑only mode.
+      when_to_load:
+        hard:
+        - downstream service causing HTTP 5xx errors has been identified
+        - error logs of downstream service not yet inspected for root cause
+        soft:
+        - database interaction suspected
+        - payment operations failing
+        - downstream service is ts‑payment‑service
+        negative:
+        - downstream service error logs already inspected
+        - root cause already confirmed
+      precondition: A downstream service is the source of 500 errors and its error
+        logs need inspection to determine root cause.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=<downstream_service>)
+      alternative_paths:
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=<downstream_workload>)
+        -> GetErrorLogs(namespace=train-ticket, service_name=<downstream_service>)
+      expected_evidence_output:
+      - downstream_error_logs
+      - root_cause_evidence
+      - root_cause_classified
+      candidate_decision_made:
+      - condition: Error logs contain MySQL read-only error about read‑only mode.
+        decision: root_cause=db_readonly_mode
+        evidence_output:
+        - root_cause_classified
+        - root_cause_evidence
+        source_atom_ids:
+        - gpt-5-ca-runtime-case10_a7
+        - deepseek-v3.2-runtime-case8_a4
+        - deepseek-v3.2-runtime-case9_a3
+        - deepseek-v3.2-runtime-case10_a4
+        - gpt-5-ca-runtime-case7_a3
+        - gpt-5-ca-runtime-case8_a5
+        - gpt-5-ca-runtime-case9_a5
+        - gemini-2.5-pro-runtime-case7_a3
+      quality: clean
+      quality_note: 'Manually reviewed: downstream-service log inspection is parameterized
+        separately from entry-service log inspection.'
+      source_atom_ids:
+      - gpt-5-ca-runtime-case10_a7
+      - deepseek-v3.2-runtime-case8_a4
+      - deepseek-v3.2-runtime-case9_a3
+      - deepseek-v3.2-runtime-case10_a4
+      - gpt-5-ca-runtime-case7_a3
+      - gpt-5-ca-runtime-case8_a5
+      - gpt-5-ca-runtime-case9_a5
+      - gemini-2.5-pro-runtime-case7_a3
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Check if any pod is unhealthy and could explain HTTP 5xx
+        errors for the service.
+      merged_description: List pods and check status to identify any unhealthy pods.
+      when_to_load:
+        hard:
+        - service experienced HTTP 5xx errors
+        - pod health status unknown
+        soft: []
+        negative:
+        - pods already verified all running
+      precondition: A service returns HTTP 5xx errors and pod health has not been
+        checked.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket, show_labels=false,
+        output_wide=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: All pods are Running and Ready.
+        decision: no_unhealthy_pod_found
+        evidence_output:
+        - pod_status_summary
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case8_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case8_a2
+    - merged_id: m5
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify routing health (gateway config, logs, endpoints, labels)
+        to rule out routing misconfiguration causing disruption despite healthy pods.
+      merged_description: Inspect gateway service YAML, gateway error logs, deployment
+        labels, and service endpoints to verify routing is correctly configured.
+      when_to_load:
+        hard:
+        - all pods are Running and Ready
+        - service disruption persists
+        - routing health not yet verified
+        soft: []
+        negative:
+        - gateway configuration already verified and correct
+        - gateway error logs already checked
+        - root cause identified outside routing
+      precondition: All pods are running but disruption persists; routing misconfiguration
+        still needs to be ruled out.
+      primary_path: GetResources(resource_type=services, namespace=train-ticket) ->
+        GetResources(resource_type=services, namespace=train-ticket, name=<affected_workload>,
+        output_yaml=true)
+      alternative_paths:
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>) -> GetResources(resource_type=services,
+        namespace=train-ticket) -> GetResources(resource_type=endpoints, namespace=train-ticket)
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=<affected_workload>,
+        output_yaml=true)
+      expected_evidence_output:
+      - gateway_service_configuration
+      - gateway_error_logs
+      - service_routing_health
+      - endpoint_health
+      - deployment_label_selector_consistency
+      candidate_decision_made:
+      - condition: Gateway service selector and port configuration are valid.
+        decision: gateway_config_valid
+        evidence_output:
+        - gateway_service_configuration
+        source_atom_ids:
+        - gpt-5-ca-runtime-case10_a2
+      - condition: Gateway logs do not show an error explaining the symptom.
+        decision: gateway_error_logs_empty
+        evidence_output:
+        - gateway_error_logs
+        source_atom_ids:
+        - gpt-5-ca-runtime-case10_a3
+      - condition: Services have endpoints and routing health looks normal.
+        decision: service_routing_health_valid
+        evidence_output:
+        - service_routing_health
+        - endpoint_health
+        - gateway_error_logs
+        source_atom_ids:
+        - gpt-5-ca-runtime-case8_a2
+      - condition: Deployment labels match service selectors.
+        decision: no_selector_mismatch
+        evidence_output:
+        - deployment_label_selector_consistency
+        source_atom_ids:
+        - gpt-5-ca-runtime-case10_a4
+      quality: clean
+      quality_note: 'Manually reviewed: independent routing-exclusion checks have
+        separate provenance.'
+      source_atom_ids:
+      - gpt-5-ca-runtime-case10_a2
+      - gpt-5-ca-runtime-case10_a3
+      - gpt-5-ca-runtime-case8_a2
+      - gpt-5-ca-runtime-case10_a4
+    - merged_id: m6
+      action_verb: check
+      atom_type: diagnostic_step
+      diagnostic_intent: Retrieve database error logs to directly confirm database
+        read‑only mode.
+      merged_description: Retrieve MySQL database service error logs to look for read‑only
+        mode errors.
+      when_to_load:
+        hard:
+        - database fault suspected (e.g., read‑only mode indicated)
+        - database pods are running
+        - database error logs not yet checked
+        soft: []
+        negative:
+        - database error logs already checked
+      precondition: Database read‑only mode is suspected, database pods are running,
+        and logs not yet checked.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=<mysql_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - database_error_logs_check_result
+      candidate_decision_made:
+      - condition: No error logs returned for the database service.
+        decision: database_error_logs_empty
+        evidence_output:
+        - database_error_logs_check_result
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case9_a5
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case9_a5
+  deployment_zero_replicas:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Localize the affected service or workload from runtime baseline,
+        alerts, Services, and endpoints.
+      merged_description: Collect pod/service/endpoint status and alerts to identify
+        the service with HTTP errors, missing pods, or empty endpoints.
+      when_to_load:
+        hard:
+        - service availability disruption or partial unreachability is reported
+        - affected service or workload has not been localized
+        soft:
+        - HTTP 5xx alerts
+        - empty endpoints
+        - service instance missing symptoms
+        negative:
+        - affected service and workload are already localized
+      precondition: A runtime disruption is reported, but the affected service/workload
+        is unknown.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket) -> GetResources(resource_type=services,
+        namespace=train-ticket) -> GetResources(resource_type=endpoints, namespace=train-ticket)
+        -> GetAlerts()
+      alternative_paths:
+      - GetAlerts()
+      - GetResources(resource_type=endpoints, namespace=train-ticket)
+      - GetResources(resource_type=pods, namespace=train-ticket) -> GetAlerts()
+      expected_evidence_output:
+      - affected_service
+      - runtime_pod_status
+      - alert_details
+      - missing_pods
+      - empty_endpoints
+      - service_without_endpoints
+      - service_list
+      candidate_decision_made:
+      - condition: Alerts and pod/service baseline localize the failing service while
+          pods may appear generally healthy.
+        decision: affected_service_identified_from_alerts
+        evidence_output:
+        - affected_service
+        - alert_details
+        - runtime_pod_status
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case22_a1
+        - gpt-5-ca-runtime-case16_a1
+        - gpt-5-ca-runtime-case18_a1
+        - deepseek-v3.2-runtime-case16_a1
+        - deepseek-v3.2-runtime-case17_a1
+        - deepseek-v3.2-runtime-case18_a1
+        - deepseek-v3.2-runtime-case20_a1
+        - deepseek-v3.2-runtime-case21_a1
+        - deepseek-v3.2-runtime-case23_a1
+        - gpt-5-ca-runtime-case17_a3
+        - deepseek-v3.2-runtime-case21_a2
+        - qwen3.5-plus-runtime-case18_a1
+        - qwen3.5-plus-runtime-case24_a1
+        - gpt-5-ca-runtime-case20_a1
+        - gpt-5-ca-runtime-case23_a1
+        - gpt-5-ca-runtime-case24_a1
+        - deepseek-v3.2-runtime-case22_a1
+        - deepseek-v3.2-runtime-case24_a1
+        - gemini-2.5-pro-runtime-case16_a1
+        - gemini-2.5-pro-runtime-case17_a1
+        - gemini-2.5-pro-runtime-case18_a1
+        - gemini-2.5-pro-runtime-case21_a1
+        - gemini-2.5-pro-runtime-case22_a1
+        - gpt-5-ca-runtime-case21_a2
+        - gpt-5-ca-runtime-case22_a2
+      - condition: Service or endpoint listing shows an empty backend set or a service
+          without endpoints.
+        decision: affected_service_has_empty_endpoints_or_missing_backend
+        evidence_output:
+        - affected_service
+        - empty_endpoints
+        - service_without_endpoints
+        - service_list
+        source_atom_ids:
+        - gpt-5-ca-runtime-case16_a3
+        - gpt-5-ca-runtime-case18_a2
+        - gpt-5-ca-runtime-case18_a3
+      quality: clean
+      quality_note: Manual global merge from locate/check/inspect discovery atoms;
+        preserves alert and endpoint localization branches.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case22_a1
+      - gpt-5-ca-runtime-case16_a1
+      - gpt-5-ca-runtime-case18_a1
+      - deepseek-v3.2-runtime-case16_a1
+      - deepseek-v3.2-runtime-case17_a1
+      - deepseek-v3.2-runtime-case18_a1
+      - deepseek-v3.2-runtime-case20_a1
+      - deepseek-v3.2-runtime-case21_a1
+      - deepseek-v3.2-runtime-case23_a1
+      - gpt-5-ca-runtime-case17_a3
+      - deepseek-v3.2-runtime-case21_a2
+      - qwen3.5-plus-runtime-case18_a1
+      - qwen3.5-plus-runtime-case24_a1
+      - gpt-5-ca-runtime-case20_a1
+      - gpt-5-ca-runtime-case23_a1
+      - gpt-5-ca-runtime-case24_a1
+      - deepseek-v3.2-runtime-case22_a1
+      - deepseek-v3.2-runtime-case24_a1
+      - gemini-2.5-pro-runtime-case16_a1
+      - gemini-2.5-pro-runtime-case17_a1
+      - gemini-2.5-pro-runtime-case18_a1
+      - gemini-2.5-pro-runtime-case21_a1
+      - gemini-2.5-pro-runtime-case22_a1
+      - gpt-5-ca-runtime-case21_a2
+      - gpt-5-ca-runtime-case22_a2
+      - gpt-5-ca-runtime-case16_a3
+      - gpt-5-ca-runtime-case18_a2
+      - gpt-5-ca-runtime-case18_a3
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify whether the affected service has missing pods or
+        no matching backend workload.
+      merged_description: Inspect pods, labels, endpoints, and workload status to
+        determine whether the service has no running backend pods.
+      when_to_load:
+        hard:
+        - affected service is identified
+        - backend pod existence for that service is unknown
+        soft:
+        - empty endpoints
+        - service discovery failure
+        - suspected missing workload
+        negative:
+        - backend pods are already confirmed present
+      precondition: The service is localized, but the existence of matching backend
+        pods/workload instances is not established.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket, show_labels=true)
+        -> GetResources(resource_type=endpoints, namespace=train-ticket, name=<affected_service>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=train-ticket)
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=<affected_workload>)
+      - DescribeResource(resource_type=service, name=<affected_service>, namespace=train-ticket)
+      expected_evidence_output:
+      - missing_workload_confirmed
+      - zero_replicas
+      - missing_pods
+      - pod_existence_status
+      - pod_label_evidence
+      - missing_pods_detected
+      - endpoints_status
+      - pod_absence_confirmed
+      - deployment_scaling_events
+      - selector_mismatch
+      candidate_decision_made:
+      - condition: No pods or endpoints exist for the affected service/workload, indicating
+          a missing backend workload.
+        decision: missing_backend_workload_confirmed
+        evidence_output:
+        - missing_workload_confirmed
+        - missing_pods
+        - pod_existence_status
+        - pod_label_evidence
+        - missing_pods_detected
+        - endpoints_status
+        - pod_absence_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case21_a3
+        - deepseek-v3.2-runtime-case22_a6
+        - gemini-2.5-pro-runtime-case22_a2
+        - qwen3.5-plus-runtime-case18_a3
+        - qwen3.5-plus-runtime-case22_a6
+        - deepseek-v3.2-runtime-case23_a7
+        - deepseek-v3.2-runtime-case24_a2
+        - gemini-2.5-pro-runtime-case16_a2
+        - deepseek-v3.2-runtime-case16_a4
+        - deepseek-v3.2-runtime-case23_a4
+      - condition: Service selector inspection finds no matching pod labels, strengthening
+          the missing-pod diagnosis.
+        decision: no_matching_pods_for_service_selector
+        evidence_output:
+        - selector_mismatch
+        - missing_pods_detected
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case24_a3
+      quality: clean
+      quality_note: Manual global merge of pod/endpoint/selector checks that establish
+        the missing backend workload.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case21_a3
+      - deepseek-v3.2-runtime-case22_a6
+      - gemini-2.5-pro-runtime-case22_a2
+      - qwen3.5-plus-runtime-case18_a3
+      - qwen3.5-plus-runtime-case22_a6
+      - deepseek-v3.2-runtime-case23_a7
+      - deepseek-v3.2-runtime-case24_a2
+      - gemini-2.5-pro-runtime-case16_a2
+      - deepseek-v3.2-runtime-case24_a3
+      - deepseek-v3.2-runtime-case16_a4
+      - deepseek-v3.2-runtime-case23_a4
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Exclude Service, selector, port, application YAML, and sibling-service
+        configuration problems.
+      merged_description: Verify that the affected Service and related workloads are
+        configured correctly, so missing backends are not explained by selector, port,
+        or sibling configuration faults.
+      when_to_load:
+        hard:
+        - affected service or workload is localized
+        - service/deployment configuration has not been excluded
+        soft:
+        - HTTP 5xx symptoms persist
+        - missing endpoints or pods observed
+        negative:
+        - service or deployment misconfiguration is already confirmed
+      precondition: The affected service is known, but ordinary Service/deployment
+        configuration faults have not been excluded.
+      primary_path: DescribeResource(resource_type=service, name=<affected_service>,
+        namespace=train-ticket) -> DescribeResource(resource_type=deployment, name=<affected_workload>,
+        namespace=train-ticket)
+      alternative_paths:
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=<related_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      expected_evidence_output:
+      - service_selector_and_port_config
+      - selector_mismatch_excluded
+      - service_configuration_correct
+      - service_misconfiguration_excluded
+      - app_configuration_yaml
+      - configuration_validity
+      - service_yaml_verified
+      - other_service_replica_status
+      - cross_service_comparison
+      - unaffected_service_deployment_configuration
+      - deployment_configuration
+      candidate_decision_made:
+      - condition: Service selector, port, deployment YAML, and related-service configuration
+          checks do not explain the missing backend.
+        decision: ordinary_service_and_configuration_faults_excluded
+        evidence_output:
+        - service_selector_and_port_config
+        - selector_mismatch_excluded
+        - service_configuration_correct
+        - service_misconfiguration_excluded
+        - configuration_validity
+        - service_yaml_verified
+        - other_service_replica_status
+        - cross_service_comparison
+        - unaffected_service_deployment_configuration
+        - deployment_configuration
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case18_a2
+        - qwen3.5-plus-runtime-case22_a5
+        - gpt-5-ca-runtime-case16_a2
+        - gpt-5-ca-runtime-case17_a2
+        - gpt-5-ca-runtime-case20_a2
+        - gpt-5-ca-runtime-case22_a4
+        - gpt-5-ca-runtime-case24_a3
+        - gpt-5-ca-runtime-case23_a2
+        - gpt-5-ca-runtime-case17_a5
+        - gpt-5-ca-runtime-case17_a8
+        - deepseek-v3.2-runtime-case22_a5
+        - gpt-5-ca-runtime-case21_a4
+        - deepseek-v3.2-runtime-case16_a3
+        - deepseek-v3.2-runtime-case24_a5
+      quality: clean
+      quality_note: Manual global merge of configuration-exclusion atoms; keeps these
+        as exclusion evidence before zero-replica confirmation.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case18_a2
+      - qwen3.5-plus-runtime-case22_a5
+      - gpt-5-ca-runtime-case16_a2
+      - gpt-5-ca-runtime-case17_a2
+      - gpt-5-ca-runtime-case20_a2
+      - gpt-5-ca-runtime-case22_a4
+      - gpt-5-ca-runtime-case24_a3
+      - gpt-5-ca-runtime-case23_a2
+      - gpt-5-ca-runtime-case17_a5
+      - gpt-5-ca-runtime-case17_a8
+      - deepseek-v3.2-runtime-case22_a5
+      - gpt-5-ca-runtime-case21_a4
+      - deepseek-v3.2-runtime-case16_a3
+      - deepseek-v3.2-runtime-case24_a5
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Trace logs, dependencies, and connectivity to identify whether
+        errors point to a downstream service with missing instances.
+      merged_description: Inspect logs, dependency graphs, connectivity, and database/service
+        health to route from upstream errors to the downstream service whose instances
+        are missing.
+      when_to_load:
+        hard:
+        - affected entry service is known or logs mention downstream service discovery
+          failures
+        - downstream source of the 5xx/service-instance error is not yet classified
+        soft:
+        - Service Instance cannot be null
+        - HTTP 503/500 propagation
+        - downstream connectivity failure
+        negative:
+        - downstream failing service is already localized
+      precondition: An upstream service reports errors, but the downstream source
+        has not been localized or excluded.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+        -> GetServiceDependencies(service_name=<affected_service>) -> CheckServiceConnectivity(service_name=<downstream_service>,
+        port=<service_port>, namespace=train-ticket)
+      alternative_paths:
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetServiceDependencies(service_name=<affected_service>)
+      - CheckServiceConnectivity(service_name=<service_registry>, port=<registry_port>,
+        namespace=train-ticket)
+      - GetAppYAML(app_name=<affected_service>)
+      expected_evidence_output:
+      - error_log_analysis
+      - failure_source_service
+      - error_type_clue
+      - downstream_service_instance_missing
+      - downstream_service_identified
+      - downstream_service_error
+      - downstream_service_candidates
+      - service_dependencies
+      - downstream_connectivity_status
+      - downstream_service_reachable
+      - database_health_check
+      - database_healthy
+      - unreachable_downstream
+      - configuration_inspection
+      candidate_decision_made:
+      - condition: Application logs classify absence or propagation of errors but
+          do not directly prove the replica setting.
+        decision: log_and_error_pattern_classified
+        evidence_output:
+        - error_log_analysis
+        - failure_source_service
+        - error_type_clue
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case22_a2
+        - qwen3.5-plus-runtime-case24_a2
+        - gpt-5-ca-runtime-case17_a4
+        - gpt-5-ca-runtime-case17_a7
+        - gpt-5-ca-runtime-case21_a3
+        - gpt-5-ca-runtime-case22_a3
+        - gpt-5-ca-runtime-case24_a2
+        - deepseek-v3.2-runtime-case17_a2
+        - deepseek-v3.2-runtime-case22_a2
+        - gemini-2.5-pro-runtime-case21_a3
+      - condition: Dependency/connectivity checks either localize a downstream service
+          or exclude network/database/configuration causes.
+        decision: downstream_or_dependency_context_resolved
+        evidence_output:
+        - downstream_service_candidates
+        - service_dependencies
+        - downstream_connectivity_status
+        - downstream_service_reachable
+        - database_health_check
+        - database_healthy
+        - unreachable_downstream
+        - configuration_inspection
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case22_a3
+        - qwen3.5-plus-runtime-case24_a3
+        - gpt-5-ca-runtime-case17_a9
+        - deepseek-v3.2-runtime-case20_a2
+        - gemini-2.5-pro-runtime-case21_a4
+        - deepseek-v3.2-runtime-case22_a4
+        - qwen3.5-plus-runtime-case24_a6
+        - gpt-5-ca-runtime-case17_a6
+        - deepseek-v3.2-runtime-case17_a3
+        - deepseek-v3.2-runtime-case22_a3
+      quality: clean
+      quality_note: Manual global merge of log/dependency tracing atoms; keeps the
+        branch as classifier/exclusion evidence before checking Deployment replicas.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case22_a2
+      - qwen3.5-plus-runtime-case24_a2
+      - gpt-5-ca-runtime-case17_a4
+      - gpt-5-ca-runtime-case17_a7
+      - gpt-5-ca-runtime-case21_a3
+      - gpt-5-ca-runtime-case22_a3
+      - gpt-5-ca-runtime-case24_a2
+      - deepseek-v3.2-runtime-case17_a2
+      - deepseek-v3.2-runtime-case22_a2
+      - gemini-2.5-pro-runtime-case21_a3
+      - qwen3.5-plus-runtime-case22_a3
+      - qwen3.5-plus-runtime-case24_a3
+      - gpt-5-ca-runtime-case17_a9
+      - deepseek-v3.2-runtime-case20_a2
+      - gemini-2.5-pro-runtime-case21_a4
+      - deepseek-v3.2-runtime-case22_a4
+      - qwen3.5-plus-runtime-case24_a6
+      - gpt-5-ca-runtime-case17_a6
+      - deepseek-v3.2-runtime-case17_a3
+      - deepseek-v3.2-runtime-case22_a3
+    - merged_id: m5
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm deployment_zero_replicas by inspecting the affected
+        Deployment replica configuration.
+      merged_description: Inspect Deployment spec/status and events to confirm replicas
+        are set to zero or the workload has 0/0 ready/available replicas.
+      when_to_load:
+        hard:
+        - affected service or workload is localized
+        - pods are absent or endpoints are empty for the service
+        - deployment replica count has not been inspected
+        soft:
+        - service selector is valid
+        - logs are absent or point downstream
+        - missing pods confirmed
+        negative:
+        - root cause is already confirmed
+      precondition: The affected service has no backend pods/endpoints, and Deployment
+        replica configuration is unknown.
+      primary_path: GetResources(resource_type=deployments, namespace=train-ticket,
+        name=<affected_workload>, output_yaml=true)
+      alternative_paths:
+      - DescribeResource(resource_type=deployment, name=<affected_workload>, namespace=train-ticket)
+      - GetResources(resource_type=deployments, namespace=train-ticket)
+      - GetResources(resource_type=pods, namespace=train-ticket) -> DescribeResource(resource_type=deployment,
+        name=<affected_workload>, namespace=train-ticket)
+      expected_evidence_output:
+      - deployment_replica_config
+      - zero_replicas_evidence
+      - root_cause_confirmed
+      - root_cause_confirmation
+      - zero_replica_confirmed
+      - root_cause_deployment_zero_replicas
+      - affected_deployment
+      - deployment_events
+      - scaling_timeline
+      candidate_decision_made:
+      - condition: Deployment spec/status shows replicas set to 0 or 0/0 ready/available
+          replicas.
+        decision: root_cause=deployment_zero_replicas
+        evidence_output:
+        - deployment_replica_config
+        - zero_replicas_evidence
+        - zero_replica_confirmed
+        - root_cause_deployment_zero_replicas
+        - root_cause_confirmed
+        - root_cause_confirmation
+        - affected_deployment
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case18_a4
+        - qwen3.5-plus-runtime-case22_a7
+        - gpt-5-ca-runtime-case17_a10
+        - gpt-5-ca-runtime-case18_a4
+        - gpt-5-ca-runtime-case20_a3
+        - gpt-5-ca-runtime-case21_a5
+        - gpt-5-ca-runtime-case22_a6
+        - gpt-5-ca-runtime-case23_a3
+        - gpt-5-ca-runtime-case24_a4
+        - deepseek-v3.2-runtime-case16_a8
+        - deepseek-v3.2-runtime-case17_a6
+        - deepseek-v3.2-runtime-case18_a4
+        - deepseek-v3.2-runtime-case20_a4
+        - deepseek-v3.2-runtime-case21_a5
+        - deepseek-v3.2-runtime-case22_a7
+        - deepseek-v3.2-runtime-case24_a4
+        - gemini-2.5-pro-runtime-case16_a3
+        - gemini-2.5-pro-runtime-case17_a3
+        - gemini-2.5-pro-runtime-case18_a4
+        - gemini-2.5-pro-runtime-case21_a5
+        - gemini-2.5-pro-runtime-case22_a3
+        - qwen3.5-plus-runtime-case24_a7
+        - gpt-5-ca-runtime-case22_a5
+        - deepseek-v3.2-runtime-case16_a2
+        - deepseek-v3.2-runtime-case17_a5
+        - deepseek-v3.2-runtime-case18_a3
+        - deepseek-v3.2-runtime-case21_a4
+        - deepseek-v3.2-runtime-case23_a3
+        - deepseek-v3.2-runtime-case20_a3
+        - gemini-2.5-pro-runtime-case17_a2
+        - gemini-2.5-pro-runtime-case18_a3
+        - gpt-5-ca-runtime-case16_a4
+        - deepseek-v3.2-runtime-case23_a2
+      - condition: Deployment events or scaling timeline provide additional context
+          for the zero-replica state.
+        decision: zero_replica_scaling_timeline_recorded
+        evidence_output:
+        - deployment_events
+        - scaling_timeline
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case16_a5
+      quality: clean
+      quality_note: Manual global merge of all zero-replica confirmation atoms.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case18_a4
+      - qwen3.5-plus-runtime-case22_a7
+      - gpt-5-ca-runtime-case17_a10
+      - gpt-5-ca-runtime-case18_a4
+      - gpt-5-ca-runtime-case20_a3
+      - gpt-5-ca-runtime-case21_a5
+      - gpt-5-ca-runtime-case22_a6
+      - gpt-5-ca-runtime-case23_a3
+      - gpt-5-ca-runtime-case24_a4
+      - deepseek-v3.2-runtime-case16_a8
+      - deepseek-v3.2-runtime-case17_a6
+      - deepseek-v3.2-runtime-case18_a4
+      - deepseek-v3.2-runtime-case20_a4
+      - deepseek-v3.2-runtime-case21_a5
+      - deepseek-v3.2-runtime-case22_a7
+      - deepseek-v3.2-runtime-case24_a4
+      - gemini-2.5-pro-runtime-case16_a3
+      - gemini-2.5-pro-runtime-case17_a3
+      - gemini-2.5-pro-runtime-case18_a4
+      - gemini-2.5-pro-runtime-case21_a5
+      - gemini-2.5-pro-runtime-case22_a3
+      - qwen3.5-plus-runtime-case24_a7
+      - gpt-5-ca-runtime-case22_a5
+      - deepseek-v3.2-runtime-case16_a2
+      - deepseek-v3.2-runtime-case17_a5
+      - deepseek-v3.2-runtime-case18_a3
+      - deepseek-v3.2-runtime-case21_a4
+      - deepseek-v3.2-runtime-case23_a3
+      - deepseek-v3.2-runtime-case20_a3
+      - gemini-2.5-pro-runtime-case17_a2
+      - gemini-2.5-pro-runtime-case18_a3
+      - gpt-5-ca-runtime-case16_a4
+      - deepseek-v3.2-runtime-case23_a2
+      - deepseek-v3.2-runtime-case16_a5
+    - merged_id: m6
+      action_verb: exclude
+      atom_type: exclusion
+      diagnostic_intent: Exclude external causes such as resource quota or application
+        errors preceding the zero-replica state.
+      merged_description: After zero replicas are suspected or confirmed, check whether
+        quota limits or application errors explain the state.
+      when_to_load:
+        hard:
+        - zero-replica state is suspected or confirmed
+        - external cause for scale-down has not been excluded
+        soft:
+        - operator or external scale-down suspected
+        - post-confirmation cleanup
+        negative:
+        - external cause already established or excluded
+      precondition: The Deployment has zero replicas, but the reason for scale-down
+        may still need contextual exclusion.
+      primary_path: GetResources(resource_type=resourcequotas, namespace=train-ticket)
+        -> GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      alternative_paths:
+      - GetResources(resource_type=resourcequotas, namespace=train-ticket)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      expected_evidence_output:
+      - resource_quota_status
+      - error_log_status
+      candidate_decision_made:
+      - condition: No resource quota or application-error evidence explains the zero-replica
+          state.
+        decision: external_scale_down_causes_not_indicated
+        evidence_output:
+        - resource_quota_status
+        - error_log_status
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case16_a6
+        - deepseek-v3.2-runtime-case23_a5
+      quality: clean
+      quality_note: Manual global merge of low-frequency post-confirmation exclusion
+        atoms.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case16_a6
+      - deepseek-v3.2-runtime-case23_a5
+  mysql_invalid_credentials:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the unhealthy pod or workload causing the reported
+        service disruption.
+      merged_description: Check runtime health, alerts, and inspect pods or service
+        error logs to locate the failing component.
+      when_to_load:
+        hard:
+        - service disruption or service returning HTTP 5xx errors reported
+        - no affected workload localized
+        - runtime baseline (pod status, alerts, node health) not yet collected
+        soft:
+        - HTTP 5xx/503 errors
+        - partial service unreachability
+        - CrashLoopBackOff suspected
+        negative:
+        - affected workload already localized
+        - failing pod identified
+      precondition: Service disruption reported and no failing workload identified.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=train-ticket, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket)
+      - GetAlerts()
+      - GetClusterConfiguration() -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=train-ticket, show_labels=true)
+      - GetAlerts() -> GetResources(resource_type=deployments, namespace=train-ticket,
+        name=<affected_workload>) -> GetResources(resource_type=pods, namespace=train-ticket,
+        output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket, show_labels=false,
+        output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=deployments, namespace=train-ticket,
+        name=<affected_workload>) -> GetResources(resource_type=pods, namespace=train-ticket,
+        show_labels=false, output_wide=true)
+      - GetResources(resource_type=deployments, namespace=train-ticket, output_wide=true)
+        -> DescribeResource(resource_type=deployment, name=<affected_workload>, namespace=train-ticket)
+        -> GetResources(resource_type=pods, namespace=train-ticket, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket, output_wide=true)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      expected_evidence_output:
+      - failing_pod_identified
+      - pod_status
+      - pod_restart_count
+      - affected_workload_name
+      - alert_summary
+      - runtime_health_baseline
+      - CrashLoopBackOff
+      - alert_identified_failing_service
+      - downstream_failure_indication
+      candidate_decision_made:
+      - condition: Pod/runtime baseline directly identifies a CrashLoopBackOff workload.
+        decision: failing_pod_identified=true; pod_status=CrashLoopBackOff
+        evidence_output:
+        - CrashLoopBackOff
+        - failing_pod_identified
+        - pod_status
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case33_a1
+        - qwen3.5-plus-runtime-case34_a1
+        - qwen3.5-plus-runtime-case35_a2
+        - qwen3.5-plus-runtime-case36_a1
+        - qwen3.5-plus-runtime-case37_a2
+        - qwen3.5-plus-runtime-case38_a1
+        - qwen3.5-plus-runtime-case39_a1
+        - qwen3.5-plus-runtime-case40_a1
+        - qwen3.5-plus-runtime-case41_a1
+        - qwen3.5-plus-runtime-case43_a1
+        - qwen3.5-plus-runtime-case44_a1
+        - gpt-5-ca-runtime-case33_a1
+        - gpt-5-ca-runtime-case34_a1
+        - gpt-5-ca-runtime-case35_a1
+        - gpt-5-ca-runtime-case36_a1
+        - gpt-5-ca-runtime-case37_a1
+        - gpt-5-ca-runtime-case38_a1
+        - gpt-5-ca-runtime-case39_a1
+        - gpt-5-ca-runtime-case40_a1
+        - gpt-5-ca-runtime-case41_a2
+        - gpt-5-ca-runtime-case42_a1
+        - gpt-5-ca-runtime-case43_a1
+        - gpt-5-ca-runtime-case44_a1
+        - deepseek-v3.2-runtime-case33_a1
+        - deepseek-v3.2-runtime-case34_a1
+        - deepseek-v3.2-runtime-case35_a1
+        - deepseek-v3.2-runtime-case37_a1
+        - deepseek-v3.2-runtime-case39_a2
+        - deepseek-v3.2-runtime-case40_a1
+        - deepseek-v3.2-runtime-case41_a1
+        - deepseek-v3.2-runtime-case42_a1
+        - deepseek-v3.2-runtime-case43_a2
+        - deepseek-v3.2-runtime-case44_a1
+        - gemini-2.5-pro-runtime-case33_a1
+        - gemini-2.5-pro-runtime-case34_a1
+        - gemini-2.5-pro-runtime-case36_a1
+        - gemini-2.5-pro-runtime-case37_a1
+        - gemini-2.5-pro-runtime-case38_a1
+        - gemini-2.5-pro-runtime-case39_a1
+        - gemini-2.5-pro-runtime-case40_a1
+        - gemini-2.5-pro-runtime-case41_a1
+        - gemini-2.5-pro-runtime-case42_a1
+        - gemini-2.5-pro-runtime-case43_a1
+        - qwen3.5-plus-runtime-case42_a1
+        - deepseek-v3.2-runtime-case38_a1
+        - gemini-2.5-pro-runtime-case44_a1
+      - condition: Alerts or entry-service symptoms localize the disrupted service
+          but do not yet identify the crashing dependency.
+        decision: alert_identified_failing_service; continue dependency or pod localization
+        evidence_output:
+        - alert_identified_failing_service
+        - affected_workload_name
+        - alert_summary
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case35_a1
+        - qwen3.5-plus-runtime-case35_a1
+        - qwen3.5-plus-runtime-case37_a1
+        - gpt-5-ca-runtime-case41_a1
+        - deepseek-v3.2-runtime-case39_a1
+        - deepseek-v3.2-runtime-case43_a1
+      - condition: Upstream logs point to a downstream dependency or service discovery
+          failure.
+        decision: downstream_failure_indication; trace downstream service health
+        evidence_output:
+        - downstream_failure_indication
+        - affected_workload_name
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case35_a2
+        - gemini-2.5-pro-runtime-case35_a3
+        - gemini-2.5-pro-runtime-case35_a4
+      quality: clean
+      quality_note: 'Manually reviewed: CrashLoopBackOff, alert-only, and downstream-propagation
+        localization are separated.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case33_a1
+      - qwen3.5-plus-runtime-case34_a1
+      - qwen3.5-plus-runtime-case35_a2
+      - qwen3.5-plus-runtime-case36_a1
+      - qwen3.5-plus-runtime-case37_a2
+      - qwen3.5-plus-runtime-case38_a1
+      - qwen3.5-plus-runtime-case39_a1
+      - qwen3.5-plus-runtime-case40_a1
+      - qwen3.5-plus-runtime-case41_a1
+      - qwen3.5-plus-runtime-case43_a1
+      - qwen3.5-plus-runtime-case44_a1
+      - gpt-5-ca-runtime-case33_a1
+      - gpt-5-ca-runtime-case34_a1
+      - gpt-5-ca-runtime-case35_a1
+      - gpt-5-ca-runtime-case36_a1
+      - gpt-5-ca-runtime-case37_a1
+      - gpt-5-ca-runtime-case38_a1
+      - gpt-5-ca-runtime-case39_a1
+      - gpt-5-ca-runtime-case40_a1
+      - gpt-5-ca-runtime-case41_a2
+      - gpt-5-ca-runtime-case42_a1
+      - gpt-5-ca-runtime-case43_a1
+      - gpt-5-ca-runtime-case44_a1
+      - deepseek-v3.2-runtime-case33_a1
+      - deepseek-v3.2-runtime-case34_a1
+      - deepseek-v3.2-runtime-case35_a1
+      - deepseek-v3.2-runtime-case37_a1
+      - deepseek-v3.2-runtime-case39_a2
+      - deepseek-v3.2-runtime-case40_a1
+      - deepseek-v3.2-runtime-case41_a1
+      - deepseek-v3.2-runtime-case42_a1
+      - deepseek-v3.2-runtime-case43_a2
+      - deepseek-v3.2-runtime-case44_a1
+      - gemini-2.5-pro-runtime-case33_a1
+      - gemini-2.5-pro-runtime-case34_a1
+      - gemini-2.5-pro-runtime-case35_a1
+      - gemini-2.5-pro-runtime-case36_a1
+      - gemini-2.5-pro-runtime-case37_a1
+      - gemini-2.5-pro-runtime-case38_a1
+      - gemini-2.5-pro-runtime-case39_a1
+      - gemini-2.5-pro-runtime-case40_a1
+      - gemini-2.5-pro-runtime-case41_a1
+      - gemini-2.5-pro-runtime-case42_a1
+      - gemini-2.5-pro-runtime-case43_a1
+      - qwen3.5-plus-runtime-case35_a1
+      - qwen3.5-plus-runtime-case37_a1
+      - qwen3.5-plus-runtime-case42_a1
+      - gpt-5-ca-runtime-case41_a1
+      - deepseek-v3.2-runtime-case38_a1
+      - deepseek-v3.2-runtime-case39_a1
+      - deepseek-v3.2-runtime-case43_a1
+      - gemini-2.5-pro-runtime-case44_a1
+      - gemini-2.5-pro-runtime-case35_a2
+      - gemini-2.5-pro-runtime-case35_a3
+      - gemini-2.5-pro-runtime-case35_a4
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Inspect detailed state of a crash-looping pod to understand
+        failure signals and environment dependencies.
+      merged_description: Describe the failing pod to get container state, exit code,
+        environment sources, and events.
+      when_to_load:
+        hard:
+        - failing pod has been identified
+        - pod is in CrashLoopBackOff
+        - pod detailed state (container exit code, environment sources) has not been
+          inspected
+        soft:
+        - pod has multiple restarts
+        - service availability disruption
+        - exit code 1
+        negative:
+        - pod state already fully described
+        - pod is Running and Ready
+        - root cause already confirmed
+      precondition: A pod is in CrashLoopBackOff and its container exit code, environment
+        sources, and pod events are unknown.
+      primary_path: DescribeResource(resource_type=pod, name=<affected_workload>,
+        namespace=train-ticket)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, namespace=train-ticket, name=<affected_workload>)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, namespace=train-ticket, name=<affected_workload>)
+      expected_evidence_output:
+      - pod_state_summary
+      - container_exit_code
+      - environment_secret_reference
+      - pod_events
+      - crash_loop_details
+      - restart_reason
+      - suspected_database_credential_issue
+      candidate_decision_made:
+      - condition: Container terminates with non-zero exit code and environment variables
+          reference a database secret.
+        decision: suspected_database_credential_issue
+        evidence_output:
+        - suspected_database_credential_issue
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case33_a2
+        - qwen3.5-plus-runtime-case34_a2
+        - qwen3.5-plus-runtime-case35_a3
+        - qwen3.5-plus-runtime-case36_a2
+        - qwen3.5-plus-runtime-case37_a3
+        - qwen3.5-plus-runtime-case41_a2
+        - qwen3.5-plus-runtime-case43_a2
+        - qwen3.5-plus-runtime-case44_a2
+        - deepseek-v3.2-runtime-case35_a2
+        - deepseek-v3.2-runtime-case37_a2
+        - deepseek-v3.2-runtime-case38_a2
+        - deepseek-v3.2-runtime-case39_a3
+        - deepseek-v3.2-runtime-case41_a2
+        - deepseek-v3.2-runtime-case42_a2
+        - gemini-2.5-pro-runtime-case37_a2
+        - gemini-2.5-pro-runtime-case41_a2
+        - gemini-2.5-pro-runtime-case42_a2
+        - gemini-2.5-pro-runtime-case44_a2
+      quality: clean
+      quality_note: 'Manually reviewed: credential-suspicion evidence key is declared.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case33_a2
+      - qwen3.5-plus-runtime-case34_a2
+      - qwen3.5-plus-runtime-case35_a3
+      - qwen3.5-plus-runtime-case36_a2
+      - qwen3.5-plus-runtime-case37_a3
+      - qwen3.5-plus-runtime-case41_a2
+      - qwen3.5-plus-runtime-case43_a2
+      - qwen3.5-plus-runtime-case44_a2
+      - deepseek-v3.2-runtime-case35_a2
+      - deepseek-v3.2-runtime-case37_a2
+      - deepseek-v3.2-runtime-case38_a2
+      - deepseek-v3.2-runtime-case39_a3
+      - deepseek-v3.2-runtime-case41_a2
+      - deepseek-v3.2-runtime-case42_a2
+      - gemini-2.5-pro-runtime-case37_a2
+      - gemini-2.5-pro-runtime-case41_a2
+      - gemini-2.5-pro-runtime-case42_a2
+      - gemini-2.5-pro-runtime-case44_a2
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Locate the unhealthy downstream service causing a service
+        discovery failure (null instance error).
+      merged_description: Map downstream dependencies and check pod health to find
+        the failing service.
+      when_to_load:
+        hard:
+        - a service discovery failure (Service Instance cannot be null) has been identified
+        - the failing downstream service is unknown
+        soft:
+        - dependency list not yet retrieved
+        - pod health status unknown
+        negative:
+        - unhealthy pod already located
+        - dependency chain already fully traced
+      precondition: A service reports null instance error and the missing dependency
+        must be located.
+      primary_path: GetServiceDependencies(service_name=<affected_service>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=train-ticket, show_labels=true)
+      expected_evidence_output:
+      - downstream_dependency_list
+      - unhealthy_pod_identified
+      - suspect_dependency
+      - unhealthy_configuration_pod
+      candidate_decision_made:
+      - condition: Dependency list indicates one listed downstream/configuration service
+          may be unavailable.
+        decision: suspect_missing_dependency_among_listed
+        evidence_output:
+        - suspect_dependency
+        - downstream_dependency_list
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case35_a5
+      - condition: A concrete downstream/configuration pod is found unhealthy.
+        decision: unhealthy_pod_located_configuration_service
+        evidence_output:
+        - unhealthy_configuration_pod
+        - unhealthy_pod_identified
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case35_a6
+      quality: clean
+      quality_note: 'Manually reviewed: dependency suspicion and unhealthy pod localization
+        are separated.'
+      source_atom_ids:
+      - gemini-2.5-pro-runtime-case35_a5
+      - gemini-2.5-pro-runtime-case35_a6
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the reason for pod crash by inspecting application
+        error logs for MySQL authentication failures.
+      merged_description: Retrieve recent error logs from the failing pod to capture
+        MySQL Access denied errors.
+      when_to_load:
+        hard:
+        - failing pod has been identified
+        - pod is in CrashLoopBackOff or container exit code is non-zero
+        - suspicion of database authentication failure (pod references MySQL secret
+          or service depends on MySQL)
+        - application error logs have not been inspected
+        soft:
+        - service availability disruption
+        - pod exits repeatedly
+        - container exit code 1
+        negative:
+        - root cause already confirmed
+        - logs already inspected and no auth error found
+        - pod is Running and Ready
+      precondition: A failing pod is localized, crash-looping with database dependency,
+        and error logs need inspection.
+      primary_path: GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      alternative_paths:
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+        -> GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+        -> GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      expected_evidence_output:
+      - application_error_logs
+      - mysql_auth_error_message
+      - authentication_failure_evidence
+      - sql_exception_details
+      - mysql_access_denied
+      candidate_decision_made:
+      - condition: 'Application logs contain ''java.sql.SQLException: Access denied
+          for user'' or ''Access denied for user'' during MySQL connection.'
+        decision: root_cause=mysql_invalid_credentials
+        evidence_output:
+        - mysql_access_denied
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case33_a3
+        - qwen3.5-plus-runtime-case38_a2
+        - qwen3.5-plus-runtime-case40_a2
+        - qwen3.5-plus-runtime-case44_a3
+        - gpt-5-ca-runtime-case34_a2
+        - gpt-5-ca-runtime-case36_a2
+        - gpt-5-ca-runtime-case37_a2
+        - gpt-5-ca-runtime-case38_a2
+        - gpt-5-ca-runtime-case39_a2
+        - gpt-5-ca-runtime-case40_a2
+        - gpt-5-ca-runtime-case41_a3
+        - deepseek-v3.2-runtime-case33_a2
+        - deepseek-v3.2-runtime-case34_a2
+        - deepseek-v3.2-runtime-case35_a3
+        - deepseek-v3.2-runtime-case37_a3
+        - deepseek-v3.2-runtime-case38_a3
+        - deepseek-v3.2-runtime-case39_a4
+        - deepseek-v3.2-runtime-case40_a2
+        - deepseek-v3.2-runtime-case40_a5
+        - deepseek-v3.2-runtime-case41_a3
+        - deepseek-v3.2-runtime-case42_a4
+        - deepseek-v3.2-runtime-case43_a3
+        - deepseek-v3.2-runtime-case44_a2
+        - gemini-2.5-pro-runtime-case38_a2
+        - gemini-2.5-pro-runtime-case40_a2
+        - gemini-2.5-pro-runtime-case35_a8
+        - gemini-2.5-pro-runtime-case41_a3
+        - gemini-2.5-pro-runtime-case44_a3
+        - qwen3.5-plus-runtime-case34_a3
+        - qwen3.5-plus-runtime-case35_a4
+        - qwen3.5-plus-runtime-case36_a3
+        - qwen3.5-plus-runtime-case37_a4
+        - qwen3.5-plus-runtime-case39_a3
+        - qwen3.5-plus-runtime-case41_a3
+        - qwen3.5-plus-runtime-case42_a4
+        - qwen3.5-plus-runtime-case43_a3
+        - gpt-5-ca-runtime-case33_a2
+        - gpt-5-ca-runtime-case35_a2
+        - gpt-5-ca-runtime-case42_a2
+        - gpt-5-ca-runtime-case43_a2
+        - gemini-2.5-pro-runtime-case33_a2
+        - gemini-2.5-pro-runtime-case34_a2
+        - gemini-2.5-pro-runtime-case36_a2
+        - gemini-2.5-pro-runtime-case37_a3
+        - gemini-2.5-pro-runtime-case42_a3
+        - gemini-2.5-pro-runtime-case43_a2
+        - gpt-5-ca-runtime-case44_a2
+      quality: clean
+      quality_note: 'Manually reviewed: MySQL access-denied evidence key is declared.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case33_a3
+      - qwen3.5-plus-runtime-case38_a2
+      - qwen3.5-plus-runtime-case40_a2
+      - qwen3.5-plus-runtime-case44_a3
+      - gpt-5-ca-runtime-case34_a2
+      - gpt-5-ca-runtime-case36_a2
+      - gpt-5-ca-runtime-case37_a2
+      - gpt-5-ca-runtime-case38_a2
+      - gpt-5-ca-runtime-case39_a2
+      - gpt-5-ca-runtime-case40_a2
+      - gpt-5-ca-runtime-case41_a3
+      - deepseek-v3.2-runtime-case33_a2
+      - deepseek-v3.2-runtime-case34_a2
+      - deepseek-v3.2-runtime-case35_a3
+      - deepseek-v3.2-runtime-case37_a3
+      - deepseek-v3.2-runtime-case38_a3
+      - deepseek-v3.2-runtime-case39_a4
+      - deepseek-v3.2-runtime-case40_a2
+      - deepseek-v3.2-runtime-case40_a5
+      - deepseek-v3.2-runtime-case41_a3
+      - deepseek-v3.2-runtime-case42_a4
+      - deepseek-v3.2-runtime-case43_a3
+      - deepseek-v3.2-runtime-case44_a2
+      - gemini-2.5-pro-runtime-case38_a2
+      - gemini-2.5-pro-runtime-case40_a2
+      - gemini-2.5-pro-runtime-case35_a8
+      - gemini-2.5-pro-runtime-case41_a3
+      - gemini-2.5-pro-runtime-case44_a3
+      - qwen3.5-plus-runtime-case34_a3
+      - qwen3.5-plus-runtime-case35_a4
+      - qwen3.5-plus-runtime-case36_a3
+      - qwen3.5-plus-runtime-case37_a4
+      - qwen3.5-plus-runtime-case39_a3
+      - qwen3.5-plus-runtime-case41_a3
+      - qwen3.5-plus-runtime-case42_a4
+      - qwen3.5-plus-runtime-case43_a3
+      - gpt-5-ca-runtime-case33_a2
+      - gpt-5-ca-runtime-case35_a2
+      - gpt-5-ca-runtime-case42_a2
+      - gpt-5-ca-runtime-case43_a2
+      - gemini-2.5-pro-runtime-case33_a2
+      - gemini-2.5-pro-runtime-case34_a2
+      - gemini-2.5-pro-runtime-case36_a2
+      - gemini-2.5-pro-runtime-case37_a3
+      - gemini-2.5-pro-runtime-case42_a3
+      - gemini-2.5-pro-runtime-case43_a2
+      - gpt-5-ca-runtime-case44_a2
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect MySQL server logs for recorded authentication failures
+        for the affected user.
+      merged_description: Retrieve MySQL server logs to search for Access denied entries
+        for the user.
+      when_to_load:
+        hard:
+        - MySQL server is reachable
+        - MySQL authentication failure has been observed in application logs
+        soft: []
+        negative:
+        - database server logs already inspected
+        - application authentication already resolved
+      precondition: MySQL is reachable and application logs show auth failures.
+      primary_path: GetRecentLogs(namespace=train-ticket, service_name=<mysql_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - database_auth_logs
+      - user_specific_db_errors
+      - no_db_auth_failure
+      candidate_decision_made:
+      - condition: MySQL logs contain no authentication failure entries for the affected
+          user.
+        decision: no_db_side_auth_anomaly
+        evidence_output:
+        - no_db_auth_failure
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case38_a6
+      quality: clean
+      quality_note: 'Manually reviewed: database-side-auth-log exclusion key is declared.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case38_a6
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Inspect the referenced Kubernetes Secret and optionally verify
+        database network connectivity to confirm credential validity or root cause.
+      merged_description: Retrieve the database credential secret, test database connectivity,
+        and examine deployment secret binding.
+      when_to_load:
+        hard:
+        - application logs show MySQL authentication failure (Access denied for user)
+        - failing pod references a MySQL secret or database host/port are configured
+        - secret content has not been inspected
+        soft:
+        - network connectivity to database not yet verified
+        - deployment YAML may need inspection
+        negative:
+        - secret already inspected and credentials confirmed valid
+        - root cause already confirmed
+      precondition: Application logs show Access denied, and the pod mounts a MySQL
+        secret whose contents haven't been inspected.
+      primary_path: GetResources(resource_type=deployments, namespace=train-ticket,
+        name=<affected_workload>, output_yaml=true) -> GetResources(resource_type=secrets,
+        namespace=train-ticket, name=<referenced_secret>, output_yaml=true)
+      alternative_paths:
+      - GetResources(resource_type=secrets, namespace=train-ticket, name=<referenced_secret>,
+        output_yaml=true)
+      - GetResources(resource_type=secrets, namespace=train-ticket, name=<referenced_secret>)
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=<affected_workload>,
+        output_yaml=true) -> GetResources(resource_type=secrets, namespace=train-ticket,
+        name=<referenced_secret>, output_yaml=true)
+      - GetResources(resource_type=secrets, namespace=train-ticket, name=<referenced_secret>)
+        -> CheckServiceConnectivity(service_name=<mysql_service>, port=<database_port>,
+        namespace=train-ticket)
+      expected_evidence_output:
+      - secret_credential_configuration
+      - database_connectivity_status
+      - deployment_secret_binding
+      - credential_key_structure
+      - credential_structure_ok
+      - mysql_invalid_credential_suspected
+      - mysql_invalid_credentials_confirmed
+      - referenced_secret
+      candidate_decision_made:
+      - condition: Secret/deployment configuration is present and structurally valid,
+          but credential mismatch remains suspected.
+        decision: credential_configuration_present; possible credential mismatch
+        evidence_output:
+        - credential_structure_ok
+        - secret_credential_configuration
+        - deployment_secret_binding
+        - referenced_secret
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case33_a3
+        - deepseek-v3.2-runtime-case34_a3
+        - deepseek-v3.2-runtime-case37_a4
+        - deepseek-v3.2-runtime-case38_a4
+        - deepseek-v3.2-runtime-case39_a5
+        - deepseek-v3.2-runtime-case40_a3
+        - deepseek-v3.2-runtime-case41_a4
+        - deepseek-v3.2-runtime-case43_a4
+      - condition: Secret credentials plus log/connectivity evidence confirm invalid
+          MySQL credentials.
+        decision: mysql_invalid_credentials_confirmed
+        evidence_output:
+        - mysql_invalid_credentials_confirmed
+        - secret_credential_configuration
+        - database_connectivity_status
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case35_a5
+        - deepseek-v3.2-runtime-case44_a3
+        - gemini-2.5-pro-runtime-case38_a3
+        - gemini-2.5-pro-runtime-case41_a4
+        - deepseek-v3.2-runtime-case42_a5
+        - gemini-2.5-pro-runtime-case40_a3
+      quality: clean
+      quality_note: 'Manually reviewed: credential-structure inspection and credential
+        confirmation are separated.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case33_a3
+      - deepseek-v3.2-runtime-case34_a3
+      - deepseek-v3.2-runtime-case37_a4
+      - deepseek-v3.2-runtime-case38_a4
+      - deepseek-v3.2-runtime-case39_a5
+      - deepseek-v3.2-runtime-case40_a3
+      - deepseek-v3.2-runtime-case41_a4
+      - deepseek-v3.2-runtime-case43_a4
+      - deepseek-v3.2-runtime-case35_a5
+      - deepseek-v3.2-runtime-case44_a3
+      - gemini-2.5-pro-runtime-case38_a3
+      - gemini-2.5-pro-runtime-case40_a3
+      - gemini-2.5-pro-runtime-case41_a4
+      - deepseek-v3.2-runtime-case42_a5
+    - merged_id: m7
+      action_verb: compare
+      atom_type: confirmation
+      diagnostic_intent: Compare the application's database credentials with a reference
+        password to confirm credential mismatch as root cause.
+      merged_description: Retrieve application secret and compare its password with
+        MySQL server secret or sibling service secret.
+      when_to_load:
+        hard:
+        - application's database credentials have been retrieved
+        - a reference password is available (MySQL server secret or sibling service
+          secret)
+        - credential mismatch is suspected
+        soft:
+        - MySQL server is reachable
+        - sibling service is functioning
+        negative: []
+      precondition: Application's DB password known; reference password exists; comparison
+        can be performed to confirm root cause.
+      primary_path: GetResources(resource_type=secrets, namespace=train-ticket, name=<referenced_secret>,
+        output_yaml=true) -> GetResources(resource_type=secrets, namespace=train-ticket,
+        name=<mysql_secret>, output_yaml=true)
+      alternative_paths:
+      - GetResources(resource_type=statefulsets, namespace=train-ticket, name=<mysql_workload>,
+        output_yaml=true) -> GetResources(resource_type=secrets, namespace=train-ticket,
+        name=<mysql_secret>, output_yaml=true)
+      - GetResources(resource_type=secrets, namespace=train-ticket, name=<referenced_secret>,
+        output_yaml=true) -> GetAppYAML(app_name=<affected_workload>)
+      expected_evidence_output:
+      - credential_mismatch_confirmed
+      - root_cause_confirmation
+      - mysql_invalid_credentials_confirmed
+      - referenced_secret
+      - mysql_secret
+      candidate_decision_made:
+      - condition: Application secret password differs from the reference database
+          or sibling-service credential.
+        decision: mysql_invalid_credentials_confirmed; password mismatch
+        evidence_output:
+        - mysql_invalid_credentials_confirmed
+        - credential_mismatch_confirmed
+        - root_cause_confirmation
+        - referenced_secret
+        - mysql_secret
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case33_a5
+        - deepseek-v3.2-runtime-case38_a9
+        - deepseek-v3.2-runtime-case40_a7
+      quality: clean
+      quality_note: 'Manually reviewed: duplicate password-mismatch decisions collapsed
+        into one branch.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case33_a5
+      - deepseek-v3.2-runtime-case38_a9
+      - deepseek-v3.2-runtime-case40_a7
+    - merged_id: m8
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Inspect the deployment YAML to confirm no other configuration
+        issues contribute to the failure.
+      merged_description: Retrieve deployment YAML and verify envFrom references match
+        expectations.
+      when_to_load:
+        hard:
+        - MySQL authentication failure observed
+        - database connectivity confirmed
+        - application credential secret has been inspected and appears correctly structured
+        soft: []
+        negative:
+        - deployment YAML already inspected
+        - root cause already identified
+      precondition: Auth failure persists, connectivity fine, and the app's credential
+        secret structure is verified.
+      primary_path: GetAppYAML(app_name=<affected_workload>)
+      alternative_paths: []
+      expected_evidence_output:
+      - deployment_yaml_details
+      - envFrom_reference_verified
+      - deployment_config_ok
+      candidate_decision_made:
+      - condition: Deployment YAML matches pod description and shows expected envFrom
+          reference.
+        decision: deployment_configuration_verified_no_anomaly
+        evidence_output:
+        - deployment_config_ok
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case39_a8
+      quality: clean
+      quality_note: 'Manually reviewed: deployment exclusion key is declared.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case39_a8
+    - merged_id: m9
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the authentication failure is isolated to the
+        affected service by checking sibling services.
+      merged_description: Check sibling services that use the same database to see
+        if they have authentication errors.
+      when_to_load:
+        hard:
+        - database connectivity has been confirmed reachable
+        - authentication failure persists for the affected service
+        - need to determine if credential issue is isolated or widespread
+        soft:
+        - other services using the same database are known
+        negative:
+        - isolation already confirmed
+        - multiple services failing with same authentication error
+      precondition: Database connectivity is fine but affected service still fails;
+        must determine isolation.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket, output_wide=false)
+      alternative_paths:
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      expected_evidence_output:
+      - service_isolation_evidence
+      - sibling_service_database_connectivity_status
+      - issue_isolated
+      - sibling_ok
+      candidate_decision_made:
+      - condition: Only the affected service pod is crash-looping; other workloads
+          and database pods are healthy.
+        decision: issue_isolated
+        evidence_output:
+        - issue_isolated
+        - service_isolation_evidence
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case34_a5
+      - condition: A sibling service can start and connect to the database successfully.
+        decision: sibling_ok
+        evidence_output:
+        - sibling_ok
+        - sibling_service_database_connectivity_status
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case40_a6
+      quality: clean
+      quality_note: 'Manually reviewed: isolation and sibling-connectivity observations
+        are separated.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case34_a5
+      - deepseek-v3.2-runtime-case40_a6
+    - merged_id: m10
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Inspect the CrashLoopBackOff pod's configuration, state,
+        and logs to determine the crash cause.
+      merged_description: Describe the pod and retrieve recent container logs to find
+        crash reason.
+      when_to_load:
+        hard:
+        - a pod has been identified in CrashLoopBackOff state
+        - the crash reason still needs investigation
+        soft:
+        - application logs are accessible
+        negative: []
+      precondition: A pod in CrashLoopBackOff requires investigation to understand
+        the crash reason.
+      primary_path: DescribeResource(resource_type=pod, name=<affected_workload>,
+        namespace=train-ticket)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<affected_workload>, namespace=train-ticket)
+        -> GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      expected_evidence_output:
+      - pod_crash_details
+      - pod_crash_logs
+      - environment_variable_sources
+      - mysql_invalid_credentials_confirmed
+      - suspected_database_credential_issue
+      candidate_decision_made:
+      - condition: Pod config/state confirms CrashLoopBackOff and secret-sourced database
+          configuration.
+        decision: suspected_database_credential_issue
+        evidence_output:
+        - suspected_database_credential_issue
+        - pod_crash_details
+        - environment_variable_sources
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case35_a7
+      - condition: Pod logs show MySQL Access denied error.
+        decision: mysql_invalid_credentials_confirmed
+        evidence_output:
+        - mysql_invalid_credentials_confirmed
+        - pod_crash_logs
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case39_a2
+      quality: clean
+      quality_note: 'Manually reviewed: pod-config suspicion and log confirmation
+        are separated.'
+      source_atom_ids:
+      - gemini-2.5-pro-runtime-case35_a7
+      - gemini-2.5-pro-runtime-case39_a2
+    - merged_id: m11
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Examine MySQL leader pod to rule out read-only mode or other
+        server misconfiguration.
+      merged_description: Describe MySQL leader pod to check for read-only flags or
+        environment issues.
+      when_to_load:
+        hard:
+        - MySQL connectivity confirmed
+        - application authentication failure persists
+        - database server logs show no user authentication failures
+        soft: []
+        negative:
+        - read-only mode already excluded
+        - MySQL pod is not running normally
+      precondition: MySQL reachable, app still fails auth, DB logs show no auth failures.
+      primary_path: DescribeResource(resource_type=pod, name=<mysql_workload>, namespace=train-ticket)
+      alternative_paths: []
+      expected_evidence_output:
+      - database_pod_status
+      - database_credential_source
+      - read_only_mode_status
+      - read_only_excluded
+      candidate_decision_made:
+      - condition: MySQL pod is running normally with no read-only flags; environment
+          references correct credential secret.
+        decision: read_only_hypothesis_excluded
+        evidence_output:
+        - read_only_excluded
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case38_a8
+      quality: clean
+      quality_note: 'Manually reviewed: read-only exclusion key is declared.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case38_a8
+    - merged_id: m12
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Inspect logs of a secondary affected service to exclude an
+        independent database authentication issue.
+      merged_description: Retrieve logs for the secondary service to check for direct
+        database errors.
+      when_to_load:
+        hard:
+        - multiple services are affected
+        - primary service diagnosed with a database authentication issue
+        - secondary service logs not yet inspected
+        soft:
+        - secondary service has HTTP 5xx errors but pod is Running
+        negative:
+        - secondary logs already inspected
+        - primary root cause not confirmed
+      precondition: A secondary service is experiencing errors; need to rule out its
+        own database credential fault.
+      primary_path: GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+        -> GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - secondary_service_logs
+      - downstream_dependency_error
+      - excluded_database_fault_for_secondary
+      - independent_db_issue_excluded
+      candidate_decision_made:
+      - condition: Logs show only downstream 500 errors, no SQLException.
+        decision: excluded_independent_database_issue
+        evidence_output:
+        - independent_db_issue_excluded
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case43_a8
+      quality: clean
+      quality_note: 'Manually reviewed: secondary-service exclusion key is declared.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case43_a8
+    - merged_id: m13
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify database network connectivity to rule out network
+        issues causing authentication failure.
+      merged_description: Test TCP connectivity to MySQL service from worker nodes
+        to confirm reachability.
+      when_to_load:
+        hard:
+        - MySQL authentication failure observed in application logs
+        - database host and port are known
+        - network connectivity to database has not been verified
+        soft:
+        - pod in CrashLoopBackOff
+        - secret configuration already inspected
+        negative:
+        - database connectivity already confirmed
+      precondition: Auth failures observed and network reachability of database not
+        yet tested.
+      primary_path: CheckServiceConnectivity(service_name=<mysql_service>, port=<database_port>,
+        namespace=train-ticket)
+      alternative_paths:
+      - GetResources(resource_type=services, namespace=train-ticket, name=<mysql_workload>)
+        -> CheckServiceConnectivity(service_name=<mysql_service>, port=<database_port>,
+        namespace=train-ticket)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<database_port>,
+        namespace=train-ticket) -> GetResources(resource_type=pods, namespace=train-ticket,
+        name=<mysql_workload>)
+      expected_evidence_output:
+      - database_connectivity_status
+      - ruled_out_network_issue
+      - database_pod_health
+      - db_healthy
+      - network_reachable
+      candidate_decision_made:
+      - condition: Database service is reachable on the expected port; network unreachability
+          is excluded.
+        decision: network_reachable
+        evidence_output:
+        - network_reachable
+        - database_connectivity_status
+        - ruled_out_network_issue
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case43_a5
+        - deepseek-v3.2-runtime-case33_a4
+        - deepseek-v3.2-runtime-case34_a4
+        - deepseek-v3.2-runtime-case37_a5
+        - deepseek-v3.2-runtime-case38_a5
+        - deepseek-v3.2-runtime-case39_a6
+        - deepseek-v3.2-runtime-case40_a4
+      - condition: Database connectivity and pod health are both normal, excluding
+          database availability as the cause.
+        decision: db_healthy
+        evidence_output:
+        - db_healthy
+        - database_pod_health
+        - database_connectivity_status
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case41_a5
+      quality: clean
+      quality_note: 'Manually reviewed: network reachability and database-health exclusion
+        have separate provenance.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case43_a5
+      - deepseek-v3.2-runtime-case33_a4
+      - deepseek-v3.2-runtime-case34_a4
+      - deepseek-v3.2-runtime-case37_a5
+      - deepseek-v3.2-runtime-case38_a5
+      - deepseek-v3.2-runtime-case39_a6
+      - deepseek-v3.2-runtime-case40_a4
+      - deepseek-v3.2-runtime-case41_a5
+    - merged_id: m14
+      action_verb: inspect
+      atom_type: diagnostic_step
+      diagnostic_intent: Retrieve the deployment configuration when pod-level inspection
+        is not possible.
+      merged_description: Get deployment YAML to inspect spec, environment sources,
+        and status.
+      when_to_load:
+        hard:
+        - affected workload has been localized
+        - pod-level inspection is unavailable (pod not found or describe failed)
+        soft:
+        - service availability disruption
+        negative:
+        - pod-level inspection succeeded
+        - deployment configuration already retrieved
+      precondition: The pod could not be described; deployment config is needed.
+      primary_path: GetResources(resource_type=deployments, namespace=train-ticket,
+        name=<affected_workload>, output_yaml=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - deployment_config
+      - environment_secret_reference
+      - replica_status
+      - suspected_database_credential_issue
+      candidate_decision_made:
+      - condition: Deployment shows unavailable replicas and envFrom references a
+          database secret.
+        decision: suspected_database_credential_issue_due_to_deployment_config
+        evidence_output:
+        - suspected_database_credential_issue
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case42_a3
+      quality: clean
+      quality_note: 'Manually reviewed: deployment-based suspicion key is declared.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case42_a3
+  mysql_invalid_port:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the failing workload pod associated with the reported
+        service disruption.
+      merged_description: List pods in the namespace and check alerts to identify
+        unhealthy components.
+      when_to_load:
+        hard:
+        - service disruption reported
+        - no failing pod identified
+        soft:
+        - HTTP 5xx errors
+        - partial service reachability
+        - alert about service returning errors
+        negative:
+        - failing pod already identified
+        - all pods running and ready
+      precondition: Service disruption reported but no failing workload localized.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket)
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket)
+      - GetResources(resource_type=pods, namespace=train-ticket, output_wide=true)
+      - GetAlerts()
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket, name=<affected_pod>)
+        -> GetResources(resource_type=deployments, namespace=train-ticket, name=<affected_pod>)
+        -> GetResources(resource_type=pods, namespace=train-ticket, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket, show_labels=false,
+        output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=deployments, namespace=train-ticket,
+        name=<affected_pod>) -> GetResources(resource_type=pods, namespace=train-ticket,
+        show_labels=true)
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=<affected_pod>)
+        -> GetResources(resource_type=pods, namespace=train-ticket, show_labels=true)
+      - GetAlerts() -> GetClusterConfiguration() -> GetResources(resource_type=pods,
+        namespace=train-ticket)
+      - GetResources(resource_type=deployments, namespace=train-ticket) -> GetResources(resource_type=pods,
+        namespace=train-ticket)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket, show_labels=false)
+      - GetResources(resource_type=pods, namespace=train-ticket) -> DescribeResource(resource_type=pod,
+        name=<affected_pod>, namespace=train-ticket)
+      - GetResources(resource_type=pods, namespace=train-ticket, show_labels=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket, output_wide=true)
+      - GetClusterConfiguration() -> GetAlerts()
+      expected_evidence_output:
+      - affected_workload
+      - failing_pod_status
+      - pod_status_summary
+      - alert_summary
+      - affected_services
+      - failing_pod_identified
+      - affected_services_identified_via_alerts
+      candidate_decision_made:
+      - condition: Pod/deployment enumeration or alerts localize a failing workload
+          with unavailable replicas, NotReady state, or CrashLoopBackOff.
+        decision: failing_pod_identified; inspect pod state and application logs
+        evidence_output:
+        - affected_workload
+        - failing_pod_status
+        - pod_status_summary
+        - alert_summary
+        - failing_pod_identified
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case57_a1
+        - qwen3.5-plus-runtime-case58_a1
+        - qwen3.5-plus-runtime-case59_a1
+        - qwen3.5-plus-runtime-case60_a1
+        - qwen3.5-plus-runtime-case61_a1
+        - qwen3.5-plus-runtime-case62_a1
+        - qwen3.5-plus-runtime-case63_a1
+        - qwen3.5-plus-runtime-case64_a1
+        - qwen3.5-plus-runtime-case65_a1
+        - qwen3.5-plus-runtime-case66_a1
+        - qwen3.5-plus-runtime-case67_a1
+        - gpt-5-ca-runtime-case57_a1
+        - gpt-5-ca-runtime-case58_a1
+        - gpt-5-ca-runtime-case59_a1
+        - gpt-5-ca-runtime-case61_a1
+        - gpt-5-ca-runtime-case62_a1
+        - gpt-5-ca-runtime-case63_a1
+        - gpt-5-ca-runtime-case65_a1
+        - gpt-5-ca-runtime-case66_a1
+        - gpt-5-ca-runtime-case67_a1
+        - deepseek-v3.2-runtime-case57_a1
+        - deepseek-v3.2-runtime-case58_a1
+        - deepseek-v3.2-runtime-case59_a1
+        - deepseek-v3.2-runtime-case60_a2
+        - deepseek-v3.2-runtime-case61_a1
+        - deepseek-v3.2-runtime-case62_a2
+        - deepseek-v3.2-runtime-case64_a1
+        - deepseek-v3.2-runtime-case65_a1
+        - deepseek-v3.2-runtime-case66_a1
+        - deepseek-v3.2-runtime-case67_a1
+        - gemini-2.5-pro-runtime-case57_a2
+        - gemini-2.5-pro-runtime-case59_a1
+        - gemini-2.5-pro-runtime-case60_a1
+        - gemini-2.5-pro-runtime-case61_a1
+        - gemini-2.5-pro-runtime-case62_a1
+        - gemini-2.5-pro-runtime-case64_a1
+        - gemini-2.5-pro-runtime-case65_a1
+        - gemini-2.5-pro-runtime-case66_a1
+        - gemini-2.5-pro-runtime-case67_a1
+        - gpt-5-ca-runtime-case60_a1
+        - gpt-5-ca-runtime-case64_a1
+        - deepseek-v3.2-runtime-case60_a1
+        - deepseek-v3.2-runtime-case62_a1
+        - gemini-2.5-pro-runtime-case57_a1
+        - gemini-2.5-pro-runtime-case63_a1
+      quality: clean
+      quality_note: 'Manually reviewed: duplicate localization decisions collapsed
+        into one observed workload-localization outcome.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case57_a1
+      - qwen3.5-plus-runtime-case58_a1
+      - qwen3.5-plus-runtime-case59_a1
+      - qwen3.5-plus-runtime-case60_a1
+      - qwen3.5-plus-runtime-case61_a1
+      - qwen3.5-plus-runtime-case62_a1
+      - qwen3.5-plus-runtime-case63_a1
+      - qwen3.5-plus-runtime-case64_a1
+      - qwen3.5-plus-runtime-case65_a1
+      - qwen3.5-plus-runtime-case66_a1
+      - qwen3.5-plus-runtime-case67_a1
+      - gpt-5-ca-runtime-case57_a1
+      - gpt-5-ca-runtime-case58_a1
+      - gpt-5-ca-runtime-case59_a1
+      - gpt-5-ca-runtime-case61_a1
+      - gpt-5-ca-runtime-case62_a1
+      - gpt-5-ca-runtime-case63_a1
+      - gpt-5-ca-runtime-case65_a1
+      - gpt-5-ca-runtime-case66_a1
+      - gpt-5-ca-runtime-case67_a1
+      - deepseek-v3.2-runtime-case57_a1
+      - deepseek-v3.2-runtime-case58_a1
+      - deepseek-v3.2-runtime-case59_a1
+      - deepseek-v3.2-runtime-case60_a2
+      - deepseek-v3.2-runtime-case61_a1
+      - deepseek-v3.2-runtime-case62_a2
+      - deepseek-v3.2-runtime-case64_a1
+      - deepseek-v3.2-runtime-case65_a1
+      - deepseek-v3.2-runtime-case66_a1
+      - deepseek-v3.2-runtime-case67_a1
+      - gemini-2.5-pro-runtime-case57_a2
+      - gemini-2.5-pro-runtime-case59_a1
+      - gemini-2.5-pro-runtime-case60_a1
+      - gemini-2.5-pro-runtime-case61_a1
+      - gemini-2.5-pro-runtime-case62_a1
+      - gemini-2.5-pro-runtime-case64_a1
+      - gemini-2.5-pro-runtime-case65_a1
+      - gemini-2.5-pro-runtime-case66_a1
+      - gemini-2.5-pro-runtime-case67_a1
+      - gpt-5-ca-runtime-case60_a1
+      - gpt-5-ca-runtime-case64_a1
+      - deepseek-v3.2-runtime-case60_a1
+      - deepseek-v3.2-runtime-case62_a1
+      - gemini-2.5-pro-runtime-case57_a1
+      - gemini-2.5-pro-runtime-case63_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Diagnose crash reason and database dependency by inspecting
+        pod state and error logs.
+      merged_description: Describe the failing pod and retrieve recent error logs
+        to understand exit code, environment, events, and MySQL connection failures.
+      when_to_load:
+        hard:
+        - failing pod identified
+        - pod in CrashLoopBackOff
+        - detailed pod state and error logs not inspected
+        soft:
+        - exit code is 1
+        - environment variables point to MySQL dependency
+        - high restart count observed
+        negative:
+        - crash reason already known
+        - pod is Running normally
+      precondition: A failing pod is in CrashLoopBackOff with unknown failure details
+        and logs uninspected.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+        -> GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, namespace=train-ticket, name=<affected_pod>)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+        -> GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, namespace=train-ticket, name=<affected_pod>)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+        -> GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, namespace=train-ticket, name=<affected_pod>)
+        -> GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+        -> GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+        -> GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+      - GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      - DescribeResource(resource_type=pod, name=<affected_pod>, namespace=train-ticket)
+        -> GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      expected_evidence_output:
+      - pod_exit_code
+      - restart_count
+      - environment_variable_sources
+      - pod_events
+      - mysql_secret_dependency
+      - pod_crash_state
+      - application_error_logs
+      - crash_loop_reason
+      candidate_decision_made:
+      - condition: Pod events/status show CrashLoopBackOff or exit code 1 and database-related
+          environment sources, but no application log cause yet.
+        decision: pod_crash_pattern=application_error_with_database_dependency; inspect
+          error logs or database config
+        evidence_output:
+        - pod_exit_code
+        - restart_count
+        - environment_variable_sources
+        - mysql_secret_dependency
+        - pod_crash_state
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case58_a2
+        - qwen3.5-plus-runtime-case59_a2
+        - qwen3.5-plus-runtime-case60_a2
+        - qwen3.5-plus-runtime-case63_a2
+        - qwen3.5-plus-runtime-case64_a2
+        - qwen3.5-plus-runtime-case65_a2
+        - qwen3.5-plus-runtime-case66_a2
+        - qwen3.5-plus-runtime-case67_a2
+        - deepseek-v3.2-runtime-case59_a2
+        - deepseek-v3.2-runtime-case61_a2
+        - gemini-2.5-pro-runtime-case57_a3
+        - gemini-2.5-pro-runtime-case62_a2
+        - gemini-2.5-pro-runtime-case63_a2
+      - condition: Application logs show MySQL communications/link failure or connection
+          refused during startup.
+        decision: crash_reason=mysql_connection_refused; inspect configured database
+          host and port
+        evidence_output:
+        - application_error_logs
+        - crash_loop_reason
+        - mysql_secret_dependency
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case57_a2
+        - qwen3.5-plus-runtime-case58_a3
+        - qwen3.5-plus-runtime-case59_a3
+        - qwen3.5-plus-runtime-case60_a3
+        - qwen3.5-plus-runtime-case61_a2
+        - qwen3.5-plus-runtime-case62_a2
+        - qwen3.5-plus-runtime-case63_a3
+        - qwen3.5-plus-runtime-case64_a3
+        - qwen3.5-plus-runtime-case65_a3
+        - qwen3.5-plus-runtime-case66_a3
+        - qwen3.5-plus-runtime-case67_a3
+        - gpt-5-ca-runtime-case57_a2
+        - gpt-5-ca-runtime-case58_a2
+        - gpt-5-ca-runtime-case59_a2
+        - gpt-5-ca-runtime-case60_a2
+        - gpt-5-ca-runtime-case61_a2
+        - gpt-5-ca-runtime-case62_a2
+        - gpt-5-ca-runtime-case63_a2
+        - gpt-5-ca-runtime-case64_a2
+        - gpt-5-ca-runtime-case65_a2
+        - deepseek-v3.2-runtime-case58_a2
+        - deepseek-v3.2-runtime-case59_a3
+        - deepseek-v3.2-runtime-case61_a3
+        - deepseek-v3.2-runtime-case62_a3
+        - deepseek-v3.2-runtime-case64_a2
+        - gpt-5-ca-runtime-case66_a2
+        - gpt-5-ca-runtime-case67_a2
+        - deepseek-v3.2-runtime-case57_a2
+        - deepseek-v3.2-runtime-case60_a3
+        - deepseek-v3.2-runtime-case65_a2
+        - deepseek-v3.2-runtime-case66_a2
+        - deepseek-v3.2-runtime-case67_a2
+        - gemini-2.5-pro-runtime-case57_a4
+        - gemini-2.5-pro-runtime-case59_a2
+        - gemini-2.5-pro-runtime-case60_a2
+        - gemini-2.5-pro-runtime-case61_a2
+        - gemini-2.5-pro-runtime-case62_a3
+        - gemini-2.5-pro-runtime-case63_a3
+        - gemini-2.5-pro-runtime-case64_a2
+        - gemini-2.5-pro-runtime-case65_a2
+        - gemini-2.5-pro-runtime-case66_a3
+        - gemini-2.5-pro-runtime-case67_a2
+      quality: clean
+      quality_note: 'Manually reviewed: pod-state evidence and log-confirmed MySQL
+        connection failure have separate provenance.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case58_a2
+      - qwen3.5-plus-runtime-case59_a2
+      - qwen3.5-plus-runtime-case60_a2
+      - qwen3.5-plus-runtime-case63_a2
+      - qwen3.5-plus-runtime-case64_a2
+      - qwen3.5-plus-runtime-case65_a2
+      - qwen3.5-plus-runtime-case66_a2
+      - qwen3.5-plus-runtime-case67_a2
+      - qwen3.5-plus-runtime-case57_a2
+      - qwen3.5-plus-runtime-case58_a3
+      - qwen3.5-plus-runtime-case59_a3
+      - qwen3.5-plus-runtime-case60_a3
+      - qwen3.5-plus-runtime-case61_a2
+      - qwen3.5-plus-runtime-case62_a2
+      - qwen3.5-plus-runtime-case63_a3
+      - qwen3.5-plus-runtime-case64_a3
+      - qwen3.5-plus-runtime-case65_a3
+      - qwen3.5-plus-runtime-case66_a3
+      - qwen3.5-plus-runtime-case67_a3
+      - gpt-5-ca-runtime-case57_a2
+      - gpt-5-ca-runtime-case58_a2
+      - gpt-5-ca-runtime-case59_a2
+      - gpt-5-ca-runtime-case60_a2
+      - gpt-5-ca-runtime-case61_a2
+      - gpt-5-ca-runtime-case62_a2
+      - gpt-5-ca-runtime-case63_a2
+      - gpt-5-ca-runtime-case64_a2
+      - gpt-5-ca-runtime-case65_a2
+      - deepseek-v3.2-runtime-case59_a2
+      - deepseek-v3.2-runtime-case58_a2
+      - deepseek-v3.2-runtime-case59_a3
+      - deepseek-v3.2-runtime-case61_a2
+      - deepseek-v3.2-runtime-case61_a3
+      - deepseek-v3.2-runtime-case62_a3
+      - deepseek-v3.2-runtime-case64_a2
+      - gpt-5-ca-runtime-case66_a2
+      - gpt-5-ca-runtime-case67_a2
+      - deepseek-v3.2-runtime-case57_a2
+      - deepseek-v3.2-runtime-case60_a3
+      - deepseek-v3.2-runtime-case65_a2
+      - deepseek-v3.2-runtime-case66_a2
+      - deepseek-v3.2-runtime-case67_a2
+      - gemini-2.5-pro-runtime-case57_a3
+      - gemini-2.5-pro-runtime-case57_a4
+      - gemini-2.5-pro-runtime-case59_a2
+      - gemini-2.5-pro-runtime-case60_a2
+      - gemini-2.5-pro-runtime-case61_a2
+      - gemini-2.5-pro-runtime-case62_a2
+      - gemini-2.5-pro-runtime-case62_a3
+      - gemini-2.5-pro-runtime-case63_a2
+      - gemini-2.5-pro-runtime-case63_a3
+      - gemini-2.5-pro-runtime-case64_a2
+      - gemini-2.5-pro-runtime-case65_a2
+      - gemini-2.5-pro-runtime-case66_a3
+      - gemini-2.5-pro-runtime-case67_a2
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Obtain application database connection configuration (host
+        and port) to detect misconfigured MySQL port.
+      merged_description: Fetch Deployment YAML and referenced Secrets to extract
+        configured MySQL host and port.
+      when_to_load:
+        hard:
+        - database connectivity failure observed (connection refused/communication
+          link failure)
+        - application database connection configuration not inspected
+        soft:
+        - pod is in CrashLoopBackOff
+        - logs show MySQL connection refused
+        - HikariPool initialization failure
+        negative:
+        - database configuration already inspected
+        - root cause already known
+      precondition: Database connectivity errors observed and application's configured
+        host/port is unknown.
+      primary_path: GetAppYAML(app_name=<affected_service>)
+      alternative_paths:
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=<affected_pod>)
+        -> GetResources(resource_type=secrets, namespace=train-ticket, name=<affected_pod>)
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=<affected_pod>,
+        output_yaml=true) -> GetResources(resource_type=secrets, namespace=train-ticket,
+        name=<affected_pod>, output_yaml=true)
+      - GetResources(resource_type=secrets, namespace=train-ticket, name=<affected_pod>,
+        output_yaml=true)
+      - GetResources(resource_type=services, namespace=train-ticket)
+      - GetResources(resource_type=secrets, name=<affected_pod>, namespace=train-ticket,
+        output_yaml=true)
+      expected_evidence_output:
+      - configured_mysql_host
+      - configured_mysql_port
+      - secret_configuration
+      - database_configuration
+      - database_port_misconfiguration_suspected
+      - actual_mysql_service_port
+      candidate_decision_made:
+      - condition: Application YAML, Deployment, or Secret reveals database host plus
+          a non-standard configured MySQL port.
+        decision: configured_database_settings_retrieved; database_port_misconfiguration_suspected
+        evidence_output:
+        - configured_mysql_host
+        - configured_mysql_port
+        - secret_configuration
+        - database_configuration
+        - database_port_misconfiguration_suspected
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case58_a4
+        - qwen3.5-plus-runtime-case59_a4
+        - qwen3.5-plus-runtime-case61_a4
+        - qwen3.5-plus-runtime-case62_a3
+        - qwen3.5-plus-runtime-case63_a5
+        - gpt-5-ca-runtime-case58_a3
+        - gpt-5-ca-runtime-case59_a3
+        - gpt-5-ca-runtime-case60_a3
+        - gpt-5-ca-runtime-case61_a3
+        - gpt-5-ca-runtime-case63_a3
+        - gpt-5-ca-runtime-case64_a3
+        - gpt-5-ca-runtime-case65_a3
+        - gpt-5-ca-runtime-case66_a3
+        - gpt-5-ca-runtime-case67_a3
+        - deepseek-v3.2-runtime-case57_a4
+        - deepseek-v3.2-runtime-case59_a4
+        - deepseek-v3.2-runtime-case60_a4
+        - deepseek-v3.2-runtime-case62_a4
+        - deepseek-v3.2-runtime-case64_a4
+        - deepseek-v3.2-runtime-case65_a4
+        - deepseek-v3.2-runtime-case66_a6
+        - deepseek-v3.2-runtime-case67_a4
+        - gemini-2.5-pro-runtime-case57_a5
+        - gemini-2.5-pro-runtime-case59_a3
+        - gemini-2.5-pro-runtime-case60_a4
+        - gemini-2.5-pro-runtime-case61_a3
+        - gemini-2.5-pro-runtime-case62_a4
+        - gemini-2.5-pro-runtime-case65_a3
+        - gemini-2.5-pro-runtime-case66_a4
+        - gemini-2.5-pro-runtime-case67_a3
+        - gemini-2.5-pro-runtime-case64_a4
+      - condition: Service listing identifies the MySQL service and its actual standard
+          exposed port.
+        decision: db_target_identified_with_actual_port
+        evidence_output:
+        - configured_mysql_host
+        - configured_mysql_port
+        - actual_mysql_service_port
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case63_a4
+      quality: clean
+      quality_note: 'Manually reviewed: app configuration discovery and database-service
+        port discovery are separated.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case58_a4
+      - qwen3.5-plus-runtime-case59_a4
+      - qwen3.5-plus-runtime-case61_a4
+      - qwen3.5-plus-runtime-case62_a3
+      - qwen3.5-plus-runtime-case63_a5
+      - gpt-5-ca-runtime-case58_a3
+      - gpt-5-ca-runtime-case59_a3
+      - gpt-5-ca-runtime-case60_a3
+      - gpt-5-ca-runtime-case61_a3
+      - gpt-5-ca-runtime-case63_a3
+      - gpt-5-ca-runtime-case64_a3
+      - gpt-5-ca-runtime-case65_a3
+      - gpt-5-ca-runtime-case66_a3
+      - gpt-5-ca-runtime-case67_a3
+      - deepseek-v3.2-runtime-case57_a4
+      - deepseek-v3.2-runtime-case59_a4
+      - deepseek-v3.2-runtime-case60_a4
+      - deepseek-v3.2-runtime-case62_a4
+      - deepseek-v3.2-runtime-case64_a4
+      - deepseek-v3.2-runtime-case65_a4
+      - deepseek-v3.2-runtime-case66_a6
+      - deepseek-v3.2-runtime-case67_a4
+      - gemini-2.5-pro-runtime-case57_a5
+      - gemini-2.5-pro-runtime-case59_a3
+      - gemini-2.5-pro-runtime-case60_a4
+      - gemini-2.5-pro-runtime-case61_a3
+      - gemini-2.5-pro-runtime-case62_a4
+      - gemini-2.5-pro-runtime-case63_a4
+      - gemini-2.5-pro-runtime-case65_a3
+      - gemini-2.5-pro-runtime-case66_a4
+      - gemini-2.5-pro-runtime-case67_a3
+      - gemini-2.5-pro-runtime-case64_a4
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Retrieve the actual MySQL service port to compare with the
+        configured port.
+      merged_description: List services or get the database Service YAML to discover
+        its exposed port.
+      when_to_load:
+        hard:
+        - database service is identified
+        - actual MySQL service port is unknown
+        soft: []
+        negative:
+        - actual database service port already verified
+      precondition: The database service name is known and its exposed port has not
+        been inspected.
+      primary_path: GetResources(resource_type=services, namespace=train-ticket, name=<mysql_service>,
+        output_yaml=true)
+      alternative_paths:
+      - GetResources(resource_type=services, namespace=train-ticket) -> GetResources(resource_type=services,
+        namespace=train-ticket, name=<mysql_service>, output_yaml=true)
+      expected_evidence_output:
+      - actual_database_port
+      - actual_db_service_port
+      - actual_mysql_service_port
+      candidate_decision_made:
+      - condition: Database Service YAML or service listing shows the actual exposed
+          MySQL port differs from the application's configured port.
+        decision: actual_db_port_discovered; compare with configured port
+        evidence_output:
+        - actual_database_port
+        - actual_db_service_port
+        - actual_mysql_service_port
+        source_atom_ids:
+        - gpt-5-ca-runtime-case67_a5
+        - deepseek-v3.2-runtime-case60_a6
+      quality: clean
+      quality_note: 'Manually reviewed: duplicate actual-port decisions collapsed
+        into one observed service-port outcome.'
+      source_atom_ids:
+      - gpt-5-ca-runtime-case67_a5
+      - deepseek-v3.2-runtime-case60_a6
+    - merged_id: m5
+      action_verb: verify
+      atom_type: diagnostic_step
+      diagnostic_intent: Check MySQL service availability, health, and exposed port.
+      merged_description: Inspect MySQL pod status and service definition to confirm
+        it is running and which port it exposes.
+      when_to_load:
+        hard:
+        - application logs show MySQL connectivity failure
+        - MySQL pod/service health status and exposed port are unknown
+        soft: []
+        negative:
+        - MySQL health already confirmed
+        - root cause confirmed
+      precondition: Application experiences MySQL connection failure and MySQL pod/service
+        status is not yet checked.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket, name=<mysql_service>)
+        -> GetResources(resource_type=services, namespace=train-ticket, name=<mysql_service>)
+        -> GetResources(resource_type=endpoints, namespace=train-ticket, name=<mysql_service>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=train-ticket, name=<mysql_service>)
+        -> GetResources(resource_type=services, namespace=train-ticket, name=<mysql_service>)
+      expected_evidence_output:
+      - mysql_pod_status
+      - mysql_service_port
+      - mysql_endpoint_health
+      - actual_mysql_service_port
+      candidate_decision_made:
+      - condition: MySQL pod, service, and endpoints are healthy, and the service
+          exposes the actual MySQL port.
+        decision: mysql_backend_healthy; database_service_unavailability_excluded
+        evidence_output:
+        - mysql_pod_status
+        - mysql_service_port
+        - mysql_endpoint_health
+        - actual_mysql_service_port
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case66_a4
+        - deepseek-v3.2-runtime-case65_a3
+      quality: clean
+      quality_note: 'Manually reviewed: backend health and actual service port are
+        represented as one health-verification outcome.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case66_a4
+      - deepseek-v3.2-runtime-case65_a3
+    - merged_id: m6
+      action_verb: verify
+      atom_type: classifier
+      diagnostic_intent: Test connectivity to MySQL on the configured port to verify
+        reachability.
+      merged_description: Run a network connectivity test to the MySQL service on
+        the port the application uses.
+      when_to_load:
+        hard:
+        - application logs show MySQL connection failures
+        - configured MySQL port is known
+        - connectivity to configured port not tested
+        soft:
+        - non-standard port value suspected
+        negative:
+        - connectivity to configured port already tested
+        - root cause confirmed
+      precondition: Connection refused to MySQL and the configured port is known but
+        unreachability not tested.
+      primary_path: CheckServiceConnectivity(service_name=<mysql_service>, port=<actual_mysql_port>,
+        namespace=train-ticket)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=train-ticket, show_labels=false,
+        output_wide=true) -> CheckServiceConnectivity(service_name=<mysql_service>,
+        port=<configured_mysql_port>, namespace=train-ticket)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket)
+      expected_evidence_output:
+      - database_connectivity_status
+      - configured_port_connectivity_status
+      - port_reachability_status
+      - standard_port_connectivity_success
+      - configured_port_connectivity_failure
+      candidate_decision_made:
+      - condition: Connectivity to the database service on the actual standard MySQL
+          port succeeds.
+        decision: standard_port_connectivity_success; network_or_db_outage_excluded
+        evidence_output:
+        - database_connectivity_status
+        - standard_port_connectivity_success
+        - port_reachability_status
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case57_a3
+        - qwen3.5-plus-runtime-case64_a4
+      - condition: Connectivity to the application-configured MySQL port fails.
+        decision: configured_port_connectivity_failure; supports_port_misconfiguration
+        evidence_output:
+        - configured_port_connectivity_status
+        - configured_port_connectivity_failure
+        - port_reachability_status
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case59_a5
+        - gpt-5-ca-runtime-case61_a4
+        - gpt-5-ca-runtime-case64_a4
+        - gpt-5-ca-runtime-case67_a4
+        - deepseek-v3.2-runtime-case60_a5
+      quality: clean
+      quality_note: 'Manually reviewed: successful actual-port connectivity and failed
+        configured-port connectivity are distinct evidence branches.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case57_a3
+      - qwen3.5-plus-runtime-case64_a4
+      - deepseek-v3.2-runtime-case59_a5
+      - gpt-5-ca-runtime-case61_a4
+      - gpt-5-ca-runtime-case64_a4
+      - gpt-5-ca-runtime-case67_a4
+      - deepseek-v3.2-runtime-case60_a5
+    - merged_id: m7
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm port mismatch between configured and actual MySQL
+        ports causing connection failures.
+      merged_description: Compare the application's configured database port with
+        the actual MySQL service port to verify mismatch.
+      when_to_load:
+        hard:
+        - failing pod shows MySQL connection errors
+        - configured database port known
+        - target MySQL service identified
+        - port mismatch not yet confirmed
+        soft:
+        - connectivity test to configured port failed
+        - application secret contains non-standard port
+        - pod in CrashLoopBackOff
+        negative:
+        - port mismatch already confirmed or excluded
+        - MySQL connection error not present
+      precondition: A pod is failing with MySQL connection refused, configured and
+        actual ports need comparison.
+      primary_path: GetResources(resource_type=services, namespace=train-ticket, name=<mysql_service>,
+        output_yaml=true)
+      alternative_paths:
+      - GetResources(resource_type=services, namespace=train-ticket)
+      - GetResources(resource_type=services, namespace=train-ticket, name=<mysql_service>)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<actual_mysql_port>,
+        namespace=train-ticket)
+      - GetResources(resource_type=services, name=<mysql_service>, namespace=train-ticket,
+        output_yaml=true)
+      - GetAppYAML(app_name=<affected_service>)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket)
+      - GetAppYAML(app_name=<affected_service>)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - GetAppYAML(app_name=<affected_service>)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket) -> GetResources(resource_type=services, namespace=train-ticket,
+        name=<mysql_service>, output_yaml=true)
+      - DescribeResource(resource_type=service, name=<mysql_service>, namespace=train-ticket)
+      - GetResources(resource_type=secrets, namespace=train-ticket, name=<affected_pod>)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket) -> GetResources(resource_type=services, namespace=train-ticket)
+        -> GetResources(resource_type=services, namespace=train-ticket, name=<mysql_service>)
+      - GetResources(resource_type=services, namespace=train-ticket) -> GetResources(resource_type=secrets,
+        namespace=train-ticket, name=<affected_pod>, output_yaml=true)
+      - GetResources(resource_type=services, namespace=train-ticket, name=<mysql_service>,
+        output_yaml=true) -> CheckServiceConnectivity(service_name=<mysql_service>,
+        port=<configured_mysql_port>, namespace=train-ticket)
+      - GetResources(resource_type=services, namespace=train-ticket, name=<mysql_service>)
+      - GetResources(resource_type=services, namespace=train-ticket, output_wide=true)
+      - GetAppYAML(app_name=<affected_service>) -> GetResources(resource_type=services,
+        namespace=train-ticket, name=<mysql_service>, output_yaml=true)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket) -> GetResources(resource_type=services, namespace=train-ticket,
+        name=<mysql_service>, output_yaml=true)
+      - GetResources(resource_type=pods, namespace=train-ticket, show_labels=false)
+        -> CheckServiceConnectivity(service_name=<mysql_service>, port=<actual_mysql_port>,
+        namespace=train-ticket) -> GetAppYAML(app_name=<affected_service>) -> GetResources(resource_type=services,
+        namespace=train-ticket, name=<mysql_service>)
+      - GetResources(resource_type=services, namespace=train-ticket, name=<mysql_service>)
+        -> GetResources(resource_type=secrets, namespace=train-ticket, name=<affected_pod>)
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket) -> GetResources(resource_type=services, namespace=train-ticket,
+        name=<mysql_service>) -> GetResources(resource_type=services, namespace=train-ticket)
+      - GetResources(resource_type=services, namespace=train-ticket, name=<mysql_service>)
+        -> DescribeResource(resource_type=pod, name=<mysql_service>, namespace=train-ticket)
+      - GetAppYAML(app_name=<affected_service>)
+      expected_evidence_output:
+      - actual_mysql_service_port
+      - app_configured_db_port
+      - port_mismatch_confirmed
+      - root_cause_confirmation
+      - configured_port_connectivity_failure
+      - standard_port_connectivity_success
+      candidate_decision_made:
+      - condition: Application Secret/configured port and MySQL Service actual port
+          are both observed and differ.
+        decision: root_cause=mysql_invalid_port
+        evidence_output:
+        - actual_mysql_service_port
+        - app_configured_db_port
+        - port_mismatch_confirmed
+        - root_cause_confirmation
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case57_a5
+        - qwen3.5-plus-runtime-case59_a5
+        - qwen3.5-plus-runtime-case60_a4
+        - qwen3.5-plus-runtime-case62_a4
+        - qwen3.5-plus-runtime-case65_a5
+        - qwen3.5-plus-runtime-case66_a5
+        - qwen3.5-plus-runtime-case67_a4
+        - gpt-5-ca-runtime-case59_a4
+        - gpt-5-ca-runtime-case66_a4
+        - deepseek-v3.2-runtime-case57_a5
+        - deepseek-v3.2-runtime-case61_a6
+        - deepseek-v3.2-runtime-case66_a7
+        - gemini-2.5-pro-runtime-case57_a6
+        - gemini-2.5-pro-runtime-case59_a4
+        - gemini-2.5-pro-runtime-case60_a5
+        - gemini-2.5-pro-runtime-case61_a4
+        - gemini-2.5-pro-runtime-case62_a5
+        - gemini-2.5-pro-runtime-case66_a5
+        - gpt-5-ca-runtime-case57_a3
+        - gpt-5-ca-runtime-case61_a5
+        - gpt-5-ca-runtime-case63_a4
+        - gpt-5-ca-runtime-case64_a5
+        - gpt-5-ca-runtime-case65_a4
+        - deepseek-v3.2-runtime-case59_a6
+        - deepseek-v3.2-runtime-case65_a5
+        - gemini-2.5-pro-runtime-case63_a5
+        - gemini-2.5-pro-runtime-case64_a6
+        - gemini-2.5-pro-runtime-case65_a4
+        - gemini-2.5-pro-runtime-case67_a5
+      - condition: Connectivity to the application-configured port fails while the
+          configured target is known.
+        decision: root_cause=mysql_invalid_port
+        evidence_output:
+        - configured_port_connectivity_failure
+        - app_configured_db_port
+        - port_mismatch_confirmed
+        - root_cause_confirmation
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case58_a5
+        - qwen3.5-plus-runtime-case61_a5
+        - qwen3.5-plus-runtime-case63_a6
+        - gpt-5-ca-runtime-case58_a4
+        - deepseek-v3.2-runtime-case62_a5
+        - deepseek-v3.2-runtime-case67_a5
+        - gpt-5-ca-runtime-case60_a4
+        - deepseek-v3.2-runtime-case64_a5
+      - condition: Connectivity to the actual standard MySQL port succeeds after the
+          application is known to use a different port.
+        decision: root_cause=mysql_invalid_port
+        evidence_output:
+        - standard_port_connectivity_success
+        - actual_mysql_service_port
+        - port_mismatch_confirmed
+        - root_cause_confirmation
+        source_atom_ids:
+        - gpt-5-ca-runtime-case67_a6
+        - deepseek-v3.2-runtime-case64_a6
+        - deepseek-v3.2-runtime-case58_a3
+      quality: clean
+      quality_note: 'Manually reviewed: configuration comparison, configured-port
+        failure, and actual-port success confirmations have separate provenance.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case57_a5
+      - qwen3.5-plus-runtime-case58_a5
+      - qwen3.5-plus-runtime-case59_a5
+      - qwen3.5-plus-runtime-case60_a4
+      - qwen3.5-plus-runtime-case61_a5
+      - qwen3.5-plus-runtime-case62_a4
+      - qwen3.5-plus-runtime-case63_a6
+      - qwen3.5-plus-runtime-case65_a5
+      - qwen3.5-plus-runtime-case66_a5
+      - qwen3.5-plus-runtime-case67_a4
+      - gpt-5-ca-runtime-case58_a4
+      - gpt-5-ca-runtime-case59_a4
+      - gpt-5-ca-runtime-case66_a4
+      - gpt-5-ca-runtime-case67_a6
+      - deepseek-v3.2-runtime-case57_a5
+      - deepseek-v3.2-runtime-case61_a6
+      - deepseek-v3.2-runtime-case62_a5
+      - deepseek-v3.2-runtime-case64_a6
+      - deepseek-v3.2-runtime-case66_a7
+      - deepseek-v3.2-runtime-case67_a5
+      - gemini-2.5-pro-runtime-case57_a6
+      - gemini-2.5-pro-runtime-case59_a4
+      - gemini-2.5-pro-runtime-case60_a5
+      - gemini-2.5-pro-runtime-case61_a4
+      - gemini-2.5-pro-runtime-case62_a5
+      - gemini-2.5-pro-runtime-case66_a5
+      - gpt-5-ca-runtime-case57_a3
+      - gpt-5-ca-runtime-case60_a4
+      - gpt-5-ca-runtime-case61_a5
+      - gpt-5-ca-runtime-case63_a4
+      - gpt-5-ca-runtime-case64_a5
+      - gpt-5-ca-runtime-case65_a4
+      - deepseek-v3.2-runtime-case58_a3
+      - deepseek-v3.2-runtime-case59_a6
+      - deepseek-v3.2-runtime-case64_a5
+      - deepseek-v3.2-runtime-case65_a5
+      - gemini-2.5-pro-runtime-case63_a5
+      - gemini-2.5-pro-runtime-case64_a6
+      - gemini-2.5-pro-runtime-case65_a4
+      - gemini-2.5-pro-runtime-case67_a5
+    - merged_id: m8
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Exclude shared database port/secret misconfiguration for
+        another failing service.
+      merged_description: Inspect another service's logs or deployment to check if
+        it references the same misconfigured secret.
+      when_to_load:
+        hard:
+        - another service is reporting errors
+        - database port/secret misconfiguration is suspected
+        - that service's logs show no database connection errors
+        soft: []
+        negative:
+        - service already confirmed to use the same misconfigured secret
+      precondition: Another service is erroring without DB errors; need to confirm
+        it is independent of suspected DB misconfiguration.
+      primary_path: GetAppYAML(app_name=<affected_service>)
+      alternative_paths:
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_service>)
+      expected_evidence_output:
+      - other_service_config_independent
+      - other_service_logs_no_db_error
+      candidate_decision_made:
+      - condition: Another service YAML does not reference the misconfigured MySQL
+          Secret.
+        decision: other_service_config_independent
+        evidence_output:
+        - other_service_config_independent
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case60_a9
+      - condition: Another service's logs show normal processing and no database connection
+          error.
+        decision: other_service_logs_no_db_error; downstream_symptom_excluded
+        evidence_output:
+        - other_service_logs_no_db_error
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case60_a7
+      quality: clean
+      quality_note: 'Manually reviewed: configuration exclusion and log-based downstream-symptom
+        exclusion are separated.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case60_a9
+      - deepseek-v3.2-runtime-case60_a7
+    - merged_id: m9
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Discover downstream services, especially database, that the
+        failing pod depends on.
+      merged_description: Query service dependency graph for the affected service
+        to identify any downstream database service.
+      when_to_load:
+        hard:
+        - database connection errors observed
+        - downstream service dependencies not inspected
+        soft:
+        - pod is in CrashLoopBackOff
+        negative:
+        - downstream database service already identified
+      precondition: Database connectivity failure observed and downstream service
+        dependencies unknown.
+      primary_path: GetServiceDependencies(service_name=<affected_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_dependency_map
+      - missing_database_dependency
+      candidate_decision_made:
+      - condition: Service dependency output shows no downstream calls; service appears
+          as leaf node.
+        decision: no_downstream_database_service_found
+        evidence_output:
+        - service_dependency_map
+        - missing_database_dependency
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case61_a3
+      quality: clean
+      quality_note: 'Manually reviewed: decision provenance was already one-to-one
+        with top-level source atoms.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case61_a3
+    - merged_id: m10
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Determine whether the failing application uses an intermediate
+        service proxy to reach the database.
+      merged_description: Inspect the application service dependencies to see if it
+        calls a downstream proxy.
+      when_to_load:
+        hard:
+        - database connectivity has been confirmed as successful
+        - application still fails to connect to database
+        - application service dependency topology is unknown
+        soft: []
+        negative:
+        - database connectivity not yet verified
+      precondition: Database is reachable but the app still cannot connect; service
+        dependency structure must be checked.
+      primary_path: GetServiceDependencies(service_name=<affected_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_dependency_topology
+      candidate_decision_made:
+      - condition: Failing application is a leaf node with no downstream service calls.
+        decision: no_service_proxy
+        evidence_output:
+        - service_dependency_topology
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case57_a4
+      quality: clean
+      quality_note: 'Manually reviewed: decision provenance was already one-to-one
+        with top-level source atoms.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case57_a4
+    - merged_id: m11
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Exclude database service unavailability by testing connectivity
+        on standard port <actual_mysql_port>.
+      merged_description: Test network connectivity to the MySQL service on port <actual_mysql_port>
+        from cluster nodes.
+      when_to_load:
+        hard:
+        - application logs show MySQL connection refused or CommunicationsException
+        - MySQL service endpoint is identifiable
+        - standard port connectivity not yet tested
+        soft:
+        - application startup failure
+        - specific service experiencing disruption
+        negative:
+        - database connectivity already verified on standard port
+        - root cause confirmed
+      precondition: Connection refused to MySQL, and MySQL service is known.
+      primary_path: CheckServiceConnectivity(service_name=<mysql_service>, port=<actual_mysql_port>,
+        namespace=train-ticket)
+      alternative_paths:
+      - GetResources(resource_type=services, namespace=train-ticket) -> CheckServiceConnectivity(service_name=<mysql_service>,
+        port=<actual_mysql_port>, namespace=train-ticket)
+      - GetResources(resource_type=services, namespace=train-ticket, output_wide=false)
+        -> CheckServiceConnectivity(service_name=<mysql_service>, port=<actual_mysql_port>,
+        namespace=train-ticket)
+      expected_evidence_output:
+      - database_reachability_on_standard_port
+      - connectivity_status
+      candidate_decision_made:
+      - condition: Connectivity test to MySQL service on port <actual_mysql_port>
+          succeeds from all cluster nodes.
+        decision: database_reachable_on_standard_port=true; likely port misconfiguration
+          in application
+        evidence_output:
+        - database_reachability_on_standard_port
+        - connectivity_status
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case65_a4
+        - qwen3.5-plus-runtime-case66_a4
+        - deepseek-v3.2-runtime-case57_a3
+        - deepseek-v3.2-runtime-case61_a5
+        - deepseek-v3.2-runtime-case67_a3
+      quality: clean
+      quality_note: 'Manually reviewed: decision provenance was already one-to-one
+        with top-level source atoms.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case65_a4
+      - qwen3.5-plus-runtime-case66_a4
+      - deepseek-v3.2-runtime-case57_a3
+      - deepseek-v3.2-runtime-case61_a5
+      - deepseek-v3.2-runtime-case67_a3
+    - merged_id: m12
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the database is reachable on the correct exposed
+        port (<actual_mysql_port>) after port mismatch identified.
+      merged_description: Test connectivity to the database service on its actual
+        exposed port <actual_mysql_port> to finalize port mismatch root cause.
+      when_to_load:
+        hard:
+        - 'port mismatch identified: application configured port differs from service
+          exposed port'
+        - actual database service port is known (e.g., <actual_mysql_port>)
+        - root cause not yet finalized
+        soft:
+        - application configured with specific invalid port
+        negative:
+        - root cause already confirmed
+      precondition: Port mismatch is identified and the correct database service port
+        is known.
+      primary_path: CheckServiceConnectivity(service_name=<mysql_service>, port=<actual_mysql_port>,
+        namespace=train-ticket)
+      alternative_paths: []
+      expected_evidence_output:
+      - correct_port_connectivity_success
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: Connectivity test to MySQL service on actual port <actual_mysql_port>
+          succeeds.
+        decision: database_reachable_on_correct_port=true; port_mismatch_root_cause_confirmed
+        evidence_output:
+        - correct_port_connectivity_success
+        - root_cause_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case59_a7
+        - deepseek-v3.2-runtime-case60_a8
+      quality: clean
+      quality_note: 'Manually reviewed: decision provenance was already one-to-one
+        with top-level source atoms.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case59_a7
+      - deepseek-v3.2-runtime-case60_a8
+    - merged_id: m13
+      action_verb: test
+      atom_type: confirmation
+      diagnostic_intent: Verify whether the database service is reachable on the configured
+        port.
+      merged_description: Perform a connectivity check from the cluster to the target
+        database service on the configured port.
+      when_to_load:
+        hard:
+        - the configured database port is known
+        - connectivity to that port needs to be verified
+        soft: []
+        negative: []
+      precondition: The application's database port configuration is known; connectivity
+        verification is required.
+      primary_path: CheckServiceConnectivity(namespace=train-ticket, service_name=<mysql_service>,
+        port=<configured_mysql_port>)
+      alternative_paths:
+      - CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>,
+        namespace=train-ticket)
+      expected_evidence_output:
+      - database_port_connectivity_status
+      candidate_decision_made:
+      - condition: Connection to the configured port fails.
+        decision: Configured database port is unreachable.
+        evidence_output:
+        - database_port_connectivity_status
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case64_a5
+        - gemini-2.5-pro-runtime-case67_a4
+      quality: clean
+      quality_note: 'Manually reviewed: decision provenance was already one-to-one
+        with top-level source atoms.'
+      source_atom_ids:
+      - gemini-2.5-pro-runtime-case64_a5
+      - gemini-2.5-pro-runtime-case67_a4
+  service_sidecar_port_conflict:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Identify the affected service(s) during a service disruption.
+      merged_description: Retrieve active alerts and cluster node status to find services
+        experiencing 5xx errors.
+      when_to_load:
+        hard:
+        - service availability disruption reported
+        - affected service not yet identified
+        - cluster health or alert baseline not yet collected
+        soft:
+        - HTTP 503/500 errors
+        - partial service unreachability
+        negative:
+        - affected service already identified
+      precondition: Service disruption reported; affected service and cluster baseline
+        unknown.
+      primary_path: GetAlerts() -> GetClusterConfiguration()
+      alternative_paths: []
+      expected_evidence_output:
+      - affected_service
+      - alert_details
+      - cluster_health_status
+      - affected_service_identified
+      - cluster_health_status_healthy
+      - no_alerts_service_discovery_needed
+      candidate_decision_made:
+      - condition: Alerts identify specific services with HTTP 5xx symptoms.
+        decision: affected_service_identified; inspect workload pods
+        evidence_output:
+        - affected_service_identified
+        - affected_service
+        - alert_details
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case79_a1
+        - deepseek-v3.2-runtime-case82_a1
+        - deepseek-v3.2-runtime-case84_a2
+        - gemini-2.5-pro-runtime-case87_a1
+      - condition: Cluster nodes are healthy and alert evidence is absent or insufficient,
+          so workload enumeration is needed.
+        decision: cluster_health_status_healthy; no_alerts_service_discovery_needed
+        evidence_output:
+        - cluster_health_status_healthy
+        - no_alerts_service_discovery_needed
+        - cluster_health_status
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case85_a1
+        - deepseek-v3.2-runtime-case83_a1
+        - deepseek-v3.2-runtime-case84_a1
+        - deepseek-v3.2-runtime-case85_a1
+        - deepseek-v3.2-runtime-case86_a1
+      quality: clean
+      quality_note: 'Manually reviewed: alert localization and healthy-baseline outcomes
+        have separate provenance.'
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case79_a1
+      - deepseek-v3.2-runtime-case82_a1
+      - deepseek-v3.2-runtime-case84_a2
+      - gemini-2.5-pro-runtime-case87_a1
+      - qwen3.5-plus-runtime-case85_a1
+      - deepseek-v3.2-runtime-case83_a1
+      - deepseek-v3.2-runtime-case84_a1
+      - deepseek-v3.2-runtime-case85_a1
+      - deepseek-v3.2-runtime-case86_a1
+    - merged_id: m2
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the failing pod responsible for service disruption
+        when the namespace is known.
+      merged_description: List pods in the namespace and inspect readiness/restarts
+        to find abnormal pod.
+      when_to_load:
+        hard:
+        - service disruption reported
+        - target namespace is known
+        - no failing pod identified
+        soft:
+        - HTTP 500/503 errors
+        - cluster infrastructure healthy
+        negative:
+        - failing pod already identified
+      precondition: Service disruption, namespace known, no failing pod yet.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket)
+      alternative_paths: []
+      expected_evidence_output:
+      - failing_pod_identified
+      - pod_readiness_status
+      - restart_count
+      candidate_decision_made:
+      - condition: A pod has abnormal readiness (e.g., 1/2) or CrashLoopBackOff with
+          recent restarts.
+        decision: failing_pod_identified=<pod_name>
+        evidence_output:
+        - failing_pod_identified
+        - pod_readiness_status
+        - restart_count
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case79_a1
+        - qwen3.5-plus-runtime-case80_a1
+        - qwen3.5-plus-runtime-case81_a1
+        - qwen3.5-plus-runtime-case82_a1
+        - qwen3.5-plus-runtime-case83_a1
+        - qwen3.5-plus-runtime-case84_a1
+        - qwen3.5-plus-runtime-case86_a1
+        - qwen3.5-plus-runtime-case87_a1
+        - gpt-5-ca-runtime-case79_a1
+        - gpt-5-ca-runtime-case80_a1
+        - gpt-5-ca-runtime-case82_a1
+        - gpt-5-ca-runtime-case83_a1
+        - gpt-5-ca-runtime-case84_a1
+        - gpt-5-ca-runtime-case85_a1
+        - gpt-5-ca-runtime-case86_a1
+        - gpt-5-ca-runtime-case87_a1
+        - deepseek-v3.2-runtime-case80_a1
+        - deepseek-v3.2-runtime-case81_a1
+        - deepseek-v3.2-runtime-case85_a2
+        - gemini-2.5-pro-runtime-case79_a1
+        - gemini-2.5-pro-runtime-case81_a1
+        - gemini-2.5-pro-runtime-case82_a1
+        - gemini-2.5-pro-runtime-case83_a1
+        - gemini-2.5-pro-runtime-case84_a1
+        - gemini-2.5-pro-runtime-case85_a1
+        - gemini-2.5-pro-runtime-case86_a1
+      quality: clean
+      quality_note: Single atom, no merge.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case79_a1
+      - qwen3.5-plus-runtime-case80_a1
+      - qwen3.5-plus-runtime-case81_a1
+      - qwen3.5-plus-runtime-case82_a1
+      - qwen3.5-plus-runtime-case83_a1
+      - qwen3.5-plus-runtime-case84_a1
+      - qwen3.5-plus-runtime-case86_a1
+      - qwen3.5-plus-runtime-case87_a1
+      - gpt-5-ca-runtime-case79_a1
+      - gpt-5-ca-runtime-case80_a1
+      - gpt-5-ca-runtime-case82_a1
+      - gpt-5-ca-runtime-case83_a1
+      - gpt-5-ca-runtime-case84_a1
+      - gpt-5-ca-runtime-case85_a1
+      - gpt-5-ca-runtime-case86_a1
+      - gpt-5-ca-runtime-case87_a1
+      - deepseek-v3.2-runtime-case80_a1
+      - deepseek-v3.2-runtime-case81_a1
+      - deepseek-v3.2-runtime-case85_a2
+      - gemini-2.5-pro-runtime-case79_a1
+      - gemini-2.5-pro-runtime-case81_a1
+      - gemini-2.5-pro-runtime-case82_a1
+      - gemini-2.5-pro-runtime-case83_a1
+      - gemini-2.5-pro-runtime-case84_a1
+      - gemini-2.5-pro-runtime-case85_a1
+      - gemini-2.5-pro-runtime-case86_a1
+    - merged_id: m3
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the failing pod for the already-identified affected
+        service.
+      merged_description: List pods for the affected service and check readiness/restarts
+        to find unhealthy pod.
+      when_to_load:
+        hard:
+        - affected service has been identified
+        - failing pod not yet identified
+        soft:
+        - HTTP 503/500 alerts for specific services
+        - pod health unknown
+        - cluster infrastructure healthy
+        negative:
+        - failing pod already identified
+      precondition: Affected service known, pod health not inspected.
+      primary_path: GetResources(resource_type=deployments, namespace=train-ticket,
+        name=<affected_service>) -> GetResources(resource_type=pods, namespace=train-ticket,
+        show_labels=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - failing_pod_identified
+      - pod_readiness_status
+      - restart_count
+      - deployment_status
+      - crash_loop_pod
+      candidate_decision_made:
+      - condition: Pod of the affected service is less than fully ready or has high
+          restarts.
+        decision: failing_pod_identified
+        evidence_output:
+        - failing_pod_identified
+        - pod_readiness_status
+        - restart_count
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case85_a2
+        - deepseek-v3.2-runtime-case79_a2
+        - deepseek-v3.2-runtime-case83_a2
+        - deepseek-v3.2-runtime-case84_a3
+        - deepseek-v3.2-runtime-case86_a2
+      - condition: Deployment/pod evidence also shows unavailable replicas and CrashLoopBackOff.
+        decision: failing_pod_identified; crash_loop_pod
+        evidence_output:
+        - failing_pod_identified
+        - crash_loop_pod
+        - deployment_status
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case82_a2
+      quality: clean
+      quality_note: 'Manually reviewed: general pod localization and CrashLoopBackOff/deployment
+        evidence are separated.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case85_a2
+      - deepseek-v3.2-runtime-case79_a2
+      - deepseek-v3.2-runtime-case83_a2
+      - deepseek-v3.2-runtime-case84_a3
+      - deepseek-v3.2-runtime-case86_a2
+      - deepseek-v3.2-runtime-case82_a2
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Diagnose the root cause of pod failure by inspecting pod
+        configuration and application error logs to identify a sidecar port conflict.
+      merged_description: Describe the failing pod and retrieve application error
+        logs to catch port-in-use errors.
+      when_to_load:
+        hard:
+        - failing pod has been identified and is unhealthy
+        - root cause of pod failure is unknown
+        - pod configuration or application error logs not yet inspected
+        soft:
+        - pod in CrashLoopBackOff
+        - container exit code 1
+        - pod readiness 1/2
+        negative:
+        - root cause already confirmed
+      precondition: Failing pod identified, cause unknown, detailed inspection of
+        pod config or application logs needed.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=train-ticket)
+        -> GetErrorLogs(namespace=train-ticket, service_name=<affected_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - container_ports
+      - sidecar_status_port_annotation
+      - port_conflict_suspicion
+      - application_error_logs
+      - port_in_use_exception
+      - port_conflict_confirmed
+      - error_logs
+      - port_conflict_error
+      - sidecar_annotation
+      - conflicting_port
+      candidate_decision_made:
+      - condition: Pod description shows application container port and sidecar statusPort
+          set to same port number.
+        decision: suspected_service_sidecar_port_conflict
+        evidence_output:
+        - sidecar_status_port_annotation
+        - container_ports
+        - port_conflict_suspicion
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case79_a2
+        - qwen3.5-plus-runtime-case80_a2
+        - qwen3.5-plus-runtime-case81_a2
+        - qwen3.5-plus-runtime-case82_a2
+        - qwen3.5-plus-runtime-case83_a2
+        - qwen3.5-plus-runtime-case84_a2
+        - qwen3.5-plus-runtime-case86_a2
+        - qwen3.5-plus-runtime-case87_a2
+        - gpt-5-ca-runtime-case79_a2
+        - gpt-5-ca-runtime-case83_a2
+        - deepseek-v3.2-runtime-case79_a3
+        - deepseek-v3.2-runtime-case80_a2
+        - deepseek-v3.2-runtime-case81_a2
+        - deepseek-v3.2-runtime-case83_a5
+        - deepseek-v3.2-runtime-case84_a4
+        - deepseek-v3.2-runtime-case85_a3
+        - deepseek-v3.2-runtime-case86_a3
+        - deepseek-v3.2-runtime-case86_a5
+        - gemini-2.5-pro-runtime-case79_a2
+        - gemini-2.5-pro-runtime-case81_a2
+        - gemini-2.5-pro-runtime-case82_a2
+        - gemini-2.5-pro-runtime-case83_a2
+        - gemini-2.5-pro-runtime-case84_a2
+        - gemini-2.5-pro-runtime-case85_a2
+        - gemini-2.5-pro-runtime-case86_a2
+        - gemini-2.5-pro-runtime-case87_a5
+      - condition: Application error logs contain 'Port ... is already in use' or
+          PortInUseException.
+        decision: root_cause=service_sidecar_port_conflict
+        evidence_output:
+        - application_error_logs
+        - port_in_use_exception
+        - port_conflict_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case85_a3
+        - gpt-5-ca-runtime-case79_a3
+        - gpt-5-ca-runtime-case80_a2
+        - gpt-5-ca-runtime-case84_a2
+        - gpt-5-ca-runtime-case86_a2
+        - gpt-5-ca-runtime-case87_a2
+        - deepseek-v3.2-runtime-case79_a4
+        - deepseek-v3.2-runtime-case80_a3
+        - deepseek-v3.2-runtime-case81_a3
+        - deepseek-v3.2-runtime-case83_a3
+        - deepseek-v3.2-runtime-case84_a5
+        - deepseek-v3.2-runtime-case85_a4
+        - deepseek-v3.2-runtime-case86_a4
+        - gemini-2.5-pro-runtime-case85_a3
+        - gemini-2.5-pro-runtime-case86_a3
+      - condition: App error logs show port conflict and pod annotations show statusPort
+          matching containerPort.
+        decision: root_cause=service_sidecar_port_conflict
+        evidence_output:
+        - error_logs
+        - port_conflict_error
+        - sidecar_annotation
+        - conflicting_port
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case82_a3
+      quality: clean
+      quality_note: 'Manually reviewed: evidence keys for combined log/config confirmation
+        are declared.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case79_a2
+      - qwen3.5-plus-runtime-case80_a2
+      - qwen3.5-plus-runtime-case81_a2
+      - qwen3.5-plus-runtime-case82_a2
+      - qwen3.5-plus-runtime-case83_a2
+      - qwen3.5-plus-runtime-case84_a2
+      - qwen3.5-plus-runtime-case86_a2
+      - qwen3.5-plus-runtime-case87_a2
+      - gpt-5-ca-runtime-case79_a2
+      - gpt-5-ca-runtime-case83_a2
+      - deepseek-v3.2-runtime-case79_a3
+      - deepseek-v3.2-runtime-case80_a2
+      - deepseek-v3.2-runtime-case81_a2
+      - deepseek-v3.2-runtime-case83_a5
+      - deepseek-v3.2-runtime-case84_a4
+      - deepseek-v3.2-runtime-case85_a3
+      - deepseek-v3.2-runtime-case86_a3
+      - deepseek-v3.2-runtime-case86_a5
+      - gemini-2.5-pro-runtime-case79_a2
+      - gemini-2.5-pro-runtime-case81_a2
+      - gemini-2.5-pro-runtime-case82_a2
+      - gemini-2.5-pro-runtime-case83_a2
+      - gemini-2.5-pro-runtime-case84_a2
+      - gemini-2.5-pro-runtime-case85_a2
+      - gemini-2.5-pro-runtime-case86_a2
+      - qwen3.5-plus-runtime-case85_a3
+      - gpt-5-ca-runtime-case79_a3
+      - gpt-5-ca-runtime-case80_a2
+      - gpt-5-ca-runtime-case84_a2
+      - gpt-5-ca-runtime-case86_a2
+      - gpt-5-ca-runtime-case87_a2
+      - deepseek-v3.2-runtime-case79_a4
+      - deepseek-v3.2-runtime-case80_a3
+      - deepseek-v3.2-runtime-case81_a3
+      - deepseek-v3.2-runtime-case83_a3
+      - deepseek-v3.2-runtime-case84_a5
+      - deepseek-v3.2-runtime-case85_a4
+      - deepseek-v3.2-runtime-case86_a4
+      - gemini-2.5-pro-runtime-case85_a3
+      - gemini-2.5-pro-runtime-case86_a3
+      - gemini-2.5-pro-runtime-case87_a5
+      - deepseek-v3.2-runtime-case82_a3
+    - merged_id: m5
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm that a port conflict between the application container
+        and Istio sidecar is the root cause by inspecting deployment configuration,
+        sidecar logs, or testing service reachability.
+      merged_description: Retrieve deployment YAML, sidecar proxy logs, or run connectivity
+        tests to verify port conflict.
+      when_to_load:
+        hard:
+        - port conflict suspected between application container and sidecar
+        - root cause not yet confirmed
+        soft:
+        - application error logs show PortInUseException
+        - pod annotations show sidecar statusPort matching container port
+        - deployment configuration not yet inspected
+        negative:
+        - root cause already confirmed
+        - pod is Running and Ready
+      precondition: Port conflict suspected, root cause unconfirmed, deployment configuration
+        and sidecar logs can be checked.
+      primary_path: GetAppYAML(app_name=<affected_service>) -> GetRecentLogs(namespace=train-ticket,
+        service_name=<affected_service>, container=istio-proxy)
+      alternative_paths:
+      - CheckServiceConnectivity(service_name=<affected_service>, port=<conflicting_port>,
+        namespace=train-ticket)
+      expected_evidence_output:
+      - root_cause_confirmed
+      - deployment_port_configuration
+      - sidecar_statusport_annotation
+      - istio_proxy_port_binding_logs
+      - service_reachability_status
+      - deployment_container_port_configuration
+      - istio_sidecar_port_annotation
+      - verified_port_conflict
+      - application_error_logs
+      - port_in_use_exception
+      candidate_decision_made:
+      - condition: Deployment YAML, application logs, or sidecar logs directly confirm
+          the same application and sidecar status port.
+        decision: root_cause_confirmed=service_sidecar_port_conflict
+        evidence_output:
+        - deployment_container_port_configuration
+        - istio_sidecar_port_annotation
+        - verified_port_conflict
+        - application_error_logs
+        - port_in_use_exception
+        - istio_proxy_port_binding_logs
+        - root_cause_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case79_a3
+        - qwen3.5-plus-runtime-case80_a3
+        - qwen3.5-plus-runtime-case81_a3
+        - qwen3.5-plus-runtime-case82_a3
+        - qwen3.5-plus-runtime-case83_a3
+        - qwen3.5-plus-runtime-case84_a3
+        - qwen3.5-plus-runtime-case86_a3
+        - qwen3.5-plus-runtime-case87_a3
+        - gpt-5-ca-runtime-case80_a3
+        - gpt-5-ca-runtime-case83_a3
+        - gpt-5-ca-runtime-case86_a3
+        - gpt-5-ca-runtime-case87_a3
+        - deepseek-v3.2-runtime-case79_a5
+        - deepseek-v3.2-runtime-case80_a4
+        - deepseek-v3.2-runtime-case82_a4
+        - deepseek-v3.2-runtime-case83_a6
+        - deepseek-v3.2-runtime-case84_a6
+        - deepseek-v3.2-runtime-case85_a5
+        - deepseek-v3.2-runtime-case86_a7
+        - gemini-2.5-pro-runtime-case79_a3
+        - gemini-2.5-pro-runtime-case81_a3
+        - gemini-2.5-pro-runtime-case82_a3
+        - gemini-2.5-pro-runtime-case83_a3
+        - gemini-2.5-pro-runtime-case84_a3
+        - gemini-2.5-pro-runtime-case87_a6
+      - condition: Direct deployment/sidecar configuration inspection confirms the
+          conflicting statusPort/containerPort setting.
+        decision: root_cause_confirmed=service_sidecar_port_conflict
+        evidence_output:
+        - deployment_container_port_configuration
+        - istio_sidecar_port_annotation
+        - verified_port_conflict
+        - root_cause_confirmed
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case85_a4
+        - deepseek-v3.2-runtime-case81_a4
+      - condition: Service connectivity to the conflicting port fails after the pod-level
+          conflict is identified.
+        decision: service_not_serving_on_conflicting_port
+        evidence_output:
+        - service_reachability_status
+        - root_cause_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case86_a6
+      quality: clean
+      quality_note: 'Manually reviewed: repeated confirmation branches collapsed and
+        source provenance made exact once.'
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case79_a3
+      - qwen3.5-plus-runtime-case80_a3
+      - qwen3.5-plus-runtime-case81_a3
+      - qwen3.5-plus-runtime-case82_a3
+      - qwen3.5-plus-runtime-case83_a3
+      - qwen3.5-plus-runtime-case84_a3
+      - qwen3.5-plus-runtime-case86_a3
+      - qwen3.5-plus-runtime-case87_a3
+      - gpt-5-ca-runtime-case80_a3
+      - gpt-5-ca-runtime-case83_a3
+      - gpt-5-ca-runtime-case86_a3
+      - gpt-5-ca-runtime-case87_a3
+      - deepseek-v3.2-runtime-case79_a5
+      - deepseek-v3.2-runtime-case80_a4
+      - deepseek-v3.2-runtime-case82_a4
+      - deepseek-v3.2-runtime-case83_a6
+      - deepseek-v3.2-runtime-case84_a6
+      - deepseek-v3.2-runtime-case85_a5
+      - deepseek-v3.2-runtime-case86_a7
+      - gemini-2.5-pro-runtime-case79_a3
+      - gemini-2.5-pro-runtime-case81_a3
+      - gemini-2.5-pro-runtime-case82_a3
+      - gemini-2.5-pro-runtime-case83_a3
+      - gemini-2.5-pro-runtime-case84_a3
+      - gemini-2.5-pro-runtime-case87_a6
+      - gemini-2.5-pro-runtime-case85_a4
+      - deepseek-v3.2-runtime-case81_a4
+      - deepseek-v3.2-runtime-case86_a6
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the failure type causing HTTP 500 errors from the
+        affected entry service error logs.
+      merged_description: Retrieve error logs for the affected service to identify
+        error patterns.
+      when_to_load:
+        hard:
+        - an entry service returning HTTP 500 errors has been identified
+        - error logs of the service have not yet been inspected
+        soft:
+        - high error rate alert
+        - service availability disruption
+        negative:
+        - error logs already analyzed
+        - root cause already determined
+      precondition: An affected entry service is localized and its error logs have
+        not been inspected.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=<affected_entry_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - error_log_analysis
+      - failure_type_suspected
+      - service_discovery_failure_suspected
+      candidate_decision_made:
+      - condition: 'Error logs contain multiple ''IllegalArgumentException: Service
+          Instance cannot be null''.'
+        decision: suspected_failure_type=service_discovery_failure
+        evidence_output:
+        - error_log_analysis
+        - service_discovery_failure_suspected
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case87_a2
+      quality: clean
+      quality_note: 'Manually reviewed: service-discovery suspicion evidence key is
+        declared.'
+      source_atom_ids:
+      - gemini-2.5-pro-runtime-case87_a2
+    - merged_id: m7
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Inspect downstream workloads to identify which service has
+        unhealthy pods.
+      merged_description: Check deployment readiness and pod status for known downstream
+        services.
+      when_to_load:
+        hard:
+        - downstream dependencies of failing entry service are known
+        - health of those downstream workloads is unknown
+        soft:
+        - multiple downstream services
+        - entry service returning 5xx
+        negative:
+        - failing pod already identified
+      precondition: Downstream dependencies identified; need to find unhealthy workload.
+      primary_path: GetResources(resource_type=deployments, namespace=train-ticket,
+        name=<downstream_service>) -> GetResources(resource_type=pods, namespace=train-ticket,
+        show_labels=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - unhealthy_workload
+      - pod_status
+      - failing_pod_identified
+      - crash_loop_pod
+      candidate_decision_made:
+      - condition: Downstream deployment shows 0/1 ready replicas; pod has restarts
+          and 1/2 Ready.
+        decision: unhealthy_workload_identified=<service_name>
+        evidence_output:
+        - failing_pod_identified
+        - pod_status
+        - crash_loop_pod
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case87_a4
+      quality: clean
+      quality_note: 'Manually reviewed: downstream unhealthy workload evidence keys
+        are declared.'
+      source_atom_ids:
+      - gemini-2.5-pro-runtime-case87_a4
+    - merged_id: m8
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Verify whether alerting services are downstream consumers
+        of the candidate failing service to confirm failure propagation.
+      merged_description: Retrieve service dependency graphs for alerting services
+        to see if they call the suspect service.
+      when_to_load:
+        hard:
+        - a candidate failing service is identified
+        - need to verify whether alerting services are downstream consumers of it
+        soft: []
+        negative:
+        - dependency chain already verified
+      precondition: Alerts show HTTP 500 for certain services; a candidate failing
+        service is known.
+      primary_path: GetServiceDependencies(service_name=<alerting_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_dependency_mapping
+      - dependency_chain_verified
+      candidate_decision_made:
+      - condition: The alerting service calls the candidate failing service, so the
+          failure can explain its 500 errors.
+        decision: dependency_chain_verified
+        evidence_output:
+        - service_dependency_mapping
+        - dependency_chain_verified
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case83_a4
+      quality: clean
+      quality_note: Single atom.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case83_a4
+    - merged_id: m9
+      action_verb: identify
+      atom_type: discovery
+      diagnostic_intent: Identify the downstream dependencies of the failing entry
+        service to find which service discovery might be failing.
+      merged_description: Retrieve the service dependency graph of the affected service
+        to list its downstream calls.
+      when_to_load:
+        hard:
+        - an entry service's logs suggest a missing instance (e.g., 'Service Instance
+          cannot be null')
+        - its downstream dependencies are unknown
+        soft: []
+        negative:
+        - downstream dependencies already known
+      precondition: Entry service throws 'Service Instance cannot be null', dependencies
+        unknown.
+      primary_path: GetServiceDependencies(service_name=<affected_entry_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - downstream_service_list
+      candidate_decision_made:
+      - condition: 'Dependency graph reveals downstream services: <service>, <service>,
+          <service>.'
+        decision: downstream_dependencies_identified
+        evidence_output:
+        - downstream_service_list
+        source_atom_ids:
+        - gemini-2.5-pro-runtime-case87_a3
+      quality: clean
+      quality_note: Single atom.
+      source_atom_ids:
+      - gemini-2.5-pro-runtime-case87_a3

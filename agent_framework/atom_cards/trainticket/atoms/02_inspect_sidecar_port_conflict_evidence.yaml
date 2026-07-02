@@ -1,0 +1,19 @@
+atom_id: runtime.inspect_sidecar_port_conflict_evidence
+name: inspect_sidecar_port_conflict_evidence
+intent: 'Inspect the partially ready pod and application logs to determine whether repeated restarts
+  are caused by an application container port conflicting with the Istio sidecar status port.
+
+  '
+core_action: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>) -> GetErrorLogs(namespace=<namespace>, service_name=<affected_service>)
+optional_actions:
+- DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+- GetRecentLogs(namespace=<namespace>, service_name=<affected_service>)
+expected_evidence:
+- container_ports
+- sidecar_status_port_annotation
+- port_conflict_suspicion
+- application_error_logs
+- port_in_use_exception
+- port_conflict_confirmed
+- sidecar_annotation
+- conflicting_port

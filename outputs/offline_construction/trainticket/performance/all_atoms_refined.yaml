@@ -1,0 +1,1096 @@
+candidate_atoms:
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify services experiencing severe latency degradation.
+  precondition_summary: 'Symptom: service quality degradation; no performance metrics have been inspected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports service quality degradation.
+  action_summary: Retrieve current performance alerts to detect latency anomalies and throughput drops across services.
+  decision_made: Localized to multiple services with extreme latency degradation; one service shows the highest latency increase
+    and throughput drop.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts reveal severe latency degradation (up to 20000%+ increase) and throughput drops across several services;
+      one service exhibits the most extreme p50 latency degradation and simultaneous throughput decline.
+  load_condition_seed: Load when service quality degradation is reported and performance alerts have not been inspected yet.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_latency_service
+  quality: clean
+  quality_reason: The action directly uses metric alerts to locate the dominant anomalous service and establish the severity
+    of the performance symptom.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case1
+  ground_truth:
+    fault_object: app/ts-basic-service
+    root_cause: pod_network_delay
+- anchor_id: a2
+  anchor_name: check_cluster_node_health
+  diagnostic_intent: Verify cluster node health to exclude infrastructure-level issues causing widespread latency.
+  precondition_summary: Alerts show multiple services with severe latency degradation; node health is unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show severe latency degradation and throughput drops across multiple services.
+  action_summary: Inspect cluster configuration to check node readiness and resource pressure conditions.
+  decision_made: Excluded node-level causes; all nodes are Ready with no memory, disk, or PID pressure.
+  decision_evidence:
+  - step_id: 2
+    evidence: All nodes are in Ready status; MemoryPressure, DiskPressure, and PIDPressure conditions are False.
+  load_condition_seed: Load after performance alerts indicate widespread latency and cluster nodes have not been verified
+    yet.
+  expected_evidence_output:
+  - node_health_status
+  quality: clean
+  quality_reason: Efficient check of node conditions effectively rules out infrastructure saturation or failure.
+  source_action:
+  - step_id: 2
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case1
+  ground_truth:
+    fault_object: app/ts-basic-service
+    root_cause: pod_network_delay
+- anchor_id: a3
+  anchor_name: check_pod_surface_health
+  diagnostic_intent: Check pod status to exclude pod crashes, restarts, or startup failures as the cause of latency.
+  precondition_summary: Widespread severe latency confirmed; cluster nodes are healthy; pod health is unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show severe latency and throughput anomalies.
+  - step_id: 2
+    evidence: All nodes are healthy.
+  action_summary: List all pods in the namespace with wide output to verify they are Running and have no recent restarts.
+  decision_made: Excluded pod-level failures; all application pods are Running with zero restarts.
+  decision_evidence:
+  - step_id: 3
+    evidence: All pods in the namespace are in Running status with no restarts; containers are Ready.
+  load_condition_seed: Load after latency anomalies are confirmed, nodes are healthy, and pod status has not been checked.
+  expected_evidence_output:
+  - pod_running_status
+  quality: clean
+  quality_reason: Straightforward pod inspection effectively eliminates crashes, OOMKills, or startup issues.
+  source_action:
+  - step_id: 3
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: train-ticket
+      output_wide: true
+  source_case: qwen3.5-plus-performance-case1
+  ground_truth:
+    fault_object: app/ts-basic-service
+    root_cause: pod_network_delay
+- anchor_id: a4
+  anchor_name: check_error_logs_for_affected_service
+  diagnostic_intent: Inspect error logs of the most affected service to detect application-level errors explaining the latency.
+  precondition_summary: Most affected service identified; pods and nodes are healthy; application error status is unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts point to a dominant latency service.
+  - step_id: 3
+    evidence: Pods are Running and healthy.
+  action_summary: Retrieve error logs for the service with the highest latency degradation.
+  decision_made: Excluded application errors; no error logs were found for the service.
+  decision_evidence:
+  - step_id: 4
+    evidence: No error logs returned for the target service.
+  load_condition_seed: Load after a high-latency service is localized, pods appear healthy, and error logs have not been inspected.
+  expected_evidence_output:
+  - application_error_status
+  quality: clean
+  quality_reason: Clean check to rule out application crashes, exceptions, or fatal log entries.
+  source_action:
+  - step_id: 4
+    action_name: GetErrorLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-basic-service
+  source_case: qwen3.5-plus-performance-case1
+  ground_truth:
+    fault_object: app/ts-basic-service
+    root_cause: pod_network_delay
+- anchor_id: a5
+  anchor_name: inspect_recent_logs_for_network_delay_evidence
+  diagnostic_intent: Inspect recent application logs to verify whether the service processes requests successfully or shows
+    timeout patterns, and to attribute the remaining cause to pod network delay.
+  precondition_summary: Severe latency exists with no errors, healthy pods, and healthy nodes; the most plausible remaining
+    cause is network delay, which needs confirmation via application behavior.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show extreme latency and throughput drop concentrated on one service.
+  - step_id: 2
+    evidence: All cluster nodes are healthy.
+  - step_id: 3
+    evidence: All pods are Running with no restarts.
+  - step_id: 4
+    evidence: No error logs found.
+  action_summary: Retrieve recent application logs for the most affected service to observe real-time request processing and
+    look for timeout or delay indicators.
+  decision_made: Attributed to pod_network_delay based on successful application processing (logs show normal completions)
+    and exclusion of all ordinary failure modes.
+  decision_evidence:
+  - step_id: 5
+    evidence: Recent logs contain successful operation entries like 'Success' and 'all done' with no timeout or exception
+      traces; the service completes requests normally despite extreme external latency metrics.
+  load_condition_seed: Load after pod health, node health, and error logs are all normal for a high-latency service, and the
+    network delay hypothesis still needs confirmation through application behavior.
+  expected_evidence_output:
+  - recent_log_analysis
+  - pod_network_delay_attribution
+  quality: clean
+  quality_reason: The log inspection provides decisive evidence that the application itself is not failing, which, combined
+    with prior exclusions, cleanly supports the pod network delay attribution.
+  source_action:
+  - step_id: 5
+    action_name: GetRecentLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-basic-service
+  source_case: qwen3.5-plus-performance-case1
+  ground_truth:
+    fault_object: app/ts-basic-service
+    root_cause: pod_network_delay
+- anchor_id: a1
+  anchor_name: locate_dominant_latency_service
+  diagnostic_intent: Inspect performance alerts to identify the service with the most severe degradation, focusing on latency
+    and throughput anomalies.
+  precondition_summary: 'Symptom: service quality degradation; no alerts or metrics have been inspected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports service quality degradation.
+  action_summary: Check active alerts to see which services have abnormal latency or throughput, and locate the service with
+    the strongest anomaly.
+  decision_made: Localized to the service with the dominant latency degradation and throughput drop; redirect to check pod
+    and application health of that service.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show one service has extreme latency degradation (p50 increase of ~630x) and throughput drop of ~66%,
+      while other services show less severe latency degradation.
+  load_condition_seed: Load when service quality degradation is reported and no alerts have been inspected yet.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_anomalous_service
+  quality: clean
+  quality_reason: Effectively uses alert data to pinpoint the most severely affected service.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case2
+  ground_truth:
+    fault_object: app/ts-contacts-service
+    root_cause: pod_network_delay
+- anchor_id: a3
+  anchor_name: inspect_application_error_logs
+  diagnostic_intent: Check whether the affected service has error logs that could indicate application-level failures contributing
+    to the latency degradation.
+  precondition_summary: Pod is Running with no restarts; still need to check for application errors.
+  precondition_evidence:
+  - step_id: 3
+    evidence: Pod for the affected service is Running with no restarts.
+  action_summary: Retrieve error logs for the affected service to look for application errors.
+  decision_made: No error logs found; application-level errors (e.g., exceptions, timeouts logged) are excluded as a cause.
+  decision_evidence:
+  - step_id: 4
+    evidence: GetErrorLogs returned no error log entries for the service.
+  load_condition_seed: Load after pod health for the affected service is confirmed as normal, to exclude application-level
+    errors.
+  expected_evidence_output:
+  - application_error_status
+  - no_error_logs
+  quality: clean
+  quality_reason: Directly checks error logs and obtains a clear negative result.
+  source_action:
+  - step_id: 4
+    action_name: GetErrorLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-contacts-service
+  source_case: qwen3.5-plus-performance-case2
+  ground_truth:
+    fault_object: app/ts-contacts-service
+    root_cause: pod_network_delay
+- anchor_id: a4
+  anchor_name: inspect_service_dependencies
+  diagnostic_intent: Check the dependency graph of the affected service to see if downstream services could explain its high
+    latency, or if it is a leaf node that cannot blame downstream.
+  precondition_summary: No application errors found; pod healthy; still need to rule out downstream dependency latency propagation.
+  precondition_evidence:
+  - step_id: 3
+    evidence: Pod Running with no restarts.
+  - step_id: 4
+    evidence: No error logs found.
+  action_summary: Query service dependencies to identify upstream callers and downstream dependencies.
+  decision_made: Service is a leaf node with no downstream calls; downstream latency propagation is excluded, strengthening
+    the local network delay explanation.
+  decision_evidence:
+  - step_id: 5
+    evidence: GetServiceDependencies shows the service is called by several upstream services but has no downstream calls
+      (leaf node).
+  load_condition_seed: Load after ordinary pod and error causes are excluded, to check whether downstream services could be
+    responsible for the latency.
+  expected_evidence_output:
+  - service_dependency_context
+  - leaf_node_status
+  quality: clean
+  quality_reason: Concise check that establishes the service has no downstream dependencies, ruling out a common alternative
+    cause.
+  source_action:
+  - step_id: 5
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: ts-contacts-service
+  source_case: qwen3.5-plus-performance-case2
+  ground_truth:
+    fault_object: app/ts-contacts-service
+    root_cause: pod_network_delay
+- anchor_id: a5
+  anchor_name: check_recent_application_logs
+  diagnostic_intent: Inspect recent application logs for evidence of timeouts, connection failures, or normal processing patterns
+    to support performance fault attribution.
+  precondition_summary: Leaf node, no downstream; pod healthy, no error logs; alerts indicate severe latency at this service.
+    Recent logs may show whether requests are processed successfully or encounter delays.
+  precondition_evidence:
+  - step_id: 5
+    evidence: Service is a leaf node with no downstream dependencies.
+  - step_id: 4
+    evidence: No error logs.
+  - step_id: 3
+    evidence: Pod running normally.
+  action_summary: Fetch recent logs of the affected service to look for timeout patterns or normal request processing.
+  decision_made: Logs show successful request processing and database queries; no timeout errors, consistent with external
+    network delay affecting the pod rather than internal application failures.
+  decision_evidence:
+  - step_id: 6
+    evidence: Recent logs contain successful verify-login, find-contacts, and query operations with normal INFO messages and
+      no error or timeout entries.
+  load_condition_seed: Load after excluding application errors, pod health, and downstream dependencies, to gather additional
+    log-based evidence for performance fault attribution.
+  expected_evidence_output:
+  - recent_log_summary
+  - application_processing_success
+  quality: clean
+  quality_reason: Logs confirm successful internal processing, supporting the network delay hypothesis.
+  source_action:
+  - step_id: 6
+    action_name: GetRecentLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-contacts-service
+  source_case: qwen3.5-plus-performance-case2
+  ground_truth:
+    fault_object: app/ts-contacts-service
+    root_cause: pod_network_delay
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify services with latency degradation and locate the most severe anomaly.
+  precondition_summary: The user reports service quality degradation; no alert or metric evidence has been inspected yet.
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports service quality degradation.
+  action_summary: Get active system alerts and examine latency degradation metrics to identify which services are affected
+    and which has the most dominant anomaly.
+  decision_made: Localized to the service with the most extreme latency degradation (highest p50 and highest percentage increase);
+    other affected services are also identified.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show severe LATENCY_DEGRADATION across four services; ts-food-service has the largest absolute p50 latency
+      (7500ms) and the highest percentage increase (+42269%), making it the dominant anomaly.
+  load_condition_seed: Load when service quality degradation is reported and performance alerts have not been inspected yet.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_latency_service
+  quality: clean
+  quality_reason: The alert inspection clearly reveals latency anomalies and correctly identifies the dominant service based
+    on metric severity, providing a solid localization.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case3
+  ground_truth:
+    fault_object: app/ts-food-service
+    root_cause: pod_network_delay
+- anchor_id: a2
+  anchor_name: check_pod_surface_health
+  diagnostic_intent: Check the pod state of all services to exclude ordinary pod-level issues such as restarts, scheduling
+    failures, or resource constraints.
+  precondition_summary: Severe latency degradation has been detected on multiple services, with the most dominant anomaly
+    on ts-food-service. No pod health information has been inspected yet.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show severe latency degradation across four services; ts-food-service presents the most extreme p50 latency
+      and percentage increase.
+  action_summary: List all pods in the namespace with wide output to check their status, readiness, restarts, node distribution,
+    and age.
+  decision_made: 'Excluded ordinary pod-level issues: all pods are Running, Ready, with no recent restarts or scheduling anomalies,
+    across different nodes.'
+  decision_evidence:
+  - step_id: 2
+    evidence: All pods are in Running state, fully Ready, with only very old restart counts (7d23h or 3h46m ago) and no pending
+      or missing pods; nodes worker-01, worker-02, worker-03 are all represented.
+  load_condition_seed: Load after performance alerts have been inspected and the dominant latency service has been localized,
+    but pod health has not yet been checked.
+  expected_evidence_output:
+  - pod_surface_health
+  - ordinary_cause_exclusion
+  quality: clean
+  quality_reason: The pod listing is comprehensive and shows healthy pods, effectively excluding restarts and scheduling failures.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: train-ticket
+      output_wide: true
+  source_case: qwen3.5-plus-performance-case3
+  ground_truth:
+    fault_object: app/ts-food-service
+    root_cause: pod_network_delay
+- anchor_id: a3
+  anchor_name: inspect_error_logs_dominant_service
+  diagnostic_intent: Check error logs for the most dominant latency service to see if application errors explain the latency.
+  precondition_summary: Latency alerts localized ts-food-service as the most dominant anomaly; all pods are Running healthy
+    with no restarts. Error logs for this service have not been inspected.
+  precondition_evidence:
+  - step_id: 1
+    evidence: ts-food-service shows extreme latency degradation (p50 7500ms, +42269%).
+  - step_id: 2
+    evidence: All pods are Running and Ready with no recent restarts.
+  action_summary: Retrieve error logs for the service with the most severe latency spike.
+  decision_made: 'Excluded application error explanation: no error logs found for the dominant service.'
+  decision_evidence:
+  - step_id: 3
+    evidence: No error logs found for ts-food-service in the namespace.
+  load_condition_seed: Load after pod health appears normal for the most anomalous service and error logs have not been checked
+    yet.
+  expected_evidence_output:
+  - application_error_status
+  - ordinary_cause_exclusion
+  quality: clean
+  quality_reason: Directly checks for error logs and correctly interprets 'no errors' as exclusion evidence.
+  source_action:
+  - step_id: 3
+    action_name: GetErrorLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-food-service
+  source_case: qwen3.5-plus-performance-case3
+  ground_truth:
+    fault_object: app/ts-food-service
+    root_cause: pod_network_delay
+- anchor_id: a4
+  anchor_name: inspect_recent_application_logs_dominant_service
+  diagnostic_intent: Examine recent application logs for the dominant latency service to see whether normal application processing
+    occurs or timeout/error patterns exist.
+  precondition_summary: Error logs are empty; pods are healthy; the service still shows extreme latency. Recent application
+    logs have not been inspected.
+  precondition_evidence:
+  - step_id: 1
+    evidence: ts-food-service has the most severe latency anomaly.
+  - step_id: 2
+    evidence: All pods are Running and Ready.
+  - step_id: 3
+    evidence: No error logs found for ts-food-service.
+  action_summary: Fetch recent logs from the dominant service to observe application behavior.
+  decision_made: 'Excluded application-level failure: logs show successful order creation and message sending, with no timeout
+    or error entries; applications appear functionally healthy but externally slow, consistent with network delay.'
+  decision_evidence:
+  - step_id: 4
+    evidence: Recent logs contain repeated sequences of successful [createFoodOrder] -> AddFoodOrder Success -> send to mq,
+      indicating normal application processing without errors.
+  load_condition_seed: Load after error logs are empty for the dominant latency service and recent logs have not been inspected
+    yet.
+  expected_evidence_output:
+  - application_log_status
+  - ordinary_cause_exclusion
+  quality: clean
+  quality_reason: The logs clearly show successful application-level operations, supporting the exclusion of application bugs
+    and strengthening the performance/network hypothesis.
+  source_action:
+  - step_id: 4
+    action_name: GetRecentLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-food-service
+  source_case: qwen3.5-plus-performance-case3
+  ground_truth:
+    fault_object: app/ts-food-service
+    root_cause: pod_network_delay
+- anchor_id: a5
+  anchor_name: confirm_performance_attribution_via_dependency_and_connectivity
+  diagnostic_intent: Check service dependencies and network connectivity to confirm whether the latency is explained by a
+    downstream bottleneck or total reachability failure, and attribute the root cause to pod network delay.
+  precondition_summary: Dominant latency service is identified; pods are healthy; error logs empty; recent application logs
+    show normal operations but high latency externally. Dependencies and connectivity have not been checked.
+  precondition_evidence:
+  - step_id: 1
+    evidence: ts-food-service is the dominant latency service.
+  - step_id: 2
+    evidence: All pods are Running and Ready.
+  - step_id: 3
+    evidence: No error logs found.
+  - step_id: 4
+    evidence: Recent logs show successful application processing.
+  action_summary: Inspect downstream/upstream dependencies to rule out cascading latency from a single shared dependency,
+    then conduct a multi-node TCP connectivity test to distinguish network delay from total reachability failure.
+  decision_made: 'Attributed to pod_network_delay: dependencies do not point to a single downstream service that could explain
+    the extreme latency; TCP connectivity succeeds from all nodes, proving the service is reachable but heavily delayed, confirming
+    artificial network latency injection.'
+  decision_evidence:
+  - step_id: 5
+    evidence: ts-food-service has three downstream services (ts-travel-service, ts-station-food-service, ts-train-food-service)
+      that are not in the alert list, and the upstream services include ts-gateway-service and ts-preserve-service; no single
+      dependent service alone can explain the extreme latency anomaly.
+  - step_id: 6
+    evidence: Connectivity test from worker-01, worker-02, worker-03 to ts-food-service:18856 all succeeded, ruling out complete
+      network failure and confirming the issue is delay, not unavailability.
+  load_condition_seed: Load after pods, error logs, and recent logs appear normal for the dominant latency service, and dependencies/connectivity
+    have not been verified yet.
+  expected_evidence_output:
+  - service_dependency_context
+  - service_connectivity_status
+  - pod_network_delay_attribution
+  quality: clean
+  quality_reason: Both dependency and connectivity checks directly support the network-delay hypothesis; connectivity success
+    plus absence of a clear downstream bottleneck strengthens attribution to pod_network_delay.
+  source_action:
+  - step_id: 5
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: ts-food-service
+  - step_id: 6
+    action_name: CheckServiceConnectivity
+    action_input:
+      service_name: ts-food-service
+      port: 18856
+      namespace: train-ticket
+  source_case: qwen3.5-plus-performance-case3
+  ground_truth:
+    fault_object: app/ts-food-service
+    root_cause: pod_network_delay
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to understand the scope and severity of service degradation.
+  precondition_summary: 'Symptom: service quality degradation; no alerts inspected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports service quality degradation.
+  action_summary: Check active alerts to identify which services are affected and the nature of performance anomalies.
+  decision_made: Localized to widespread performance anomaly affecting many services; severe latency and throughput drops
+    observed, indicating a systemic issue likely originating from infrastructure or a shared dependency.
+  decision_evidence:
+  - step_id: 1
+    evidence: Multiple services alerted with traffic anomalies, throughput drops, and severe latency degradation; no single
+      localized root evident yet.
+  load_condition_seed: Load when service quality degradation is reported and alerts have not been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - widespread_degradation_scope
+  quality: clean
+  quality_reason: Directly inspects alerts to establish the symptom scope and severity; evidence is clear and original.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case4
+  ground_truth:
+    fault_object: app/ts-gateway-service
+    root_cause: pod_network_delay
+- anchor_id: a2
+  anchor_name: check_node_health
+  diagnostic_intent: Check cluster node status to exclude node pressure or resource issues as cause of performance degradation.
+  precondition_summary: Alerts show widespread service degradation with traffic drops and latency spikes; node-level health
+    unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Widespread performance alerts across many services.
+  action_summary: Examine cluster configuration for node conditions and resource pressure.
+  decision_made: No anomaly found; all nodes Ready with no MemoryPressure, DiskPressure, or PIDPressure conditions. Node-level
+    resource issues excluded.
+  decision_evidence:
+  - step_id: 2
+    evidence: All four nodes are Ready; no pressure conditions present on any node.
+  load_condition_seed: Load when performance degradation is observed after alerts and node health has not been checked.
+  expected_evidence_output:
+  - node_health_status
+  - node_pressure_exclusion
+  quality: clean
+  quality_reason: Excludes node pressure cleanly; direct evidence from node status.
+  source_action:
+  - step_id: 2
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case4
+  ground_truth:
+    fault_object: app/ts-gateway-service
+    root_cause: pod_network_delay
+- anchor_id: a3
+  anchor_name: check_pod_surface_health
+  diagnostic_intent: Check pod status to rule out pod restarts, readiness failures, or scheduling problems that could cause
+    performance issues.
+  precondition_summary: Widespread service anomalies, nodes are healthy; pod status unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Widespread performance alerts.
+  - step_id: 2
+    evidence: All nodes Ready, no pressure.
+  action_summary: List all pods in the namespace to verify running state and restarts.
+  decision_made: No anomaly found; all pods are Running with no recent restarts. Pod startup/failure issues excluded.
+  decision_evidence:
+  - step_id: 3
+    evidence: Every pod in the namespace is Running; only very old restarts (days ago) exist with no recent changes.
+  load_condition_seed: Load after node health is confirmed and pod health needs exclusion checking.
+  expected_evidence_output:
+  - pod_running_status
+  - no_recent_restarts
+  quality: clean
+  quality_reason: Clean exclusion of pod-level health issues; observations directly support the decision.
+  source_action:
+  - step_id: 3
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: train-ticket
+      output_wide: true
+  source_case: qwen3.5-plus-performance-case4
+  ground_truth:
+    fault_object: app/ts-gateway-service
+    root_cause: pod_network_delay
+- anchor_id: a4
+  anchor_name: check_kube_proxy_status
+  diagnostic_intent: Check kube-proxy service on a node to exclude network routing component failure.
+  precondition_summary: Pods are running, nodes healthy; still systemic network-like degradation. Network component status
+    unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Widespread performance alerts.
+  - step_id: 2
+    evidence: Nodes Ready, no pressure.
+  - step_id: 3
+    evidence: All pods Running, no recent restarts.
+  action_summary: Inspect kube-proxy systemd service status on one worker node.
+  decision_made: No anomaly found; kube-proxy is active and running normally. Network routing component failure excluded.
+  decision_evidence:
+  - step_id: 4
+    evidence: kube-proxy service is active and running with no errors related to the current anomaly window.
+  load_condition_seed: Load after pod health is confirmed and network routing component needs exclusion.
+  expected_evidence_output:
+  - kube_proxy_active
+  quality: clean
+  quality_reason: Direct check of a key network component; exclusion is clear and evidence is straightforward.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: kube-proxy
+  source_case: qwen3.5-plus-performance-case4
+  ground_truth:
+    fault_object: app/ts-gateway-service
+    root_cause: pod_network_delay
+- anchor_id: a5
+  anchor_name: check_service_connectivity
+  diagnostic_intent: Test connectivity to a service to detect network reachability or delay.
+  precondition_summary: Pods/nodes/network component healthy; performance degradation suggests network issue.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Widespread performance alerts.
+  - step_id: 2
+    evidence: Nodes healthy.
+  - step_id: 3
+    evidence: Pods running.
+  - step_id: 4
+    evidence: kube-proxy active.
+  action_summary: Attempt a connectivity check to a service on its serving port.
+  decision_made: Confirmed connectivity failure, indicating a network-level fault (severe delay or partial reachability loss).
+  decision_evidence:
+  - step_id: 5
+    evidence: Connection to the selected service failed.
+  load_condition_seed: Load after excluding pod/node/network component health and suspecting a network-level issue.
+  expected_evidence_output:
+  - service_connectivity_failure
+  quality: clean
+  quality_reason: Direct evidence of network failure; decision is clearly supported by the observation.
+  source_action:
+  - step_id: 5
+    action_name: CheckServiceConnectivity
+    action_input:
+      service_name: ts-auth-service
+      port: 8080
+      namespace: train-ticket
+  source_case: qwen3.5-plus-performance-case4
+  ground_truth:
+    fault_object: app/ts-gateway-service
+    root_cause: pod_network_delay
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the nature and severity of service quality degradation.
+  precondition_summary: 'Symptom: service quality degradation reported; no performance metrics have been inspected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports service quality degradation.
+  action_summary: Retrieve active alerts to assess which services are affected and the type of performance anomaly.
+  decision_made: Localized to severe latency degradation across multiple services; one service exhibits the highest percentage
+    latency increase.
+  decision_evidence:
+  - step_id: 1
+    evidence: Performance alerts show multiple services with LATENCY_DEGRADATION; the service with the most extreme latency
+      increase is identified.
+  load_condition_seed: Load when service quality degradation is reported and performance alerts have not been inspected yet.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_latency_service
+  quality: clean
+  quality_reason: Alerts reveal latency degradation and allow localization of the most anomalous service.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case9
+  ground_truth:
+    fault_object: app/ts-price-service
+    root_cause: pod_network_delay
+- anchor_id: a2
+  anchor_name: check_pod_surface_health
+  diagnostic_intent: Check pod statuses to exclude scheduling, startup, or crash-looping as causes of the observed latency.
+  precondition_summary: Multiple services show severe latency degradation; pods have not yet been inspected for health.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show severe latency degradation across several services.
+  action_summary: Inspect pod statuses across the namespace to see if any pod is in an abnormal state.
+  decision_made: Excluded pod scheduling/startup failures; all pods are Running with no restarts.
+  decision_evidence:
+  - step_id: 2
+    evidence: All pods are in Running state, no Pending or CrashLoopBackOff, and no recent restarts associated with the incident.
+  load_condition_seed: Load when severe latency degradation is identified and pod health has not been checked.
+  expected_evidence_output:
+  - pod_surface_health
+  quality: clean
+  quality_reason: All pods are Running, which effectively rules out pod-level startup or crash failures.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: train-ticket
+      output_wide: true
+  source_case: qwen3.5-plus-performance-case9
+  ground_truth:
+    fault_object: app/ts-price-service
+    root_cause: pod_network_delay
+- anchor_id: a3
+  anchor_name: inspect_error_logs_for_affected_services
+  diagnostic_intent: Check error logs of latency-affected services to exclude application errors, dependency failures, or
+    timeouts as the root cause.
+  precondition_summary: Severe latency degradation confirmed; pods are healthy; error logs have not been inspected.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show latency degradation.
+  - step_id: 2
+    evidence: All pods are Running.
+  action_summary: Retrieve error logs for services that show severe latency to detect runtime exceptions or connection failures.
+  decision_made: Excluded application error explanations; no error logs found for the checked services.
+  decision_evidence:
+  - step_id: 3
+    evidence: No error logs found for the first latency-affected service inspected.
+  - step_id: 4
+    evidence: No error logs found for the service with the most extreme latency.
+  load_condition_seed: Load when latency degradation is present and pod health is normal, but error logs have not been checked.
+  expected_evidence_output:
+  - application_error_status
+  quality: clean
+  quality_reason: Error logs for the most extreme and another high-latency service are empty, ruling out application-level
+    failures.
+  source_action:
+  - step_id: 3
+    action_name: GetErrorLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-basic-service
+  - step_id: 4
+    action_name: GetErrorLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-price-service
+  source_case: qwen3.5-plus-performance-case9
+  ground_truth:
+    fault_object: app/ts-price-service
+    root_cause: pod_network_delay
+- anchor_id: a4
+  anchor_name: inspect_application_logs_for_network_delay_patterns
+  diagnostic_intent: Examine recent application logs of the most anomalous service to confirm network-induced processing delays
+    rather than application failures.
+  precondition_summary: Pods are Running, no error logs; the service with the most extreme latency has been identified; additional
+    evidence needed to attribute root cause.
+  precondition_evidence:
+  - step_id: 1
+    evidence: One service shows the highest latency increase.
+  - step_id: 2
+    evidence: All pods are Running.
+  - step_id: 4
+    evidence: No error logs for the service with extreme latency.
+  action_summary: Retrieve recent logs of the service with the highest latency increase to detect time gaps between successful
+    processing entries.
+  decision_made: Attributed to pod_network_delay; logs show normal application processing with noticeable time gaps, consistent
+    with network latency injection.
+  decision_evidence:
+  - step_id: 5
+    evidence: Recent logs show INFO-level processing with normal application operations but significant time gaps between
+      entries, indicating processing delays rather than failures.
+  load_condition_seed: Load after ordinary cause exclusions and when a service with extreme latency is identified, for confirming
+    network delay via application log timing.
+  expected_evidence_output:
+  - pod_network_delay_attribution
+  quality: clean
+  quality_reason: Normal application logs with time gaps, combined with prior exclusions, strongly support pod network delay
+    as the root cause.
+  source_action:
+  - step_id: 5
+    action_name: GetRecentLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-price-service
+  source_case: qwen3.5-plus-performance-case9
+  ground_truth:
+    fault_object: app/ts-price-service
+    root_cause: pod_network_delay
+- anchor_id: a1
+  anchor_name: locate_dominant_latency_service
+  diagnostic_intent: Inspect performance alerts to identify the service with the strongest latency degradation and throughput
+    anomaly.
+  precondition_summary: No performance metrics have been inspected; only symptom is service quality degradation.
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports service quality degradation.
+  action_summary: Retrieve active system alerts and compare latency and throughput anomalies across services to locate the
+    dominant degradation.
+  decision_made: Localized to the service with the most severe latency increase and throughput drop; redirect to check pod
+    health and ordinary causes.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show multiple services with latency degradation, but one service exhibits extreme latency increase and
+      significant throughput drop relative to others.
+  load_condition_seed: Load when service quality degradation is reported and performance alerts have not been inspected yet.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_latency_service
+  quality: clean
+  quality_reason: Action uses metric evidence from alerts to clearly localize the dominant anomalous service.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case11
+  ground_truth:
+    fault_object: app/ts-seat-service
+    root_cause: pod_network_delay
+- anchor_id: a2
+  anchor_name: check_pod_surface_health
+  diagnostic_intent: Check whether the pods of the localized service are Running and Ready to exclude ordinary pod failures.
+  precondition_summary: A service has been identified as the most anomalous with severe latency degradation and throughput
+    drop; no pod status known.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show one service is the dominant latency anomaly source.
+  action_summary: List all pods in the namespace and verify that the target service's pod is Running without recent restarts.
+  decision_made: Excluded pod startup, crash, or readiness issues; pod is Running and healthy.
+  decision_evidence:
+  - step_id: 2
+    evidence: The target service's pod is in Running state with no recent restarts.
+  load_condition_seed: Load after a dominant latency-anomalous service is localized and pod surface health needs to be verified.
+  expected_evidence_output:
+  - pod_surface_health
+  quality: clean
+  quality_reason: Simple pod status check that cleanly excludes ordinary pod-level issues.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: train-ticket
+      show_labels: true
+  source_case: qwen3.5-plus-performance-case11
+  ground_truth:
+    fault_object: app/ts-seat-service
+    root_cause: pod_network_delay
+- anchor_id: a3
+  anchor_name: inspect_service_dependencies
+  diagnostic_intent: Inspect the downstream dependencies of the anomalous service to identify possible downstream bottlenecks
+    causing latency.
+  precondition_summary: The dominant anomalous service's pods are Running, but no dependency information exists to determine
+    if downstream services are causing latency.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show one service is the dominant latency anomaly source.
+  - step_id: 2
+    evidence: The service's pod is Running without issues.
+  action_summary: Query service dependencies to see which downstream services the target service calls.
+  decision_made: Identified downstream dependencies; no direct evidence of downstream latency anomalies from this check.
+  decision_evidence:
+  - step_id: 3
+    evidence: The service has a few downstream dependencies.
+  load_condition_seed: Load after pod health is normal and downstream dependency information is needed to assess potential
+    cascading latency.
+  expected_evidence_output:
+  - service_dependency_context
+  quality: clean
+  quality_reason: Dependency inspection provides necessary context; no faults in execution.
+  source_action:
+  - step_id: 3
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: ts-seat-service
+  source_case: qwen3.5-plus-performance-case11
+  ground_truth:
+    fault_object: app/ts-seat-service
+    root_cause: pod_network_delay
+- anchor_id: a4
+  anchor_name: check_application_error_logs
+  diagnostic_intent: Check error logs for the anomalous service to exclude application-level errors or exceptions.
+  precondition_summary: Dependency information is known, but application error logs have not been inspected.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show one service is the dominant latency anomaly source.
+  - step_id: 2
+    evidence: Pod is Running.
+  - step_id: 3
+    evidence: Service dependencies identified.
+  action_summary: Retrieve error logs for the target service in the namespace.
+  decision_made: Excluded application-level errors; no error logs found.
+  decision_evidence:
+  - step_id: 4
+    evidence: No error logs found for the service.
+  load_condition_seed: Load after dependencies are checked and application error logs need to be examined.
+  expected_evidence_output:
+  - application_error_status
+  quality: clean
+  quality_reason: Error log check cleanly rules out application-level failures.
+  source_action:
+  - step_id: 4
+    action_name: GetErrorLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-seat-service
+  source_case: qwen3.5-plus-performance-case11
+  ground_truth:
+    fault_object: app/ts-seat-service
+    root_cause: pod_network_delay
+- anchor_id: a5
+  anchor_name: attribute_pod_network_delay
+  diagnostic_intent: Compare internal application processing times from recent logs with external latency metrics to attribute
+    root cause to network delay.
+  precondition_summary: Pods are running, no error logs, dependencies identified but not showing anomalies, alerts show extreme
+    latency; need to verify if application itself is fast internally while external latency is high.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show the service has severe latency degradation and throughput drop.
+  - step_id: 2
+    evidence: Service pod is Running.
+  - step_id: 3
+    evidence: Service has downstream dependencies.
+  - step_id: 4
+    evidence: No application error logs.
+  action_summary: Retrieve recent application logs to examine internal processing time metrics and compare with external latency
+    metrics to detect network-level delay.
+  decision_made: Attributed to pod_network_delay; internal processing is fast while external metrics show massive latency,
+    indicating network-level delay affecting the pod.
+  decision_evidence:
+  - step_id: 5
+    evidence: Recent logs show very short internal processing times (x-envoy-upstream-service-time) on the order of milliseconds,
+      while external latency metrics show several seconds of delay, confirming network delay.
+  load_condition_seed: Load after ordinary pod and application checks are normal and recent log analysis is needed to compare
+    internal processing times with external latency for network delay attribution.
+  expected_evidence_output:
+  - internal_processing_vs_external_latency_discrepancy
+  - pod_network_delay_attribution
+  quality: clean
+  quality_reason: Log analysis provides strong evidence for network delay attribution by revealing a large discrepancy between
+    fast internal processing and high external latency.
+  source_action:
+  - step_id: 5
+    action_name: GetRecentLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-seat-service
+  source_case: qwen3.5-plus-performance-case11
+  ground_truth:
+    fault_object: app/ts-seat-service
+    root_cause: pod_network_delay
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the nature of the service quality degradation and locate the most
+    anomalous service.
+  precondition_summary: 'Symptom: service quality degradation reported; no metrics or alerts have been inspected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports service quality degradation.
+  action_summary: Inspect active alerts to see whether latency, error, or resource metrics indicate a dominant anomaly.
+  decision_made: Localized to the service with the extreme latency degradation; also noted another service with resource saturation
+    but the dominant performance anomaly is latency.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show a service with severe latency degradation (+26762.9% p90) and another service with CPU throttling;
+      the latency anomaly is the most prominent.
+  load_condition_seed: Load when service quality degradation is reported and no performance alerts have been inspected yet.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_latency_service
+  quality: clean
+  quality_reason: The alert inspection clearly reveals a service with extreme latency degradation, providing strong initial
+    localization.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case17
+  ground_truth:
+    fault_object: app/ts-assurance-service
+    root_cause: pod_network_delay
+- anchor_id: a2
+  anchor_name: check_pod_surface_health
+  diagnostic_intent: Exclude ordinary pod startup, restart, or readiness issues as the cause of the observed latency.
+  precondition_summary: Alerts have identified a specific service with extreme latency degradation; no pod-level health checks
+    have been performed for that service.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Performance alerts show a dominant latency anomaly concentrated on one service.
+  action_summary: Retrieve pod status and labels for the namespace to verify that the pods of the affected service are Running,
+    Ready, and have not recently restarted.
+  decision_made: 'Excluded pod‑startup/restart issues: the affected service’s pods are Running with 2/2 ready, zero restarts,
+    and have been alive for 14 minutes.'
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Pod list shows the affected service’s pod status: READY 2/2, STATUS Running, RESTARTS 0, AGE 14m.'
+  load_condition_seed: Load after a dominant latency service has been localized and pod surface health checks are needed to
+    rule out simple pod‑lifecycle causes.
+  expected_evidence_output:
+  - pod_surface_health
+  - pod_ready_status
+  quality: clean
+  quality_reason: The pod status inspection directly and cleanly excludes pod restart/readiness issues for the anomalous service.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: train-ticket
+      show_labels: true
+  source_case: qwen3.5-plus-performance-case17
+  ground_truth:
+    fault_object: app/ts-assurance-service
+    root_cause: pod_network_delay
+- anchor_id: a3
+  anchor_name: inspect_application_error_logs
+  diagnostic_intent: Check whether the affected service is producing error logs that could explain the latency as an internal
+    application failure.
+  precondition_summary: The service with extreme latency has healthy pods (Running, no restarts); application error logs have
+    not been inspected yet.
+  precondition_evidence:
+  - step_id: 1
+    evidence: One service has extreme latency degradation.
+  - step_id: 2
+    evidence: The pod for that service is Running and Ready with no restarts.
+  action_summary: Retrieve error-level logs for the anomalous service to look for runtime exceptions or crash signals.
+  decision_made: 'Excluded application‑error‑driven latency: no error logs found for the affected service.'
+  decision_evidence:
+  - step_id: 3
+    evidence: GetErrorLogs returned no error logs for the anomalous service in the target namespace.
+  load_condition_seed: Load after pod health is confirmed normal and before inspecting service dependencies, to rule out application‑level
+    errors as a cause of performance degradation.
+  expected_evidence_output:
+  - application_error_status
+  quality: clean
+  quality_reason: The error‑log check directly and definitively shows no error logs, cleanly excluding internal application
+    failures.
+  source_action:
+  - step_id: 3
+    action_name: GetErrorLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-assurance-service
+  source_case: qwen3.5-plus-performance-case17
+  ground_truth:
+    fault_object: app/ts-assurance-service
+    root_cause: pod_network_delay
+- anchor_id: a4
+  anchor_name: inspect_service_dependencies
+  diagnostic_intent: Assess whether the latency could be caused by a slow downstream service, or whether the service is a
+    leaf node where the latency is self‑contained.
+  precondition_summary: The affected service is localized as the primary latency source; pods are healthy and no error logs
+    were found; its downstream dependency chain has not been checked.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Performance alerts point to the service as the main latency anomaly.
+  - step_id: 2
+    evidence: Pod status shows Running, Ready, no restarts.
+  - step_id: 3
+    evidence: No error logs found.
+  action_summary: Retrieve the service dependency graph to see what downstream services the affected service calls.
+  decision_made: 'Excluded dependency‑caused latency: the service is a leaf node with no downstream calls, ruling out a slow
+    dependency as the source of latency.'
+  decision_evidence:
+  - step_id: 4
+    evidence: Dependency information shows the service is a leaf node (no downstream calls).
+  load_condition_seed: Load after pod health and error logs are confirmed normal, and before attributing a specific performance
+    root cause, to eliminate dependency‑induced latency.
+  expected_evidence_output:
+  - service_dependency_context
+  - downstream_call_absence
+  quality: clean
+  quality_reason: The dependency check cleanly confirms the service is a leaf node, making dependency‑caused latency unlikely
+    and strengthening direct performance fault attribution.
+  source_action:
+  - step_id: 4
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: ts-assurance-service
+  source_case: qwen3.5-plus-performance-case17
+  ground_truth:
+    fault_object: app/ts-assurance-service
+    root_cause: pod_network_delay
+- anchor_id: a5
+  anchor_name: attribute_pod_network_delay_after_log_confirmation
+  diagnostic_intent: Confirm that the application is internally processing requests successfully despite the extreme latency,
+    and attribute the root cause to pod‑level network delay.
+  precondition_summary: The service has extreme latency, healthy pods, no error logs, and no downstream dependencies; recent
+    application logs have not been inspected yet.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Dominant latency anomaly on the service.
+  - step_id: 2
+    evidence: Pod is Running/Ready with no restarts.
+  - step_id: 3
+    evidence: No error logs.
+  - step_id: 4
+    evidence: Leaf node with no downstream calls.
+  action_summary: Inspect recent application logs to verify that the service is processing requests without internal errors,
+    then synthesize the evidence to attribute the latency to pod network delay.
+  decision_made: Attributed to pod_network_delay based on extreme latency, normal pod/error/dependency evidence, and log‑confirmed
+    successful internal processing.
+  decision_evidence:
+  - step_id: 5
+    evidence: Recent logs show only successful application operations with normal INFO entries for the controller and service
+      implementation; no errors or timeouts detected.
+  load_condition_seed: Load after pod health, error‑log absence, and leaf‑node dependency are confirmed, and final attribution
+    to pod_network_delay is expected by confirming successful application processing.
+  expected_evidence_output:
+  - application_success_confirmation
+  - pod_network_delay_attribution
+  quality: clean
+  quality_reason: The log inspection cleanly shows normal processing, completing the exclusion chain and directly supporting
+    pod_network_delay attribution in the context of the prior severity metric.
+  source_action:
+  - step_id: 5
+    action_name: GetRecentLogs
+    action_input:
+      namespace: train-ticket
+      service_name: ts-assurance-service
+  source_case: qwen3.5-plus-performance-case17
+  ground_truth:
+    fault_object: app/ts-assurance-service
+    root_cause: pod_network_delay

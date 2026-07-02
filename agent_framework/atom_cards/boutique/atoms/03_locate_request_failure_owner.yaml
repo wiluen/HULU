@@ -1,0 +1,24 @@
+atom_id: shared.locate_request_failure_owner
+name: locate_request_failure_owner
+intent: 'Localize the service, operation, and caller/callee ownership of HTTP, RPC, or business request
+  errors after basic service connectivity remains available.
+
+  '
+core_action: 'GetErrorLogs(namespace=<namespace>, service_name=<symptom_service>) -> GetRecentLogs(namespace=<namespace>,
+  service_name=<symptom_service>) -> GetServiceDependencies(service_name=<symptom_service>)
+
+  '
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, output_wide=true) -> GetAlerts()
+- GetErrorLogs(namespace=<namespace>, service_name=<symptom_service>)
+- CheckServiceConnectivity(service_name=<downstream_service>, port=<service_port>, namespace=<namespace>)
+expected_evidence:
+- symptom_service
+- affected_operation
+- error_pattern
+- request_failure_type
+- current_service_role
+- upstream_callers
+- downstream_callee
+- code_owner_candidate
+- connectivity_available

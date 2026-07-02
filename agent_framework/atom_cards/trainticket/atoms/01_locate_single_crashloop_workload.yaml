@@ -1,0 +1,21 @@
+atom_id: shared.locate_single_crashloop_workload
+name: locate_single_crashloop_workload
+intent: 'Locate a single TrainTicket workload pod in CrashLoopBackOff or repeated startup failure,
+  while retaining alert and service context for database-configuration diagnosis.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+- GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>)
+- GetAlerts(namespace=<namespace>)
+expected_evidence:
+- failing_pod_identified
+- failing_pod_name
+- affected_workload
+- affected_service
+- pod_status
+- pod_restart_count
+- CrashLoopBackOff
+- alert_summary
+- downstream_failure_indication

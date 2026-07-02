@@ -1,0 +1,3899 @@
+system: boutique
+fault_category: codedefect
+root_causes:
+  code_artificial_delay:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Identify the failing service and symptom type when performance
+        degradation is reported.
+      merged_description: Retrieve active alerts and check pod health to localize
+        the service with latency or errors.
+      when_to_load:
+        hard:
+        - service performance degradation is reported
+        - failing service has not been identified
+        soft:
+        - latency anomalies or 503 errors
+        - alert data available
+        negative:
+        - failing service already identified
+      precondition: Performance degradation is reported and no specific service has
+        been localized.
+      primary_path: GetAlerts()
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, show_labels=false,
+        output_wide=true)
+      expected_evidence_output:
+      - failing_service
+      - alert_summary
+      - pod_health_status
+      candidate_decision_made:
+      - condition: Alerts show severe latency degradation on <service_name>.
+        decision: failing_service=<service_name>, symptom=latency_degradation
+        evidence_output:
+        - failing_service=<service_name>
+        - symptom=latency_degradation
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case9_a1
+        - gpt-5-ca-codedefect-case38_a1
+        - deepseek-v3.2-codedefect-case10_a1
+        - gemini-2.5-pro-codedefect-case9_a1
+        - gpt-5-ca-codedefect-case9_a1
+        - gpt-5-ca-codedefect-case10_a1
+        - deepseek-v3.2-codedefect-case9_a1
+      - condition: Alerts show <service_name> with latency degradation and 503 errors.
+        decision: failing_service=<service_name>, symptom=latency_and_503s
+        evidence_output:
+        - failing_service=<service_name>
+        - symptom=latency_and_503s
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case9_a1
+        - gpt-5-ca-codedefect-case38_a1
+        - deepseek-v3.2-codedefect-case10_a1
+        - gemini-2.5-pro-codedefect-case9_a1
+        - gpt-5-ca-codedefect-case9_a1
+        - gpt-5-ca-codedefect-case10_a1
+        - deepseek-v3.2-codedefect-case9_a1
+      - condition: Alerts show <service_name> with latency degradation and all pods
+          are running.
+        decision: failing_service=<service_name>, symptom=latency, pod_health=healthy
+        evidence_output:
+        - failing_service=<service_name>
+        - symptom=latency
+        - pod_health=healthy
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case9_a1
+        - gpt-5-ca-codedefect-case38_a1
+        - deepseek-v3.2-codedefect-case10_a1
+        - gemini-2.5-pro-codedefect-case9_a1
+        - gpt-5-ca-codedefect-case9_a1
+        - gpt-5-ca-codedefect-case10_a1
+        - deepseek-v3.2-codedefect-case9_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case9_a1
+      - gpt-5-ca-codedefect-case38_a1
+      - deepseek-v3.2-codedefect-case10_a1
+      - gemini-2.5-pro-codedefect-case9_a1
+      - gpt-5-ca-codedefect-case9_a1
+      - gpt-5-ca-codedefect-case10_a1
+      - deepseek-v3.2-codedefect-case9_a1
+    - merged_id: m2
+      action_verb: list
+      atom_type: discovery
+      diagnostic_intent: Retrieve the dependency graph of the latency-affected service
+        to identify downstream services.
+      merged_description: Fetch the service dependency list after localizing the failing
+        service and ensuring no error logs.
+      when_to_load:
+        hard:
+        - service has been localized with severe latency
+        - error logs for the service are clean
+        - dependency graph is unknown
+        soft:
+        - no obvious root cause from logs
+        negative:
+        - dependency graph already retrieved
+      precondition: Latency-affected service identified, error logs clean, and dependencies
+        unknown.
+      primary_path: GetServiceDependencies(service_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_dependencies
+      - downstream_service_list
+      candidate_decision_made:
+      - condition: Dependency graph retrieved with multiple downstream services.
+        decision: dependencies_identified
+        evidence_output:
+        - dependencies_identified
+        source_atom_ids:
+        - gemini-2.5-pro-codedefect-case9_a3
+        - deepseek-v3.2-codedefect-case10_a3
+      - condition: Dependency map obtained showing six downstream services.
+        decision: dependencies_identified
+        evidence_output:
+        - dependencies_identified
+        source_atom_ids:
+        - gemini-2.5-pro-codedefect-case9_a3
+        - deepseek-v3.2-codedefect-case10_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-codedefect-case9_a3
+      - deepseek-v3.2-codedefect-case10_a3
+    - merged_id: m3
+      action_verb: verify
+      atom_type: discovery
+      diagnostic_intent: Verify network connectivity to all downstream services to
+        rule out unreachable dependencies.
+      merged_description: Test connectivity to each downstream service using service
+        name and port after dependency list is known.
+      when_to_load:
+        hard:
+        - dependency list for the affected service is available
+        - downstream connectivity has not yet been verified
+        soft:
+        - error logs clean
+        negative:
+        - connectivity already verified
+      precondition: Dependency list known; need to check reachability of downstream
+        services.
+      primary_path: GetServiceDependencies(service_name=<service_name>) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=3550, namespace=boutique) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=50051, namespace=boutique) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=7000, namespace=boutique) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=50051, namespace=boutique) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=8080, namespace=boutique)
+      alternative_paths:
+      - CheckServiceConnectivity(service_name=<service_name>, port=3550, namespace=boutique)
+        -> CheckServiceConnectivity(service_name=<service_name>, port=50051, namespace=boutique)
+        -> CheckServiceConnectivity(service_name=<service_name>, port=7000, namespace=boutique)
+        -> CheckServiceConnectivity(service_name=<service_name>, port=50051, namespace=boutique)
+        -> CheckServiceConnectivity(service_name=<service_name>, port=8080, namespace=boutique)
+      expected_evidence_output:
+      - downstream_connectivity_status
+      - unreachable_service
+      candidate_decision_made:
+      - condition: One downstream service unreachable on tested port while others
+          succeed.
+        decision: downstream_connectivity_issue
+        evidence_output:
+        - downstream_connectivity_issue
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case9_a3
+        - deepseek-v3.2-codedefect-case10_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case9_a3
+      - deepseek-v3.2-codedefect-case10_a4
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect the localized service's logs to classify the latency
+        cause as error-related or code-level delay.
+      merged_description: Fetch error and recent logs for the service to check for
+        errors and per-request latency anomalies.
+      when_to_load:
+        hard:
+        - service has been localized with severe latency
+        - runtime logs (error or recent) for that service have not yet been inspected
+        soft:
+        - pods are healthy
+        - hTTP 503 errors observed
+        negative:
+        - runtime logs already inspected
+      precondition: Service identified with latency; runtime logs not yet examined.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths:
+      - GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetRecentLogs(namespace=boutique,
+        service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      expected_evidence_output:
+      - error_logs_present
+      - error_log_messages
+      - recent_log_entries
+      - latency_patterns
+      - suspected_artificial_delay
+      candidate_decision_made:
+      - condition: No error logs and recent logs show normal processing with no internal
+          delays.
+        decision: latency_not_error_related; suspected code delay
+        evidence_output:
+        - latency_not_error_related
+        - suspected_code_delay
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case9_a3
+        - gpt-5-ca-codedefect-case9_a2
+        - gpt-5-ca-codedefect-case10_a2
+        - gpt-5-ca-codedefect-case38_a2
+        - deepseek-v3.2-codedefect-case9_a2
+        - deepseek-v3.2-codedefect-case10_a2
+        - gemini-2.5-pro-codedefect-case9_a2
+        - gpt-5-ca-codedefect-case38_a5
+        - deepseek-v3.2-codedefect-case9_a5
+      - condition: No error logs; latency persists despite normal recent logs.
+        decision: suspected_code_artificial_delay
+        evidence_output:
+        - suspected_code_artificial_delay
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case9_a3
+        - gpt-5-ca-codedefect-case9_a2
+        - gpt-5-ca-codedefect-case10_a2
+        - gpt-5-ca-codedefect-case38_a2
+        - deepseek-v3.2-codedefect-case9_a2
+        - deepseek-v3.2-codedefect-case10_a2
+        - gemini-2.5-pro-codedefect-case9_a2
+        - gpt-5-ca-codedefect-case38_a5
+        - deepseek-v3.2-codedefect-case9_a5
+      - condition: Recent logs show consistent high latency (e.g., 3000ms) on a specific
+          endpoint.
+        decision: suspected_code_artificial_delay
+        evidence_output:
+        - suspected_code_artificial_delay
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case9_a3
+        - gpt-5-ca-codedefect-case9_a2
+        - gpt-5-ca-codedefect-case10_a2
+        - gpt-5-ca-codedefect-case38_a2
+        - deepseek-v3.2-codedefect-case9_a2
+        - deepseek-v3.2-codedefect-case10_a2
+        - gemini-2.5-pro-codedefect-case9_a2
+        - gpt-5-ca-codedefect-case38_a5
+        - deepseek-v3.2-codedefect-case9_a5
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case9_a3
+      - gpt-5-ca-codedefect-case9_a2
+      - gpt-5-ca-codedefect-case10_a2
+      - gpt-5-ca-codedefect-case38_a2
+      - deepseek-v3.2-codedefect-case9_a2
+      - deepseek-v3.2-codedefect-case10_a2
+      - gemini-2.5-pro-codedefect-case9_a2
+      - gpt-5-ca-codedefect-case38_a5
+      - deepseek-v3.2-codedefect-case9_a5
+    - merged_id: m5
+      action_verb: exclude
+      atom_type: exclusion
+      diagnostic_intent: Exclude downstream service errors as the cause of latency
+        by checking error logs of all dependencies.
+      merged_description: Iteratively inspect error logs for each downstream dependency
+        to ensure no errors are present.
+      when_to_load:
+        hard:
+        - dependency graph is known
+        - primary service error logs are clean
+        - downstream error logs have not been inspected
+        soft:
+        - hTTP 503s observed on upstream endpoints
+        negative:
+        - downstream error logs already inspected
+      precondition: Dependencies known, primary service error-free; need to verify
+        downstream error logs.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths:
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetErrorLogs(namespace=boutique,
+        service_name=<service_name>) -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+        -> GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetErrorLogs(namespace=boutique,
+        service_name=<service_name>) -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      expected_evidence_output:
+      - downstream_logs_all_clean
+      - downstream_error_present
+      candidate_decision_made:
+      - condition: No error logs found in any downstream service.
+        decision: all_downstream_errors_excluded
+        evidence_output:
+        - all_downstream_errors_excluded
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case38_a4
+        - gemini-2.5-pro-codedefect-case9_a4
+      - condition: No error logs in the specific downstream (e.g., for 503s).
+        decision: downstream_503_source_excluded
+        evidence_output:
+        - downstream_503_source_excluded
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case38_a4
+        - gemini-2.5-pro-codedefect-case9_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case38_a4
+      - gemini-2.5-pro-codedefect-case9_a4
+    - merged_id: m6
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Exclude non-code infrastructure causes (deployment config,
+        dependencies health, pod health) after service is localized and error logs
+        are clean.
+      merged_description: Inspect deployment configuration, dependencies, and pod
+        health to rule out infrastructure causes.
+      when_to_load:
+        hard:
+        - failing service localized
+        - error logs are clean
+        - infrastructure causes not excluded
+        soft:
+        - high latency persists
+        negative:
+        - infrastructure cause already confirmed
+      precondition: Failing service known, error logs clean; infrastructure-level
+        causes not yet checked.
+      primary_path: GetAppYAML(app_name=<service_name>) -> GetServiceDependencies(service_name=<service_name>)
+        -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique)
+      expected_evidence_output:
+      - config_clean
+      - dependencies_healthy
+      - pod_health_status
+      candidate_decision_made:
+      - condition: Deployment configuration shows no misconfiguration, dependencies
+          are healthy, and all pods are running and ready.
+        decision: Infrastructure and deployment causes excluded.
+        evidence_output:
+        - infrastructure_causes_excluded
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case10_a3
+        - gpt-5-ca-codedefect-case38_a3
+      - condition: All pods are running and ready, no restarts.
+        decision: Pod-level failures excluded.
+        evidence_output:
+        - pod_level_failures_excluded
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case10_a3
+        - gpt-5-ca-codedefect-case38_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case10_a3
+      - gpt-5-ca-codedefect-case38_a3
+    - merged_id: m7
+      action_verb: investigate
+      atom_type: exclusion
+      diagnostic_intent: Investigate a downstream connectivity failure and rule it
+        out when the downstream service is functional.
+      merged_description: Inspect the failing downstream service's pod status, logs,
+        configuration, and correct-port connectivity.
+      when_to_load:
+        hard:
+        - connectivity to a specific downstream service failed
+        - further investigation of that downstream is needed
+        soft: []
+        negative:
+        - downstream already fully investigated
+      precondition: Connectivity to a downstream service failed; its health and configuration
+        need investigation.
+      primary_path: DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique)
+        -> GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetAppYAML(app_name=<service_name>)
+        -> CheckServiceConnectivity(service_name=<service_name>, port=5000, namespace=boutique)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true) ->
+        GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetResources(resource_type=services,
+        namespace=boutique, output_yaml=true) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=5000, namespace=boutique) -> GetAppYAML(app_name=<service_name>) -> GetRecentLogs(namespace=boutique,
+        service_name=<service_name>)
+      expected_evidence_output:
+      - downstream_pod_status
+      - correct_port_connectivity
+      - dependency_configuration
+      - downstream_request_logs
+      candidate_decision_made:
+      - condition: Connectivity failure due to wrong port testing; correct port reachable.
+        decision: connectivity_issue_resolved; downstream functional
+        evidence_output:
+        - connectivity_issue_resolved
+        - downstream_functional
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case9_a4
+        - deepseek-v3.2-codedefect-case10_a5
+      - condition: Downstream service fully functional; pod running, correct port
+          reachable, logs show successful requests.
+        decision: downstream_service_healthy; no root cause
+        evidence_output:
+        - downstream_service_healthy
+        - no_root_cause
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case9_a4
+        - deepseek-v3.2-codedefect-case10_a5
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case9_a4
+      - deepseek-v3.2-codedefect-case10_a5
+    - merged_id: m8
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether the primary service source code contains
+        an artificial delay causing latency.
+      merged_description: List source files of the failing service, identify main
+        entry point, and inspect for blocking delays.
+      when_to_load:
+        hard:
+        - failing service identified
+        - code-level artificial delay is suspected
+        - source code for the service has not yet been inspected
+        soft:
+        - uniform latency pattern (e.g., ~3 s)
+        - downstream dependencies healthy
+        - error logs clean
+        negative:
+        - source code already inspected and no artificial delay found
+      precondition: Failing service known; code-level artificial delay suspected;
+        source code not inspected.
+      primary_path: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=main.go)
+      alternative_paths:
+      - ListCodeFiles(app_name=<service_name>)
+      - GetSourceCode(app_name=<service_name>, file_path=main.go)
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=handlers.go)
+      expected_evidence_output:
+      - source_file_list
+      - target_source_file
+      - artificial_delay_present
+      - root_cause_confirmed
+      candidate_decision_made:
+      - condition: Source file listing identifies the main service file.
+        decision: target_source_file_identified
+        evidence_output:
+        - target_source_file_identified
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case9_a4
+        - gpt-5-ca-codedefect-case9_a3
+        - gpt-5-ca-codedefect-case10_a4
+        - gemini-2.5-pro-codedefect-case9_a5
+        - qwen3.5-plus-codedefect-case9_a5
+        - gpt-5-ca-codedefect-case9_a4
+        - gpt-5-ca-codedefect-case10_a5
+        - gpt-5-ca-codedefect-case38_a7
+        - deepseek-v3.2-codedefect-case9_a6
+        - deepseek-v3.2-codedefect-case10_a7
+        - gemini-2.5-pro-codedefect-case9_a6
+      - condition: Source code contains time.Sleep or similar artificial delay in
+          request handler.
+        decision: code_artificial_delay confirmed
+        evidence_output:
+        - code_artificial_delay_confirmed
+        - root_cause_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case9_a4
+        - gpt-5-ca-codedefect-case9_a3
+        - gpt-5-ca-codedefect-case10_a4
+        - gemini-2.5-pro-codedefect-case9_a5
+        - qwen3.5-plus-codedefect-case9_a5
+        - gpt-5-ca-codedefect-case9_a4
+        - gpt-5-ca-codedefect-case10_a5
+        - gpt-5-ca-codedefect-case38_a7
+        - deepseek-v3.2-codedefect-case9_a6
+        - deepseek-v3.2-codedefect-case10_a7
+        - gemini-2.5-pro-codedefect-case9_a6
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case9_a4
+      - gpt-5-ca-codedefect-case9_a3
+      - gpt-5-ca-codedefect-case10_a4
+      - gemini-2.5-pro-codedefect-case9_a5
+      - qwen3.5-plus-codedefect-case9_a5
+      - gpt-5-ca-codedefect-case9_a4
+      - gpt-5-ca-codedefect-case10_a5
+      - gpt-5-ca-codedefect-case38_a7
+      - deepseek-v3.2-codedefect-case9_a6
+      - deepseek-v3.2-codedefect-case10_a7
+      - gemini-2.5-pro-codedefect-case9_a6
+    - merged_id: m9
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Inspect downstream source code to exclude artificial delay
+        or blocking calls outside the primary suspect service.
+      merged_description: List and read the main source file of the downstream service
+        to search for intentional delays.
+      when_to_load:
+        hard:
+        - downstream service verified as healthy and processing requests
+        - primary service latency remains unexplained
+        - source code of the downstream not yet inspected
+        soft:
+        - all pods running
+        - dependency connectivity confirmed
+        negative:
+        - source code already inspected for artificial delay
+      precondition: Downstream service functional; latency persists; source code not
+        checked.
+      primary_path: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=email_server.py)
+      alternative_paths: []
+      expected_evidence_output:
+      - source_code_finding
+      - artificial_delay_present_or_not
+      candidate_decision_made:
+      - condition: Source code shows no artificial delay.
+        decision: downstream_code_no_delay
+        evidence_output:
+        - downstream_code_no_delay
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case10_a6
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case10_a6
+  code_busy_loop:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the failing service and identify symptom type (CPU/latency)
+        from alerts and pod health.
+      merged_description: Check active alerts and pod health to localize the failing
+        service and determine anomaly type.
+      when_to_load:
+        hard:
+        - service performance degradation reported
+        - failing service not identified
+        soft:
+        - hTTP 503 errors observed
+        - cPU throttling observed
+        - pods appear healthy
+        negative:
+        - failing service already identified
+      precondition: A service performance degradation is reported and no service-level
+        localization has been performed.
+      primary_path: GetAlerts()
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, show_labels=false,
+        output_wide=true)
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, name=null,
+        output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      expected_evidence_output:
+      - failing_service_identified
+      - cpu_throttling_alert
+      - latency_degradation_alert
+      - pod_health_status
+      candidate_decision_made:
+      - condition: Alerts show a service with high CPU usage and latency degradation.
+        decision: localized failing_service to the alerted service with resource saturation
+          and latency degradation.
+        evidence_output:
+        - failing_service_identified
+        - cpu_throttling_alert
+        - latency_degradation_alert
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case5_a1
+        - qwen3.5-plus-codedefect-case6_a1
+        - qwen3.5-plus-codedefect-case7_a1
+        - qwen3.5-plus-codedefect-case8_a1
+        - qwen3.5-plus-codedefect-case34_a1
+        - qwen3.5-plus-codedefect-case36_a1
+        - deepseek-v3.2-codedefect-case5_a1
+        - deepseek-v3.2-codedefect-case6_a1
+        - gemini-2.5-pro-codedefect-case6_a1
+        - gemini-2.5-pro-codedefect-case7_a1
+        - gemini-2.5-pro-codedefect-case8_a1
+        - gemini-2.5-pro-codedefect-case35_a1
+        - qwen3.5-plus-codedefect-case34_a2
+        - qwen3.5-plus-codedefect-case35_a1
+        - deepseek-v3.2-codedefect-case7_a1
+        - deepseek-v3.2-codedefect-case8_a1
+        - gemini-2.5-pro-codedefect-case34_a1
+        - gemini-2.5-pro-codedefect-case37_a1
+      - condition: Pod health check returns all pods Running/Ready and no alert-based
+          localization.
+        decision: no failing service identified from pods; pod_health healthy; redirect
+          to alert investigation
+        evidence_output:
+        - pod_health_status
+        - no_failing_service_identified
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case5_a1
+        - qwen3.5-plus-codedefect-case6_a1
+        - qwen3.5-plus-codedefect-case7_a1
+        - qwen3.5-plus-codedefect-case8_a1
+        - qwen3.5-plus-codedefect-case34_a1
+        - qwen3.5-plus-codedefect-case36_a1
+        - deepseek-v3.2-codedefect-case5_a1
+        - deepseek-v3.2-codedefect-case6_a1
+        - gemini-2.5-pro-codedefect-case6_a1
+        - gemini-2.5-pro-codedefect-case7_a1
+        - gemini-2.5-pro-codedefect-case8_a1
+        - gemini-2.5-pro-codedefect-case35_a1
+        - qwen3.5-plus-codedefect-case34_a2
+        - qwen3.5-plus-codedefect-case35_a1
+        - deepseek-v3.2-codedefect-case7_a1
+        - deepseek-v3.2-codedefect-case8_a1
+        - gemini-2.5-pro-codedefect-case34_a1
+        - gemini-2.5-pro-codedefect-case37_a1
+      - condition: Alerts show a service with CPU throttling, high latency, or 503
+          errors, and pods are healthy.
+        decision: failing_service identified with performance anomalies; no pod crashes;
+          redirect to code/configuration inspection
+        evidence_output:
+        - failing_service_identified
+        - cpu_throttling_alert
+        - latency_degradation_alert
+        - pod_health_status
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case5_a1
+        - qwen3.5-plus-codedefect-case6_a1
+        - qwen3.5-plus-codedefect-case7_a1
+        - qwen3.5-plus-codedefect-case8_a1
+        - qwen3.5-plus-codedefect-case34_a1
+        - qwen3.5-plus-codedefect-case36_a1
+        - deepseek-v3.2-codedefect-case5_a1
+        - deepseek-v3.2-codedefect-case6_a1
+        - gemini-2.5-pro-codedefect-case6_a1
+        - gemini-2.5-pro-codedefect-case7_a1
+        - gemini-2.5-pro-codedefect-case8_a1
+        - gemini-2.5-pro-codedefect-case35_a1
+        - qwen3.5-plus-codedefect-case34_a2
+        - qwen3.5-plus-codedefect-case35_a1
+        - deepseek-v3.2-codedefect-case7_a1
+        - deepseek-v3.2-codedefect-case8_a1
+        - gemini-2.5-pro-codedefect-case34_a1
+        - gemini-2.5-pro-codedefect-case37_a1
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case5_a1
+      - qwen3.5-plus-codedefect-case6_a1
+      - qwen3.5-plus-codedefect-case7_a1
+      - qwen3.5-plus-codedefect-case8_a1
+      - qwen3.5-plus-codedefect-case34_a1
+      - qwen3.5-plus-codedefect-case36_a1
+      - deepseek-v3.2-codedefect-case5_a1
+      - deepseek-v3.2-codedefect-case6_a1
+      - gemini-2.5-pro-codedefect-case6_a1
+      - gemini-2.5-pro-codedefect-case7_a1
+      - gemini-2.5-pro-codedefect-case8_a1
+      - gemini-2.5-pro-codedefect-case35_a1
+      - qwen3.5-plus-codedefect-case34_a2
+      - qwen3.5-plus-codedefect-case35_a1
+      - deepseek-v3.2-codedefect-case7_a1
+      - deepseek-v3.2-codedefect-case8_a1
+      - gemini-2.5-pro-codedefect-case34_a1
+      - gemini-2.5-pro-codedefect-case37_a1
+    - merged_id: m2
+      action_verb: list
+      atom_type: diagnostic_step
+      diagnostic_intent: Locate the relevant source code files of the failing service
+        for code-level defect inspection.
+      merged_description: List source code files for the failing service and identify
+        the file containing core request-handler logic.
+      when_to_load:
+        hard:
+        - failing service identified with CPU/latency symptoms
+        - source files have not been listed
+        soft:
+        - no error logs
+        - cPU limit configured correctly
+        - code-level defect suspected
+        negative:
+        - source files already listed
+        - root cause already confirmed
+      precondition: A localized failing service with CPU/latency symptoms; source
+        code not yet enumerated.
+      primary_path: ListCodeFiles(app_name=<service_name>)
+      alternative_paths:
+      - ListCodeFiles(app_name=<service_name>)
+      expected_evidence_output:
+      - source_file_list
+      - candidate_source_file_identified
+      candidate_decision_made:
+      - condition: Source file listing identifies a file described as HTTP handlers
+          or core workflow (e.g., handlers.go, main.go).
+        decision: candidate_source_file identified (e.g., handlers.go); redirect to
+          source code inspection
+        evidence_output:
+        - source_file_list
+        - candidate_source_file_identified
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case5_a3
+        - qwen3.5-plus-codedefect-case7_a3
+        - qwen3.5-plus-codedefect-case34_a4
+        - qwen3.5-plus-codedefect-case35_a2
+        - qwen3.5-plus-codedefect-case36_a2
+        - deepseek-v3.2-codedefect-case5_a4
+        - deepseek-v3.2-codedefect-case6_a3
+        - deepseek-v3.2-codedefect-case7_a3
+        - deepseek-v3.2-codedefect-case8_a3
+        - gemini-2.5-pro-codedefect-case7_a2
+        - gemini-2.5-pro-codedefect-case8_a3
+        - gemini-2.5-pro-codedefect-case34_a3
+        - gemini-2.5-pro-codedefect-case35_a3
+        - gemini-2.5-pro-codedefect-case37_a2
+        - qwen3.5-plus-codedefect-case6_a3
+      - condition: Source file listing identifies the core workflow file.
+        decision: Identified the relevant source or config file as the core workflow
+          file; redirect to inspect source code for busy loop patterns
+        evidence_output:
+        - source_file_list
+        - candidate_source_file_identified
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case5_a3
+        - qwen3.5-plus-codedefect-case7_a3
+        - qwen3.5-plus-codedefect-case34_a4
+        - qwen3.5-plus-codedefect-case35_a2
+        - qwen3.5-plus-codedefect-case36_a2
+        - deepseek-v3.2-codedefect-case5_a4
+        - deepseek-v3.2-codedefect-case6_a3
+        - deepseek-v3.2-codedefect-case7_a3
+        - deepseek-v3.2-codedefect-case8_a3
+        - gemini-2.5-pro-codedefect-case7_a2
+        - gemini-2.5-pro-codedefect-case8_a3
+        - gemini-2.5-pro-codedefect-case34_a3
+        - gemini-2.5-pro-codedefect-case35_a3
+        - gemini-2.5-pro-codedefect-case37_a2
+        - qwen3.5-plus-codedefect-case6_a3
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case5_a3
+      - qwen3.5-plus-codedefect-case7_a3
+      - qwen3.5-plus-codedefect-case34_a4
+      - qwen3.5-plus-codedefect-case35_a2
+      - qwen3.5-plus-codedefect-case36_a2
+      - deepseek-v3.2-codedefect-case5_a4
+      - deepseek-v3.2-codedefect-case6_a3
+      - deepseek-v3.2-codedefect-case7_a3
+      - deepseek-v3.2-codedefect-case8_a3
+      - gemini-2.5-pro-codedefect-case7_a2
+      - gemini-2.5-pro-codedefect-case8_a3
+      - gemini-2.5-pro-codedefect-case34_a3
+      - gemini-2.5-pro-codedefect-case35_a3
+      - gemini-2.5-pro-codedefect-case37_a2
+      - qwen3.5-plus-codedefect-case6_a3
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify cause of CPU throttling/latency by inspecting pod
+        state, events, and error logs to rule out Kubernetes misconfiguration or identify
+        application errors.
+      merged_description: Inspect pod health, events, resource limits, and application
+        error logs for the failing service to determine if CPU symptoms are due to
+        Kubernetes misconfiguration or application errors.
+      when_to_load:
+        hard:
+        - failing service identified with CPU saturation, throttling, or latency
+        - pod state and error logs have not been inspected
+        soft:
+        - pod is Running
+        negative:
+        - pod state and error logs already inspected
+        - service healthy and no CPU symptoms
+      precondition: Failing service identified with CPU symptoms; pod state and error
+        logs have not been inspected.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths:
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>) -> GetRecentLogs(namespace=boutique, service_name=<service_name>)
+        -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>) -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+        -> GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>) -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true) ->
+        DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique)
+      expected_evidence_output:
+      - pod_health_status
+      - container_restart_count
+      - resource_limits
+      - pod_events
+      - error_log_pattern
+      - application_error_present
+      - downstream_timeout_found
+      - no_errors_found
+      - cpu_limit
+      candidate_decision_made:
+      - condition: Pod is Running with no restarts, normal events, and resource limits/requests
+          normal; no Kubernetes errors.
+        decision: kubernetes_layer_excluded; redirect to application-level investigation
+        evidence_output:
+        - pod_health_status
+        - container_restart_count
+        - resource_limits
+        - pod_events
+        - kubernetes_layer_excluded
+        source_atom_ids:
+        - gemini-2.5-pro-codedefect-case6_a2
+      - condition: Error logs are empty or contain no relevant application errors.
+        decision: error_logs_clean; suspicion of code-level performance defect; recommend
+          source code inspection
+        evidence_output:
+        - no_errors_found
+        - error_logs_clean
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case5_a2
+        - qwen3.5-plus-codedefect-case6_a2
+        - qwen3.5-plus-codedefect-case7_a2
+        - qwen3.5-plus-codedefect-case8_a2
+        - gemini-2.5-pro-codedefect-case8_a2
+        - qwen3.5-plus-codedefect-case34_a3
+        - gemini-2.5-pro-codedefect-case34_a2
+        - deepseek-v3.2-codedefect-case5_a2
+        - deepseek-v3.2-codedefect-case6_a2
+        - deepseek-v3.2-codedefect-case7_a2
+        - deepseek-v3.2-codedefect-case8_a2
+        - deepseek-v3.2-codedefect-case5_a3
+      - condition: Error logs show high ratio of DeadlineExceeded or context canceled
+          errors from downstream calls.
+        decision: application_bottleneck_indicated; downstream timeouts; redirect
+          to code-level investigation
+        evidence_output:
+        - downstream_timeout_found
+        - application_bottleneck_indicated
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case5_a2
+        - qwen3.5-plus-codedefect-case6_a2
+        - qwen3.5-plus-codedefect-case7_a2
+        - qwen3.5-plus-codedefect-case8_a2
+        - gemini-2.5-pro-codedefect-case8_a2
+        - qwen3.5-plus-codedefect-case34_a3
+        - gemini-2.5-pro-codedefect-case34_a2
+        - deepseek-v3.2-codedefect-case5_a2
+        - deepseek-v3.2-codedefect-case6_a2
+        - deepseek-v3.2-codedefect-case7_a2
+        - deepseek-v3.2-codedefect-case8_a2
+        - deepseek-v3.2-codedefect-case5_a3
+      - condition: Resource configuration shows CPU limit is very low (e.g., 200m).
+        decision: cpu_limit_low; suspect throttling due to low limit; redirect to
+          investigate code-level cause
+        evidence_output:
+        - cpu_limit
+        - cpu_limit_low
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case5_a2
+        - qwen3.5-plus-codedefect-case6_a2
+        - qwen3.5-plus-codedefect-case7_a2
+        - qwen3.5-plus-codedefect-case8_a2
+        - gemini-2.5-pro-codedefect-case8_a2
+        - qwen3.5-plus-codedefect-case34_a3
+        - gemini-2.5-pro-codedefect-case34_a2
+        - deepseek-v3.2-codedefect-case5_a2
+        - deepseek-v3.2-codedefect-case6_a2
+        - deepseek-v3.2-codedefect-case7_a2
+        - deepseek-v3.2-codedefect-case8_a2
+        - deepseek-v3.2-codedefect-case5_a3
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case5_a2
+      - qwen3.5-plus-codedefect-case6_a2
+      - qwen3.5-plus-codedefect-case7_a2
+      - qwen3.5-plus-codedefect-case8_a2
+      - gemini-2.5-pro-codedefect-case8_a2
+      - qwen3.5-plus-codedefect-case34_a3
+      - gemini-2.5-pro-codedefect-case34_a2
+      - deepseek-v3.2-codedefect-case5_a2
+      - deepseek-v3.2-codedefect-case6_a2
+      - deepseek-v3.2-codedefect-case7_a2
+      - deepseek-v3.2-codedefect-case8_a2
+      - deepseek-v3.2-codedefect-case5_a3
+      - gemini-2.5-pro-codedefect-case6_a2
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Inspect the application entrypoint source file to rule out
+        unusual configuration or startup logic causing the performance issue.
+      merged_description: Read the entrypoint source code to check for performance-sensitive
+        configuration or blocking initialization.
+      when_to_load:
+        hard:
+        - candidate source files have been identified
+        - entrypoint file is selected for initial inspection
+        - performance issue (high CPU/latency) not yet explained
+        soft:
+        - suspicion of configuration anomaly
+        negative:
+        - entrypoint configuration already checked
+        - root cause already identified elsewhere
+      precondition: After source files are known, entrypoint is under review as a
+        potential cause for performance problems.
+      primary_path: GetSourceCode(app_name=<service_name>, file_path=main.go)
+      alternative_paths: []
+      expected_evidence_output:
+      - entrypoint_config_status
+      - exclusion_decision
+      candidate_decision_made:
+      - condition: Entrypoint source contains standard boilerplate; no performance-sensitive
+          configuration or blocking startup logic.
+        decision: entrypoint_config_normal; exclude entrypoint as cause; redirect
+          to request handler inspection
+        evidence_output:
+        - entrypoint_config_status
+        - exclusion_decision
+        source_atom_ids:
+        - gemini-2.5-pro-codedefect-case34_a4
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-codedefect-case34_a4
+    - merged_id: m5
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Check whether cluster-level resource quotas or node capacity
+        constraints cause CPU throttling despite usage below pod limits.
+      merged_description: Inspect cluster configuration (nodes, capacity, taints)
+        and namespace resource quotas to rule out infrastructure-imposed CPU constraints.
+      when_to_load:
+        hard:
+        - cPU throttling is observed
+        - pod limit appears sufficient
+        - infrastructure or quota limitations not ruled out
+        soft: []
+        negative: []
+      precondition: Service shows CPU throttling and high latency; CPU usage appears
+        below its configured limit; no error logs.
+      primary_path: GetClusterConfiguration() -> GetResources(resource_type=resourcequotas,
+        namespace=boutique)
+      alternative_paths: []
+      expected_evidence_output:
+      - cluster_node_health
+      - namespace_quota_absence
+      candidate_decision_made:
+      - condition: Cluster nodes are healthy with ample allocatable CPU, no taints,
+          and no namespace resource quotas exist.
+        decision: Excluded cluster-level constraints; CPU throttling not caused by
+          infrastructure
+        evidence_output:
+        - cluster_node_health
+        - namespace_quota_absence
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case7_a4
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case7_a4
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Confirm the presence of a CPU-intensive defect (busy loop)
+        in source code that explains service CPU saturation/latency.
+      merged_description: Inspect the suspect source file for busy loop, spin-wait,
+        or artificial delay patterns.
+      when_to_load:
+        hard:
+        - service has CPU saturation/throttling/latency
+        - no application errors found or logs indicate code-level bottleneck
+        - suspect source file identified
+        - source code inspection not performed
+        soft:
+        - resource limits known
+        - entrypoint excluded
+        - core file is main.go or handlers.go
+        negative:
+        - source code already inspected
+        - root cause already confirmed
+        - no suspect source file identified
+      precondition: A suspect source file identified, CPU symptoms present, and code-level
+        defect suspected after excluding errors/config.
+      primary_path: GetSourceCode(app_name=<service_name>, file_path=main.go)
+      alternative_paths:
+      - GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=main.go)
+      expected_evidence_output:
+      - source_code_evidence
+      - busy_loop_found
+      - root_cause_confirmation
+      - code_defect_pattern
+      candidate_decision_made:
+      - condition: Source code contains a CPU-intensive busy loop (spin-wait, tight
+          loop, artificial delay) in the request handler, matching observed CPU saturation/latency.
+        decision: root_cause=code_busy_loop confirmed
+        evidence_output:
+        - busy_loop_found
+        - root_cause_confirmation
+        - code_defect_pattern
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case8_a3
+        - deepseek-v3.2-codedefect-case8_a4
+        - gemini-2.5-pro-codedefect-case6_a3
+        - qwen3.5-plus-codedefect-case5_a4
+        - qwen3.5-plus-codedefect-case6_a4
+        - qwen3.5-plus-codedefect-case7_a4
+        - qwen3.5-plus-codedefect-case34_a5
+        - qwen3.5-plus-codedefect-case35_a3
+        - qwen3.5-plus-codedefect-case36_a3
+        - deepseek-v3.2-codedefect-case5_a5
+        - deepseek-v3.2-codedefect-case6_a4
+        - deepseek-v3.2-codedefect-case7_a5
+        - gemini-2.5-pro-codedefect-case7_a3
+        - gemini-2.5-pro-codedefect-case8_a4
+        - gemini-2.5-pro-codedefect-case34_a5
+        - gemini-2.5-pro-codedefect-case35_a4
+        - gemini-2.5-pro-codedefect-case37_a3
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case8_a3
+      - deepseek-v3.2-codedefect-case8_a4
+      - gemini-2.5-pro-codedefect-case6_a3
+      - qwen3.5-plus-codedefect-case5_a4
+      - qwen3.5-plus-codedefect-case6_a4
+      - qwen3.5-plus-codedefect-case7_a4
+      - qwen3.5-plus-codedefect-case34_a5
+      - qwen3.5-plus-codedefect-case35_a3
+      - qwen3.5-plus-codedefect-case36_a3
+      - deepseek-v3.2-codedefect-case5_a5
+      - deepseek-v3.2-codedefect-case6_a4
+      - deepseek-v3.2-codedefect-case7_a5
+      - gemini-2.5-pro-codedefect-case7_a3
+      - gemini-2.5-pro-codedefect-case8_a4
+      - gemini-2.5-pro-codedefect-case34_a5
+      - gemini-2.5-pro-codedefect-case35_a4
+      - gemini-2.5-pro-codedefect-case37_a3
+    - merged_id: m7
+      action_verb: check
+      atom_type: confirmation
+      diagnostic_intent: Check recent logs of the target service to confirm that the
+        busy loop is triggered frequently, exacerbating performance degradation.
+      merged_description: Retrieve recent application logs to observe frequency of
+        PlaceOrder calls.
+      when_to_load:
+        hard:
+        - code defect (busy loop) identified in service
+        - recent logs not yet checked for request frequency
+        soft:
+        - high request volume expected
+        negative:
+        - busy loop activation already confirmed
+      precondition: A busy loop defect has been identified and recent logs may show
+        high invocation frequency.
+      primary_path: GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - recent_logs
+      - high_request_frequency
+      - busy_loop_activation
+      candidate_decision_made:
+      - condition: Logs show many PlaceOrder entries and payment confirmations.
+        decision: busy loop actively triggered by high request frequency, contributing
+          to performance degradation
+        evidence_output:
+        - recent_logs
+        - high_request_frequency
+        - busy_loop_activation
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case8_a6
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case8_a6
+  code_excessive_file_reads:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the failing service causing performance degradation
+        using alerts and pod health.
+      merged_description: Retrieve active alerts and list pods to localize the affected
+        service.
+      when_to_load:
+        hard:
+        - service performance degradation reported
+        - failing service has not been identified
+        soft:
+        - namespace context provided
+        - alerts may show CPU throttling or latency spikes
+        - pod health baseline already completed and all pods Running
+        negative:
+        - failing service already identified
+      precondition: Service performance degradation reported; failing service unknown.
+      primary_path: GetAlerts()
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, name=null,
+        output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+        -> DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique)
+      expected_evidence_output:
+      - affected_service_name
+      - alert_symptom_pattern
+      - pod_health_status
+      - cpu_anomaly
+      - latency_anomaly
+      candidate_decision_made:
+      - condition: Alerts and pod health check localize a specific service with resource
+          saturation and latency.
+        decision: failing_service_identified
+        evidence_output:
+        - affected_service_name
+        - alert_symptom_pattern
+        - pod_health_status
+        - cpu_anomaly
+        - latency_anomaly
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case20_a1
+        - qwen3.5-plus-codedefect-case52_a1
+        - qwen3.5-plus-codedefect-case54_a1
+        - deepseek-v3.2-codedefect-case22_a1
+        - gemini-2.5-pro-codedefect-case52_a1
+        - qwen3.5-plus-codedefect-case21_a1
+        - qwen3.5-plus-codedefect-case22_a1
+        - qwen3.5-plus-codedefect-case23_a1
+        - qwen3.5-plus-codedefect-case51_a1
+        - qwen3.5-plus-codedefect-case53_a1
+        - gpt-5-ca-codedefect-case52_a1
+        - deepseek-v3.2-codedefect-case20_a1
+        - deepseek-v3.2-codedefect-case21_a1
+        - deepseek-v3.2-codedefect-case23_a1
+        - deepseek-v3.2-codedefect-case54_a1
+        - gemini-2.5-pro-codedefect-case21_a1
+        - gemini-2.5-pro-codedefect-case22_a1
+        - gemini-2.5-pro-codedefect-case51_a1
+        - qwen3.5-plus-codedefect-case23_a2
+        - deepseek-v3.2-codedefect-case53_a1
+      - condition: No alerts immediately identify the failing service; baseline pod
+          health shows all pods Running, then alerts localize service.
+        decision: failing_service_identified_after_pod_health
+        evidence_output:
+        - affected_service_name
+        - pod_health_status
+        - alert_symptom_pattern
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case20_a1
+        - qwen3.5-plus-codedefect-case52_a1
+        - qwen3.5-plus-codedefect-case54_a1
+        - deepseek-v3.2-codedefect-case22_a1
+        - gemini-2.5-pro-codedefect-case52_a1
+        - qwen3.5-plus-codedefect-case21_a1
+        - qwen3.5-plus-codedefect-case22_a1
+        - qwen3.5-plus-codedefect-case23_a1
+        - qwen3.5-plus-codedefect-case51_a1
+        - qwen3.5-plus-codedefect-case53_a1
+        - gpt-5-ca-codedefect-case52_a1
+        - deepseek-v3.2-codedefect-case20_a1
+        - deepseek-v3.2-codedefect-case21_a1
+        - deepseek-v3.2-codedefect-case23_a1
+        - deepseek-v3.2-codedefect-case54_a1
+        - gemini-2.5-pro-codedefect-case21_a1
+        - gemini-2.5-pro-codedefect-case22_a1
+        - gemini-2.5-pro-codedefect-case51_a1
+        - qwen3.5-plus-codedefect-case23_a2
+        - deepseek-v3.2-codedefect-case53_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case20_a1
+      - qwen3.5-plus-codedefect-case52_a1
+      - qwen3.5-plus-codedefect-case54_a1
+      - deepseek-v3.2-codedefect-case22_a1
+      - gemini-2.5-pro-codedefect-case52_a1
+      - qwen3.5-plus-codedefect-case21_a1
+      - qwen3.5-plus-codedefect-case22_a1
+      - qwen3.5-plus-codedefect-case23_a1
+      - qwen3.5-plus-codedefect-case51_a1
+      - qwen3.5-plus-codedefect-case53_a1
+      - gpt-5-ca-codedefect-case52_a1
+      - deepseek-v3.2-codedefect-case20_a1
+      - deepseek-v3.2-codedefect-case21_a1
+      - deepseek-v3.2-codedefect-case23_a1
+      - deepseek-v3.2-codedefect-case54_a1
+      - gemini-2.5-pro-codedefect-case21_a1
+      - gemini-2.5-pro-codedefect-case22_a1
+      - gemini-2.5-pro-codedefect-case51_a1
+      - qwen3.5-plus-codedefect-case23_a2
+      - deepseek-v3.2-codedefect-case53_a1
+    - merged_id: m2
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Verify that pods of the localized failing service are healthy
+        to exclude pod-level crashes.
+      merged_description: List pods to check running status and restart count of the
+        affected service.
+      when_to_load:
+        hard:
+        - failing service identified with CPU saturation or latency degradation
+        - pod health for the failing service has not been verified
+        soft:
+        - alert shows resource saturation and latency
+        negative:
+        - pod health already verified
+        - failing service is unknown
+      precondition: A service identified as likely fault source; its pod health is
+        unknown.
+      primary_path: GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique, name=<service_name>)
+        -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      expected_evidence_output:
+      - pod_health_status
+      - pod_ready_state
+      - restart_count
+      candidate_decision_made:
+      - condition: The affected service's pod is Running and Ready with zero restarts.
+        decision: pod_healthy=true; exclude pod-level failure
+        evidence_output:
+        - pod_health_status
+        - pod_ready_state
+        - restart_count
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case51_a2
+        - qwen3.5-plus-codedefect-case52_a2
+        - deepseek-v3.2-codedefect-case54_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case51_a2
+      - qwen3.5-plus-codedefect-case52_a2
+      - deepseek-v3.2-codedefect-case54_a2
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify whether resource limits or application errors explain
+        observed CPU throttling and latency.
+      merged_description: Inspect deployment resource configuration and retrieve error
+        logs for the failing service.
+      when_to_load:
+        hard:
+        - failing service identified with CPU throttling or high latency
+        - resource configuration and error logs for the service have not been inspected
+        soft:
+        - pods are Running
+        - cPU throttling alerts
+        negative:
+        - resource configuration and error logs already inspected
+        - root cause confirmed as code defect
+      precondition: A service with CPU throttling and latency identified; resource
+        configuration and error logs uninspected.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths:
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>)
+      - GetRecentLogs(namespace=boutique, service_name=<service_name>) -> GetErrorLogs(namespace=boutique,
+        service_name=<service_name>)
+      - GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>) -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique)
+      expected_evidence_output:
+      - resource_limits
+      - cpu_limit_value
+      - resource_requests
+      - configuration_normal
+      - error_log_pattern
+      - error_logs_present
+      candidate_decision_made:
+      - condition: Resource limits appear adequate and no error logs found.
+        decision: resource_limits_and_errors_do_not_explain_symptoms; redirect to
+          source code investigation
+        evidence_output:
+        - resource_limits
+        - configuration_normal
+        - error_logs_present
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case20_a2
+        - qwen3.5-plus-codedefect-case21_a2
+        - qwen3.5-plus-codedefect-case22_a2
+        - qwen3.5-plus-codedefect-case23_a3
+        - qwen3.5-plus-codedefect-case52_a3
+        - qwen3.5-plus-codedefect-case53_a2
+        - gpt-5-ca-codedefect-case52_a2
+        - deepseek-v3.2-codedefect-case21_a3
+        - deepseek-v3.2-codedefect-case22_a3
+        - deepseek-v3.2-codedefect-case23_a3
+        - deepseek-v3.2-codedefect-case53_a2
+        - deepseek-v3.2-codedefect-case54_a3
+        - gemini-2.5-pro-codedefect-case21_a2
+        - gemini-2.5-pro-codedefect-case22_a2
+        - gemini-2.5-pro-codedefect-case51_a3
+        - gemini-2.5-pro-codedefect-case52_a2
+        - deepseek-v3.2-codedefect-case22_a2
+        - deepseek-v3.2-codedefect-case23_a2
+        - deepseek-v3.2-codedefect-case54_a5
+        - deepseek-v3.2-codedefect-case20_a2
+        - gemini-2.5-pro-codedefect-case51_a2
+        - deepseek-v3.2-codedefect-case21_a2
+        - deepseek-v3.2-codedefect-case53_a7
+      - condition: CPU limit is low (e.g., 200m) suggesting throttling caused by resource
+          limits.
+        decision: low_cpu_limit_explains_throttling
+        evidence_output:
+        - resource_limits
+        - cpu_limit_value
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case20_a2
+        - qwen3.5-plus-codedefect-case21_a2
+        - qwen3.5-plus-codedefect-case22_a2
+        - qwen3.5-plus-codedefect-case23_a3
+        - qwen3.5-plus-codedefect-case52_a3
+        - qwen3.5-plus-codedefect-case53_a2
+        - gpt-5-ca-codedefect-case52_a2
+        - deepseek-v3.2-codedefect-case21_a3
+        - deepseek-v3.2-codedefect-case22_a3
+        - deepseek-v3.2-codedefect-case23_a3
+        - deepseek-v3.2-codedefect-case53_a2
+        - deepseek-v3.2-codedefect-case54_a3
+        - gemini-2.5-pro-codedefect-case21_a2
+        - gemini-2.5-pro-codedefect-case22_a2
+        - gemini-2.5-pro-codedefect-case51_a3
+        - gemini-2.5-pro-codedefect-case52_a2
+        - deepseek-v3.2-codedefect-case22_a2
+        - deepseek-v3.2-codedefect-case23_a2
+        - deepseek-v3.2-codedefect-case54_a5
+        - deepseek-v3.2-codedefect-case20_a2
+        - gemini-2.5-pro-codedefect-case51_a2
+        - deepseek-v3.2-codedefect-case21_a2
+        - deepseek-v3.2-codedefect-case53_a7
+      - condition: Error logs show downstream timeout or cancellation errors.
+        decision: runtime_error_timeouts_detected
+        evidence_output:
+        - error_log_pattern
+        - error_logs_present
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case20_a2
+        - qwen3.5-plus-codedefect-case21_a2
+        - qwen3.5-plus-codedefect-case22_a2
+        - qwen3.5-plus-codedefect-case23_a3
+        - qwen3.5-plus-codedefect-case52_a3
+        - qwen3.5-plus-codedefect-case53_a2
+        - gpt-5-ca-codedefect-case52_a2
+        - deepseek-v3.2-codedefect-case21_a3
+        - deepseek-v3.2-codedefect-case22_a3
+        - deepseek-v3.2-codedefect-case23_a3
+        - deepseek-v3.2-codedefect-case53_a2
+        - deepseek-v3.2-codedefect-case54_a3
+        - gemini-2.5-pro-codedefect-case21_a2
+        - gemini-2.5-pro-codedefect-case22_a2
+        - gemini-2.5-pro-codedefect-case51_a3
+        - gemini-2.5-pro-codedefect-case52_a2
+        - deepseek-v3.2-codedefect-case22_a2
+        - deepseek-v3.2-codedefect-case23_a2
+        - deepseek-v3.2-codedefect-case54_a5
+        - deepseek-v3.2-codedefect-case20_a2
+        - gemini-2.5-pro-codedefect-case51_a2
+        - deepseek-v3.2-codedefect-case21_a2
+        - deepseek-v3.2-codedefect-case53_a7
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case20_a2
+      - qwen3.5-plus-codedefect-case21_a2
+      - qwen3.5-plus-codedefect-case22_a2
+      - qwen3.5-plus-codedefect-case23_a3
+      - qwen3.5-plus-codedefect-case52_a3
+      - qwen3.5-plus-codedefect-case53_a2
+      - gpt-5-ca-codedefect-case52_a2
+      - deepseek-v3.2-codedefect-case21_a3
+      - deepseek-v3.2-codedefect-case22_a3
+      - deepseek-v3.2-codedefect-case23_a3
+      - deepseek-v3.2-codedefect-case53_a2
+      - deepseek-v3.2-codedefect-case54_a3
+      - gemini-2.5-pro-codedefect-case21_a2
+      - gemini-2.5-pro-codedefect-case22_a2
+      - gemini-2.5-pro-codedefect-case51_a3
+      - gemini-2.5-pro-codedefect-case52_a2
+      - deepseek-v3.2-codedefect-case22_a2
+      - deepseek-v3.2-codedefect-case23_a2
+      - deepseek-v3.2-codedefect-case54_a5
+      - deepseek-v3.2-codedefect-case20_a2
+      - gemini-2.5-pro-codedefect-case51_a2
+      - deepseek-v3.2-codedefect-case21_a2
+      - deepseek-v3.2-codedefect-case53_a7
+    - merged_id: m4
+      action_verb: locate
+      atom_type: diagnostic_step
+      diagnostic_intent: Locate the primary source files of the affected service for
+        code defect inspection.
+      merged_description: List source code files of the affected service to find the
+        main handler file causing CPU saturation.
+      when_to_load:
+        hard:
+        - affected service has been identified
+        - code-level performance defect is suspected
+        - source files of the affected service have not been listed
+        soft:
+        - error logs are clean
+        - cPU throttling or latency persists despite normal resource config
+        - downstream services are healthy
+        negative:
+        - source files already listed and primary file identified
+      precondition: Affected service known, code-level defect suspected, source files
+        not yet examined.
+      primary_path: ListCodeFiles(app_name=<service_name>)
+      alternative_paths:
+      - ListCodeFiles(app_name=<service_name>)
+      expected_evidence_output:
+      - primary_source_file
+      - source_file_list
+      - candidate_handler_files
+      candidate_decision_made:
+      - condition: File listing shows main.go as core checkout workflow.
+        decision: primary_source_file=main.go
+        evidence_output:
+        - primary_source_file
+        - source_file_list
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case21_a3
+        - qwen3.5-plus-codedefect-case22_a3
+        - qwen3.5-plus-codedefect-case23_a4
+        - qwen3.5-plus-codedefect-case51_a3
+        - qwen3.5-plus-codedefect-case52_a4
+        - qwen3.5-plus-codedefect-case53_a3
+        - gpt-5-ca-codedefect-case52_a5
+        - deepseek-v3.2-codedefect-case21_a4
+        - deepseek-v3.2-codedefect-case22_a4
+        - deepseek-v3.2-codedefect-case23_a4
+        - deepseek-v3.2-codedefect-case53_a4
+        - deepseek-v3.2-codedefect-case54_a6
+        - gemini-2.5-pro-codedefect-case21_a3
+        - gemini-2.5-pro-codedefect-case22_a3
+        - gemini-2.5-pro-codedefect-case51_a4
+        - gemini-2.5-pro-codedefect-case52_a3
+      - condition: File listing shows handlers.go as primary HTTP request handler
+          for <service_name> user-facing flows.
+        decision: primary_source_file=handlers.go
+        evidence_output:
+        - primary_source_file
+        - source_file_list
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case21_a3
+        - qwen3.5-plus-codedefect-case22_a3
+        - qwen3.5-plus-codedefect-case23_a4
+        - qwen3.5-plus-codedefect-case51_a3
+        - qwen3.5-plus-codedefect-case52_a4
+        - qwen3.5-plus-codedefect-case53_a3
+        - gpt-5-ca-codedefect-case52_a5
+        - deepseek-v3.2-codedefect-case21_a4
+        - deepseek-v3.2-codedefect-case22_a4
+        - deepseek-v3.2-codedefect-case23_a4
+        - deepseek-v3.2-codedefect-case53_a4
+        - deepseek-v3.2-codedefect-case54_a6
+        - gemini-2.5-pro-codedefect-case21_a3
+        - gemini-2.5-pro-codedefect-case22_a3
+        - gemini-2.5-pro-codedefect-case51_a4
+        - gemini-2.5-pro-codedefect-case52_a3
+      - condition: File listing shows both handlers.go and rpc.go as candidate primary
+          files; no single file singled out.
+        decision: candidate_files=[handlers.go, rpc.go]
+        evidence_output:
+        - candidate_handler_files
+        - source_file_list
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case21_a3
+        - qwen3.5-plus-codedefect-case22_a3
+        - qwen3.5-plus-codedefect-case23_a4
+        - qwen3.5-plus-codedefect-case51_a3
+        - qwen3.5-plus-codedefect-case52_a4
+        - qwen3.5-plus-codedefect-case53_a3
+        - gpt-5-ca-codedefect-case52_a5
+        - deepseek-v3.2-codedefect-case21_a4
+        - deepseek-v3.2-codedefect-case22_a4
+        - deepseek-v3.2-codedefect-case23_a4
+        - deepseek-v3.2-codedefect-case53_a4
+        - deepseek-v3.2-codedefect-case54_a6
+        - gemini-2.5-pro-codedefect-case21_a3
+        - gemini-2.5-pro-codedefect-case22_a3
+        - gemini-2.5-pro-codedefect-case51_a4
+        - gemini-2.5-pro-codedefect-case52_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case21_a3
+      - qwen3.5-plus-codedefect-case22_a3
+      - qwen3.5-plus-codedefect-case23_a4
+      - qwen3.5-plus-codedefect-case51_a3
+      - qwen3.5-plus-codedefect-case52_a4
+      - qwen3.5-plus-codedefect-case53_a3
+      - gpt-5-ca-codedefect-case52_a5
+      - deepseek-v3.2-codedefect-case21_a4
+      - deepseek-v3.2-codedefect-case22_a4
+      - deepseek-v3.2-codedefect-case23_a4
+      - deepseek-v3.2-codedefect-case53_a4
+      - deepseek-v3.2-codedefect-case54_a6
+      - gemini-2.5-pro-codedefect-case21_a3
+      - gemini-2.5-pro-codedefect-case22_a3
+      - gemini-2.5-pro-codedefect-case51_a4
+      - gemini-2.5-pro-codedefect-case52_a3
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether source code contains excessive file reads
+        causing CPU saturation and latency.
+      merged_description: Inspect main handler source file for loops that repeatedly
+        perform file I/O per request.
+      when_to_load:
+        hard:
+        - affected service identified
+        - code-level performance defect is suspected
+        - source code of the affected service not yet inspected
+        soft:
+        - cPU throttling or high latency alerts present
+        - resource limits and error logs do not explain symptoms
+        - main handler file known (e.g., main.go, handlers.go)
+        negative:
+        - root cause already confirmed
+        - source code already inspected
+        - non-code cause found
+      precondition: A service with CPU/latency symptoms suspected of code defect;
+        source code inspection is pending.
+      primary_path: GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+      alternative_paths:
+      - GetSourceCode(app_name=<service_name>, file_path=main.go)
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=main.go) -> GetSourceCode(app_name=<service_name>, file_path=money/money.go)
+      - GetSourceCode(app_name=<service_name>, file_path=rpc.go) -> GetSourceCode(app_name=<service_name>,
+        file_path=handlers.go)
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=src/main/java/hipstershop/<service_name>.java)
+      - GetSourceCode(app_name=<service_name>, file_path=rpc.go)
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=main.go)
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=handlers.go)
+      - GetSourceCode(app_name=<service_name>, file_path=main.go) -> GetSourceCode(app_name=<service_name>,
+        file_path=money/money.go)
+      expected_evidence_output:
+      - source_code_evidence
+      - excessive_file_reads_loop_detected
+      - code_defect_pattern
+      - no_defect_found
+      - root_cause_confirmed_code_excessive_file_reads
+      candidate_decision_made:
+      - condition: Code inspection reveals a loop that repeatedly opens, reads, and
+          closes a file per request, causing excessive CPU and I/O load.
+        decision: root_cause=code_excessive_file_reads
+        evidence_output:
+        - root_cause_confirmed_code_excessive_file_reads
+        - excessive_file_reads_loop_detected
+        - code_defect_pattern
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case20_a3
+        - qwen3.5-plus-codedefect-case21_a4
+        - qwen3.5-plus-codedefect-case22_a4
+        - qwen3.5-plus-codedefect-case23_a5
+        - qwen3.5-plus-codedefect-case51_a4
+        - qwen3.5-plus-codedefect-case52_a5
+        - qwen3.5-plus-codedefect-case53_a4
+        - qwen3.5-plus-codedefect-case54_a2
+        - gpt-5-ca-codedefect-case52_a7
+        - deepseek-v3.2-codedefect-case21_a5
+        - deepseek-v3.2-codedefect-case22_a5
+        - deepseek-v3.2-codedefect-case23_a5
+        - gemini-2.5-pro-codedefect-case21_a4
+        - gemini-2.5-pro-codedefect-case22_a4
+        - gemini-2.5-pro-codedefect-case51_a5
+        - gemini-2.5-pro-codedefect-case52_a4
+      - condition: Code inspection reveals a loop that repeatedly opens, reads, and
+          closes a file per request.
+        decision: code_defect_excessive_file_reads_suspected
+        evidence_output:
+        - excessive_file_reads_loop_detected
+        - code_defect_pattern
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case20_a3
+        - deepseek-v3.2-codedefect-case53_a5
+        - gpt-5-ca-codedefect-case52_a4
+        - gpt-5-ca-codedefect-case52_a6
+        - deepseek-v3.2-codedefect-case54_a7
+      - condition: No suspicious loops or excessive I/O patterns found.
+        decision: no_code_defect_found
+        evidence_output:
+        - no_defect_found
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case20_a3
+        - deepseek-v3.2-codedefect-case53_a5
+        - gpt-5-ca-codedefect-case52_a4
+        - gpt-5-ca-codedefect-case52_a6
+        - deepseek-v3.2-codedefect-case54_a7
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case20_a3
+      - deepseek-v3.2-codedefect-case53_a5
+      - gpt-5-ca-codedefect-case52_a4
+      - gpt-5-ca-codedefect-case52_a6
+      - deepseek-v3.2-codedefect-case54_a7
+      - qwen3.5-plus-codedefect-case20_a3
+      - qwen3.5-plus-codedefect-case21_a4
+      - qwen3.5-plus-codedefect-case22_a4
+      - qwen3.5-plus-codedefect-case23_a5
+      - qwen3.5-plus-codedefect-case51_a4
+      - qwen3.5-plus-codedefect-case52_a5
+      - qwen3.5-plus-codedefect-case53_a4
+      - qwen3.5-plus-codedefect-case54_a2
+      - gpt-5-ca-codedefect-case52_a7
+      - deepseek-v3.2-codedefect-case21_a5
+      - deepseek-v3.2-codedefect-case22_a5
+      - deepseek-v3.2-codedefect-case23_a5
+      - gemini-2.5-pro-codedefect-case21_a4
+      - gemini-2.5-pro-codedefect-case22_a4
+      - gemini-2.5-pro-codedefect-case51_a5
+      - gemini-2.5-pro-codedefect-case52_a4
+    - merged_id: m6
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Verify whether downstream services are healthy to exclude
+        them as cause of RPC timeout/cancellation errors.
+      merged_description: Inspect downstream service error logs and test connectivity
+        to downstream service ports.
+      when_to_load:
+        hard:
+        - rPC timeout or cancellation errors to a downstream service observed
+        - downstream service internal health and connectivity not verified
+        soft: []
+        negative:
+        - downstream service already confirmed healthy
+      precondition: RPC errors indicate potential downstream issue; downstream health
+        and connectivity not checked.
+      primary_path: GetResources(resource_type=pods, namespace=boutique, output_wide=true,
+        name=<pod_name>) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=7000, namespace=boutique) -> GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths:
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=9555, namespace=boutique)
+      - CheckServiceConnectivity(service_name=<service_name>, port=9555, namespace=boutique)
+        -> CheckServiceConnectivity(service_name=<service_name>, port=8080, namespace=boutique)
+      expected_evidence_output:
+      - downstream_service_healthy
+      - downstream_connectivity_success
+      - downstream_error_log_status
+      candidate_decision_made:
+      - condition: Downstream pod is Running, network connectivity successful, logs
+          show normal requests.
+        decision: downstream_healthy; exclude as cause
+        evidence_output:
+        - downstream_service_healthy
+        - downstream_connectivity_success
+        - downstream_error_log_status
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case53_a3
+        - gpt-5-ca-codedefect-case52_a3
+        - deepseek-v3.2-codedefect-case54_a4
+      - condition: TCP connectivity succeeded but downstream logs show internal errors.
+        decision: downstream_connectivity_ok_but_internal_errors; more investigation
+          needed
+        evidence_output:
+        - downstream_connectivity_success
+        - downstream_error_log_status
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case53_a3
+        - gpt-5-ca-codedefect-case52_a3
+        - deepseek-v3.2-codedefect-case54_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case53_a3
+      - gpt-5-ca-codedefect-case52_a3
+      - deepseek-v3.2-codedefect-case54_a4
+  code_excessive_file_writes:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the failing service and resource anomaly from alerts
+        and pod status.
+      merged_description: Use alerts and pod status to localize the service with filesystem
+        write surge, CPU saturation, latency, or 5xx symptoms.
+      when_to_load:
+        hard:
+        - service performance degradation or availability disruption is reported
+        - failing service or dominant anomaly has not been localized
+        soft:
+        - filesystem write surge alert
+        - cPU saturation alert
+        - hTTP 503 or latency symptoms
+        negative:
+        - failing service already identified
+        - alert evidence already inspected
+      precondition: No localized failing service or resource-anomaly evidence yet.
+      primary_path: GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods,
+        namespace=<namespace>, label_selector=app=<failing_service>, output_wide=true)
+      alternative_paths:
+      - GetAlerts(namespace=<namespace>)
+      expected_evidence_output:
+      - failing_service
+      - filesystem_write_surge
+      - cpu_saturation
+      - pod_health_status
+      candidate_decision_made:
+      - condition: Alerts/pod status localize one service with filesystem write surge
+          or related performance symptoms.
+        decision: failing_service_identified; resource_anomaly_detected; pod_health_observed
+        evidence_output:
+        - failing_service
+        - resource_anomaly_detected
+        - pod_health_status
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case29_a1
+        - qwen3.5-plus-codedefect-case81_a1
+        - gpt-5-ca-codedefect-case29_a1
+        - gpt-5-ca-codedefect-case63_a1
+        - gpt-5-ca-codedefect-case81_a1
+        - gpt-5-ca-codedefect-case82_a1
+        - gemini-2.5-pro-codedefect-case60_a1
+        - gemini-2.5-pro-codedefect-case62_a1
+        - gemini-2.5-pro-codedefect-case81_a1
+        - gemini-2.5-pro-codedefect-case82_a1
+        - qwen3.5-plus-codedefect-case60_a1
+        - qwen3.5-plus-codedefect-case61_a1
+        - qwen3.5-plus-codedefect-case62_a1
+        - qwen3.5-plus-codedefect-case63_a1
+        - qwen3.5-plus-codedefect-case82_a1
+        - gpt-5-ca-codedefect-case60_a1
+        - gpt-5-ca-codedefect-case61_a1
+        - deepseek-v3.2-codedefect-case29_a1
+        - deepseek-v3.2-codedefect-case60_a1
+        - deepseek-v3.2-codedefect-case61_a1
+        - deepseek-v3.2-codedefect-case63_a1
+        - deepseek-v3.2-codedefect-case81_a1
+        - deepseek-v3.2-codedefect-case82_a1
+        - gemini-2.5-pro-codedefect-case29_a1
+        - gemini-2.5-pro-codedefect-case61_a1
+        - gemini-2.5-pro-codedefect-case63_a1
+        - gpt-5-ca-codedefect-case62_a1
+        - deepseek-v3.2-codedefect-case61_a2
+      quality: clean
+      quality_note: Manual consolidation of localization and initial baseline atoms.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case29_a1
+      - qwen3.5-plus-codedefect-case81_a1
+      - gpt-5-ca-codedefect-case29_a1
+      - gpt-5-ca-codedefect-case63_a1
+      - gpt-5-ca-codedefect-case81_a1
+      - gpt-5-ca-codedefect-case82_a1
+      - gemini-2.5-pro-codedefect-case60_a1
+      - gemini-2.5-pro-codedefect-case62_a1
+      - gemini-2.5-pro-codedefect-case81_a1
+      - gemini-2.5-pro-codedefect-case82_a1
+      - qwen3.5-plus-codedefect-case60_a1
+      - qwen3.5-plus-codedefect-case61_a1
+      - qwen3.5-plus-codedefect-case62_a1
+      - qwen3.5-plus-codedefect-case63_a1
+      - qwen3.5-plus-codedefect-case82_a1
+      - gpt-5-ca-codedefect-case60_a1
+      - gpt-5-ca-codedefect-case61_a1
+      - deepseek-v3.2-codedefect-case29_a1
+      - deepseek-v3.2-codedefect-case60_a1
+      - deepseek-v3.2-codedefect-case61_a1
+      - deepseek-v3.2-codedefect-case63_a1
+      - deepseek-v3.2-codedefect-case81_a1
+      - deepseek-v3.2-codedefect-case82_a1
+      - gemini-2.5-pro-codedefect-case29_a1
+      - gemini-2.5-pro-codedefect-case61_a1
+      - gemini-2.5-pro-codedefect-case63_a1
+      - gpt-5-ca-codedefect-case62_a1
+      - deepseek-v3.2-codedefect-case61_a2
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Inspect runtime logs and pod evidence to exclude ordinary
+        runtime errors as the cause of the resource anomaly.
+      merged_description: Check error logs, recent logs, and pod state for crashes,
+        repeated errors, or runtime loops before code inspection.
+      when_to_load:
+        hard:
+        - failing service has been localized
+        - runtime logs or recent logs have not been inspected
+        soft:
+        - pods appear healthy
+        - filesystem write surge or CPU saturation persists
+        - hTTP 503 symptoms may be present
+        negative:
+        - runtime logs already explain the anomaly
+        - root cause already confirmed
+      precondition: Failing service known; runtime evidence has not ruled in/out ordinary
+        errors.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=<failing_service>)
+        -> GetRecentLogs(namespace=<namespace>, service_name=<failing_service>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      expected_evidence_output:
+      - runtime_error_status
+      - recent_log_pattern
+      - runtime_errors_excluded
+      candidate_decision_made:
+      - condition: Logs and pod evidence do not reveal ordinary runtime errors explaining
+          the write surge.
+        decision: runtime_errors_excluded; proceed_to_code_level_investigation
+        evidence_output:
+        - runtime_error_status
+        - recent_log_pattern
+        - runtime_errors_excluded
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case60_a2
+        - gpt-5-ca-codedefect-case29_a2
+        - gpt-5-ca-codedefect-case60_a2
+        - gpt-5-ca-codedefect-case81_a2
+        - gpt-5-ca-codedefect-case82_a2
+        - deepseek-v3.2-codedefect-case29_a2
+        - deepseek-v3.2-codedefect-case60_a2
+        - deepseek-v3.2-codedefect-case61_a3
+        - deepseek-v3.2-codedefect-case63_a2
+        - deepseek-v3.2-codedefect-case60_a4
+        - deepseek-v3.2-codedefect-case61_a6
+        - deepseek-v3.2-codedefect-case63_a4
+        - gpt-5-ca-codedefect-case61_a2
+        - qwen3.5-plus-codedefect-case82_a4
+        - deepseek-v3.2-codedefect-case81_a2
+        - deepseek-v3.2-codedefect-case82_a2
+      quality: clean
+      quality_note: Manual consolidation of runtime log and pod-health exclusion atoms.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case60_a2
+      - gpt-5-ca-codedefect-case29_a2
+      - gpt-5-ca-codedefect-case60_a2
+      - gpt-5-ca-codedefect-case81_a2
+      - gpt-5-ca-codedefect-case82_a2
+      - deepseek-v3.2-codedefect-case29_a2
+      - deepseek-v3.2-codedefect-case60_a2
+      - deepseek-v3.2-codedefect-case61_a3
+      - deepseek-v3.2-codedefect-case63_a2
+      - deepseek-v3.2-codedefect-case60_a4
+      - deepseek-v3.2-codedefect-case61_a6
+      - deepseek-v3.2-codedefect-case63_a4
+      - gpt-5-ca-codedefect-case61_a2
+      - qwen3.5-plus-codedefect-case82_a4
+      - deepseek-v3.2-codedefect-case81_a2
+      - deepseek-v3.2-codedefect-case82_a2
+    - merged_id: m3
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Exclude configuration, dependency, and connectivity causes
+        before attributing the write surge to code.
+      merged_description: Inspect deployment/service configuration, dependency graph,
+        and downstream connectivity/logs to rule out non-code causes.
+      when_to_load:
+        hard:
+        - failing service has been localized
+        - non-code causes such as config, dependency, or connectivity issues have
+          not been excluded
+        soft:
+        - 5xx errors or latency appear alongside filesystem write surge
+        - runtime logs are clean
+        negative:
+        - configuration or dependency cause already confirmed
+        - non-code causes already excluded
+      precondition: Failing service known; code defect suspected but non-code causes
+        are still possible.
+      primary_path: GetServiceDependencies(service_name=<failing_service>) -> CheckServiceConnectivity(service_name=<downstream_service>,
+        namespace=<namespace>) -> GetAppYAML(app_name=<failing_service>)
+      alternative_paths:
+      - GetErrorLogs(namespace=<namespace>, service_name=<downstream_service>)
+      - GetClusterConfiguration()
+      expected_evidence_output:
+      - dependency_health_status
+      - configuration_status
+      - non_code_causes_excluded
+      candidate_decision_made:
+      - condition: Configuration, dependency, connectivity, and cluster health checks
+          do not explain the anomaly.
+        decision: non_code_causes_excluded; code_level_investigation_needed
+        evidence_output:
+        - dependency_health_status
+        - configuration_status
+        - non_code_causes_excluded
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case61_a4
+        - gpt-5-ca-codedefect-case62_a2
+        - deepseek-v3.2-codedefect-case60_a5
+        - deepseek-v3.2-codedefect-case60_a3
+        - deepseek-v3.2-codedefect-case63_a3
+        - gpt-5-ca-codedefect-case63_a2
+        - gpt-5-ca-codedefect-case60_a4
+        - deepseek-v3.2-codedefect-case81_a5
+      quality: clean
+      quality_note: Manual consolidation of configuration/dependency/infrastructure
+        exclusion atoms.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case61_a4
+      - gpt-5-ca-codedefect-case62_a2
+      - deepseek-v3.2-codedefect-case60_a5
+      - deepseek-v3.2-codedefect-case60_a3
+      - deepseek-v3.2-codedefect-case63_a3
+      - gpt-5-ca-codedefect-case63_a2
+      - gpt-5-ca-codedefect-case60_a4
+      - deepseek-v3.2-codedefect-case81_a5
+    - merged_id: m4
+      action_verb: list
+      atom_type: discovery
+      diagnostic_intent: List source code files for the failing service to select
+        candidate files for write-heavy logic inspection.
+      merged_description: Use source file listing to identify main workflow, handler,
+        or service logic files likely to contain file-write behavior.
+      when_to_load:
+        hard:
+        - failing service has been localized
+        - code-level resource anomaly is suspected
+        - source files have not been listed
+        soft:
+        - runtime logs are clean
+        - configuration and dependency checks are normal
+        - filesystem write surge persists
+        negative:
+        - candidate source files already identified
+        - root cause already confirmed
+      precondition: Code-level investigation is needed but candidate files are unknown.
+      primary_path: ListCodeFiles(app_name=<failing_service>)
+      alternative_paths: []
+      expected_evidence_output:
+      - source_file_list
+      - candidate_source_files
+      candidate_decision_made:
+      - condition: File listing identifies main workflow or handler files for the
+          failing service.
+        decision: candidate_source_files_identified
+        evidence_output:
+        - source_file_list
+        - candidate_source_files
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case29_a2
+        - qwen3.5-plus-codedefect-case60_a3
+        - qwen3.5-plus-codedefect-case61_a2
+        - qwen3.5-plus-codedefect-case62_a2
+        - qwen3.5-plus-codedefect-case63_a2
+        - qwen3.5-plus-codedefect-case81_a2
+        - gpt-5-ca-codedefect-case60_a3
+        - gpt-5-ca-codedefect-case81_a3
+        - deepseek-v3.2-codedefect-case29_a3
+        - deepseek-v3.2-codedefect-case60_a6
+        - deepseek-v3.2-codedefect-case61_a7
+        - deepseek-v3.2-codedefect-case63_a5
+        - deepseek-v3.2-codedefect-case81_a3
+        - deepseek-v3.2-codedefect-case82_a3
+        - gemini-2.5-pro-codedefect-case29_a2
+        - gemini-2.5-pro-codedefect-case60_a2
+        - gemini-2.5-pro-codedefect-case61_a2
+        - gemini-2.5-pro-codedefect-case62_a2
+        - gemini-2.5-pro-codedefect-case63_a2
+        - gemini-2.5-pro-codedefect-case82_a2
+        - qwen3.5-plus-codedefect-case82_a2
+      quality: clean
+      quality_note: Manual consolidation of source-file discovery atoms.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case29_a2
+      - qwen3.5-plus-codedefect-case60_a3
+      - qwen3.5-plus-codedefect-case61_a2
+      - qwen3.5-plus-codedefect-case62_a2
+      - qwen3.5-plus-codedefect-case63_a2
+      - qwen3.5-plus-codedefect-case81_a2
+      - gpt-5-ca-codedefect-case60_a3
+      - gpt-5-ca-codedefect-case81_a3
+      - deepseek-v3.2-codedefect-case29_a3
+      - deepseek-v3.2-codedefect-case60_a6
+      - deepseek-v3.2-codedefect-case61_a7
+      - deepseek-v3.2-codedefect-case63_a5
+      - deepseek-v3.2-codedefect-case81_a3
+      - deepseek-v3.2-codedefect-case82_a3
+      - gemini-2.5-pro-codedefect-case29_a2
+      - gemini-2.5-pro-codedefect-case60_a2
+      - gemini-2.5-pro-codedefect-case61_a2
+      - gemini-2.5-pro-codedefect-case62_a2
+      - gemini-2.5-pro-codedefect-case63_a2
+      - gemini-2.5-pro-codedefect-case82_a2
+      - qwen3.5-plus-codedefect-case82_a2
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Inspect candidate source files and rule out files that do
+        not contain write-heavy behavior.
+      merged_description: Read candidate files when initial source inspection does
+        not yet reveal excessive write operations.
+      when_to_load:
+        hard:
+        - candidate source files are known
+        - at least one candidate file still needs inspection for excessive file writes
+        soft:
+        - filesystem write surge persists
+        - previous candidate file may have been clean
+        negative:
+        - all relevant source files already inspected
+        - write-heavy code pattern already found
+      precondition: Candidate source files known; source-code inspection is in progress.
+      primary_path: GetSourceCode(app_name=<failing_service>, file_path=<candidate_source_file>)
+      alternative_paths: []
+      expected_evidence_output:
+      - source_code_review_result
+      - no_write_heavy_pattern_in_candidate
+      candidate_decision_made:
+      - condition: A candidate source file contains no write loop or write-heavy pattern.
+        decision: candidate_file_excluded; continue_source_code_search
+        evidence_output:
+        - source_code_review_result
+        - no_write_heavy_pattern_in_candidate
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case82_a3
+      quality: clean
+      quality_note: Manual singleton retained as source-code exclusion branch.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case82_a3
+    - merged_id: m6
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm source code contains excessive file writes that explain
+        the filesystem write surge and performance degradation.
+      merged_description: Read the selected source file and verify per-request file
+        writes, repeated CSV/debug writes, or write-heavy loops matching the observed
+        anomaly.
+      when_to_load:
+        hard:
+        - candidate source file has been identified
+        - filesystem write surge or related resource anomaly remains unexplained
+        - source code has not yet been inspected for excessive writes
+        soft:
+        - runtime logs are clean
+        - configuration and dependency checks are normal
+        - cPU saturation or latency accompanies write surge
+        negative:
+        - root cause already confirmed
+        - non-code cause already confirmed
+      precondition: Candidate source file known; prior runtime/config/dependency checks
+        do not explain filesystem write surge.
+      primary_path: GetSourceCode(app_name=<failing_service>, file_path=<candidate_source_file>)
+      alternative_paths:
+      - ListCodeFiles(app_name=<failing_service>) -> GetSourceCode(app_name=<failing_service>,
+        file_path=<candidate_source_file>)
+      expected_evidence_output:
+      - excessive_file_write_code
+      - code_defect_pattern
+      - root_cause_confirmed
+      candidate_decision_made:
+      - condition: Source code shows per-request or repeated file write operations
+          that match the filesystem write surge.
+        decision: root_cause=code_excessive_file_writes
+        evidence_output:
+        - excessive_file_write_code
+        - code_defect_pattern
+        - root_cause_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case29_a3
+        - qwen3.5-plus-codedefect-case61_a3
+        - qwen3.5-plus-codedefect-case62_a3
+        - qwen3.5-plus-codedefect-case63_a3
+        - qwen3.5-plus-codedefect-case81_a3
+        - qwen3.5-plus-codedefect-case82_a5
+        - gpt-5-ca-codedefect-case60_a5
+        - gpt-5-ca-codedefect-case61_a3
+        - gpt-5-ca-codedefect-case62_a3
+        - gpt-5-ca-codedefect-case63_a3
+        - gpt-5-ca-codedefect-case81_a4
+        - gpt-5-ca-codedefect-case82_a3
+        - deepseek-v3.2-codedefect-case29_a4
+        - deepseek-v3.2-codedefect-case60_a7
+        - deepseek-v3.2-codedefect-case82_a4
+        - gemini-2.5-pro-codedefect-case29_a3
+        - gemini-2.5-pro-codedefect-case60_a3
+        - gemini-2.5-pro-codedefect-case61_a3
+        - gemini-2.5-pro-codedefect-case62_a3
+        - gemini-2.5-pro-codedefect-case63_a3
+        - qwen3.5-plus-codedefect-case60_a4
+        - gpt-5-ca-codedefect-case29_a3
+        - deepseek-v3.2-codedefect-case61_a8
+        - deepseek-v3.2-codedefect-case63_a6
+        - deepseek-v3.2-codedefect-case81_a4
+        - gemini-2.5-pro-codedefect-case82_a3
+        - gemini-2.5-pro-codedefect-case81_a2
+      quality: clean
+      quality_note: Manual consolidation of code-level confirmation atoms.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case29_a3
+      - qwen3.5-plus-codedefect-case61_a3
+      - qwen3.5-plus-codedefect-case62_a3
+      - qwen3.5-plus-codedefect-case63_a3
+      - qwen3.5-plus-codedefect-case81_a3
+      - qwen3.5-plus-codedefect-case82_a5
+      - gpt-5-ca-codedefect-case60_a5
+      - gpt-5-ca-codedefect-case61_a3
+      - gpt-5-ca-codedefect-case62_a3
+      - gpt-5-ca-codedefect-case63_a3
+      - gpt-5-ca-codedefect-case81_a4
+      - gpt-5-ca-codedefect-case82_a3
+      - deepseek-v3.2-codedefect-case29_a4
+      - deepseek-v3.2-codedefect-case60_a7
+      - deepseek-v3.2-codedefect-case82_a4
+      - gemini-2.5-pro-codedefect-case29_a3
+      - gemini-2.5-pro-codedefect-case60_a3
+      - gemini-2.5-pro-codedefect-case61_a3
+      - gemini-2.5-pro-codedefect-case62_a3
+      - gemini-2.5-pro-codedefect-case63_a3
+      - qwen3.5-plus-codedefect-case60_a4
+      - gpt-5-ca-codedefect-case29_a3
+      - deepseek-v3.2-codedefect-case61_a8
+      - deepseek-v3.2-codedefect-case63_a6
+      - deepseek-v3.2-codedefect-case81_a4
+      - gemini-2.5-pro-codedefect-case82_a3
+      - gemini-2.5-pro-codedefect-case81_a2
+  code_memory_leak:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Determine which service or pod is responsible for the reported
+        service availability disruption by checking alerts and pod health.
+      merged_description: Check active alerts and list all pods to identify anomalous
+        services and any failing pods.
+      when_to_load:
+        hard:
+        - service availability disruption reported
+        - no baseline alert or pod health check performed
+        soft: []
+        negative:
+        - failing pod already identified
+      precondition: Service disruption reported; no prior diagnostic evidence.
+      primary_path: GetAlerts() -> GetResources(resource_type=pods, namespace=boutique,
+        show_labels=false)
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, name=null,
+        output_wide=true)
+      expected_evidence_output:
+      - active_alerts
+      - pod_status
+      - failing_pod
+      candidate_decision_made:
+      - condition: Pod found in CrashLoopBackOff state; other pods running normally.
+        decision: failing_pod_identified
+        evidence_output:
+        - failing_pod_identified
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case11_a1
+        - deepseek-v3.2-codedefect-case39_a1
+      - condition: High error rate and pod in CrashLoopBackOff for the service.
+        decision: failing_service_and_pod_identified
+        evidence_output:
+        - failing_service_and_pod_identified
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case11_a1
+        - deepseek-v3.2-codedefect-case39_a1
+      quality: clean
+      quality_note: Single diagnostic atom from code_memory_leak cases.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case11_a1
+      - deepseek-v3.2-codedefect-case39_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the crash reason for a failing pod by inspecting
+        its termination reason, resource limits, and logs.
+      merged_description: Describe the failing pod and retrieve recent logs and error
+        logs to determine why it is crash‑looping.
+      when_to_load:
+        hard:
+        - failing pod identified
+        - pod in CrashLoopBackOff or restarting
+        - crash reason not yet determined
+        soft:
+        - container OOMKilled already suspected
+        - memory limit known
+        - no error logs found
+        negative:
+        - crash reason already determined
+        - pod is Running and Ready
+      precondition: Failing pod known, crash‑looping, termination cause unknown.
+      primary_path: DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique)
+        -> GetRecentLogs(namespace=boutique, service_name=<service_name>) -> GetErrorLogs(namespace=boutique,
+        service_name=<service_name>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique)
+      - GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      expected_evidence_output:
+      - termination_reason
+      - container_memory_limit
+      - recent_logs_anomaly
+      - error_log_entries
+      candidate_decision_made:
+      - condition: Pod shows OOMKilled (exit 137) with memory limit; logs and error
+          logs normal.
+        decision: suspected_memory_exhaustion
+        evidence_output:
+        - suspected_memory_exhaustion
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case11_a2
+        - deepseek-v3.2-codedefect-case39_a2
+        - deepseek-v3.2-codedefect-case39_a3
+      quality: clean
+      quality_note: Single diagnostic atom from code_memory_leak cases.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case11_a2
+      - deepseek-v3.2-codedefect-case39_a2
+      - deepseek-v3.2-codedefect-case39_a3
+    - merged_id: m3
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: List source code files for the failing service to identify
+        which files to inspect for memory leak patterns.
+      merged_description: List code files for the affected application to see available
+        source files.
+      when_to_load:
+        hard:
+        - code-level memory issue suspected
+        - relevant code files need to be located
+        soft: []
+        negative: []
+      precondition: Code-level memory issue suspected; need to locate source files.
+      primary_path: ListCodeFiles(app_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - source_file_list
+      candidate_decision_made:
+      - condition: Source files include HTTP request handlers and application entrypoint.
+        decision: candidate_source_files_identified
+        evidence_output:
+        - candidate_source_files_identified
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case39_a7
+      quality: clean
+      quality_note: Single diagnostic atom from code_memory_leak cases.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case39_a7
+    - merged_id: m4
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify memory limits to exclude deployment resource misconfiguration
+        as the cause of OOMKilled.
+      merged_description: Retrieve the deployment YAML and inspect resource limits
+        for the affected service.
+      when_to_load:
+        hard:
+        - container OOMKilled or memory-related crash observed
+        - resource configuration needs to be verified before source-code inspection
+        soft:
+        - memory limit known
+        negative:
+        - resource limits already confirmed
+      precondition: OOMKilled observed; deployment resource limits need verification.
+      primary_path: GetAppYAML(app_name=<service_name>)
+      alternative_paths:
+      - GetAppYAML(app_name=<service_name>)
+      expected_evidence_output:
+      - deployment_resource_limits
+      - memory_limit_value
+      - configuration_validity
+      candidate_decision_made:
+      - condition: Configuration is normal; memory and CPU limits match expected values;
+          no misconfiguration.
+        decision: resource_configuration_normal
+        evidence_output:
+        - resource_configuration_normal
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case11_a3
+        - deepseek-v3.2-codedefect-case39_a4
+      - condition: Memory limits confirmed to be 128Mi limit and 64Mi request.
+        decision: memory_limits_confirmed
+        evidence_output:
+        - memory_limits_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case11_a3
+        - deepseek-v3.2-codedefect-case39_a4
+      quality: clean
+      quality_note: Single diagnostic atom from code_memory_leak cases.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case11_a3
+      - deepseek-v3.2-codedefect-case39_a4
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether a memory allocation defect in the source
+        code causes the OOMKilled event.
+      merged_description: List the service’s code files and read the main handler
+        file to find excessive memory allocation patterns.
+      when_to_load:
+        hard:
+        - container OOMKilled and memory exhaustion is the leading hypothesis
+        - source code inspection not yet performed
+        soft:
+        - resource configuration is normal
+        - hTTP handler file identified
+        negative:
+        - root cause already confirmed
+        - oOMKilled is not the issue
+      precondition: Memory exhaustion suspected; source code needs examination for
+        allocation issues.
+      primary_path: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=main.go)
+      alternative_paths:
+      - GetSourceCode(app_name=<service_name>, file_path=main.go) -> GetSourceCode(app_name=<service_name>,
+        file_path=handlers.go)
+      expected_evidence_output:
+      - source_file_content
+      - memory_allocation_pattern
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: Handler function allocates a very large slice (8 million integers)
+          during request processing.
+        decision: root_cause=code_memory_leak
+        evidence_output:
+        - root_cause_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case11_a4
+        - deepseek-v3.2-codedefect-case39_a8
+      quality: clean
+      quality_note: Single diagnostic atom from code_memory_leak cases.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case11_a4
+      - deepseek-v3.2-codedefect-case39_a8
+    - merged_id: m6
+      action_verb: check
+      atom_type: diagnostic_step
+      diagnostic_intent: Check for any error logs that could explain the OOMKilled
+        event.
+      merged_description: Retrieve error logs for the affected service.
+      when_to_load:
+        hard:
+        - oOMKilled identified
+        - recent logs are clean
+        soft: []
+        negative: []
+      precondition: Recent logs clean; want to verify if error logs exist.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - error_logs_presence
+      candidate_decision_made:
+      - condition: No error logs found.
+        decision: no_error_logs
+        evidence_output:
+        - no_error_logs
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case39_a5
+      quality: clean
+      quality_note: Single diagnostic atom from code_memory_leak cases.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case39_a5
+    - merged_id: m7
+      action_verb: compare
+      atom_type: exclusion
+      diagnostic_intent: Compare memory limits with peer services to exclude unusually
+        low configuration as the cause of OOMKilled.
+      merged_description: Retrieve all deployments and examine their memory limits
+        to compare with the affected service.
+      when_to_load:
+        hard:
+        - memory limits confirmed for the failing service
+        - comparison with peer services needed to rule out capacity mismatch
+        soft: []
+        negative: []
+      precondition: Failing service memory limit known; need to assess sufficiency
+        relative to peers.
+      primary_path: GetResources(resource_type=deployments, namespace=boutique, output_yaml=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - peer_memory_limits
+      - capacity_mismatch_exclusion
+      candidate_decision_made:
+      - condition: Several other services have the same 128Mi limit and are running
+          normally.
+        decision: capacity_mismatch_excluded
+        evidence_output:
+        - capacity_mismatch_excluded
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case39_a6
+      quality: clean
+      quality_note: Single diagnostic atom from code_memory_leak cases.
+      source_atom_ids:
+      - deepseek-v3.2-codedefect-case39_a6
+  code_missing_parameter:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Find the failing service or component by checking pod health,
+        service configuration, and active alerts.
+      merged_description: Check pod status, service configs, and active alerts to
+        identify the failing service or pod.
+      when_to_load:
+        hard:
+        - service availability disruption reported
+        - failing service not yet identified
+        soft:
+        - namespace boutique
+        - hTTP 500/503 errors
+        - pod status unknown
+        - all pods are running and ready
+        - alerts report success rate drops
+        - alerts report HTTP 500 errors
+        negative:
+        - failing service already identified
+        - pod is in CrashLoopBackOff and root cause investigation has started
+        - no service availability disruption
+      precondition: A service disruption is reported, and the failing service has
+        not been identified yet.
+      primary_path: GetResources(resource_type=pods, namespace=boutique)
+      alternative_paths:
+      - GetAlerts()
+      - GetResources(resource_type=pods, namespace=boutique) -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=boutique) -> GetResources(resource_type=services,
+        namespace=boutique, output_yaml=true) -> GetResources(resource_type=deployments,
+        namespace=boutique, output_yaml=true)
+      - GetResources(resource_type=pods, namespace=boutique) -> GetResources(resource_type=services,
+        namespace=boutique, output_yaml=true)
+      expected_evidence_output:
+      - pod_health_status
+      - service_configuration
+      - active_alerts
+      - alert_patterns
+      - high_level_symptom
+      - failing_service
+      candidate_decision_made:
+      - condition: All pods Running, service config correct, no alert anomalies
+        decision: no_failing_service_identified
+        evidence_output:
+        - pod_health_status
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case12_a1
+        - qwen3.5-plus-codedefect-case40_a1
+        - gpt-5-ca-codedefect-case12_a1
+        - gpt-5-ca-codedefect-case13_a1
+        - gpt-5-ca-codedefect-case14_a1
+        - gpt-5-ca-codedefect-case40_a1
+        - gpt-5-ca-codedefect-case40_a3
+        - gpt-5-ca-codedefect-case41_a1
+        - gpt-5-ca-codedefect-case41_a12
+      - condition: All pods Running, but active alerts show a specific service with
+          error rate spike
+        decision: failing_service_identified_from_alerts
+        evidence_output:
+        - failing_service
+        - error_pattern
+        - traffic_anomaly_flag
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case40_a2
+      - condition: A pod is in CrashLoopBackOff or not fully ready
+        decision: failing_pod_identified
+        evidence_output:
+        - failing_pod_identified
+        - pod_health_status
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case12_a1
+        - qwen3.5-plus-codedefect-case40_a1
+        - gpt-5-ca-codedefect-case12_a1
+        - gpt-5-ca-codedefect-case13_a1
+        - gpt-5-ca-codedefect-case14_a1
+        - gpt-5-ca-codedefect-case40_a1
+        - gpt-5-ca-codedefect-case40_a3
+        - gpt-5-ca-codedefect-case41_a1
+        - gpt-5-ca-codedefect-case41_a12
+      - condition: Alerts show entrypoint service success rate drop and 500 errors
+        decision: failing_service=entrypoint_service
+        evidence_output:
+        - failing_service
+        - error_pattern
+        - traffic_anomaly_flag
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case40_a2
+      quality: noisy
+      quality_note: Merged from 2 atoms (m1 discovery, m12 discovery). Preserved variant
+        alert-based path when pods healthy.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case12_a1
+      - qwen3.5-plus-codedefect-case40_a1
+      - gpt-5-ca-codedefect-case12_a1
+      - gpt-5-ca-codedefect-case13_a1
+      - gpt-5-ca-codedefect-case14_a1
+      - gpt-5-ca-codedefect-case40_a1
+      - gpt-5-ca-codedefect-case40_a3
+      - gpt-5-ca-codedefect-case41_a1
+      - gpt-5-ca-codedefect-case41_a12
+      - qwen3.5-plus-codedefect-case40_a2
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect runtime and error logs of a suspected service to
+        classify error pattern or exclude the service.
+      merged_description: Get recent and error logs of the suspected service to find
+        error messages and classify the failure.
+      when_to_load:
+        hard:
+        - a service (entrypoint or downstream) is suspected of being the cause of
+          observed failures
+        - the suspected service's logs have not been inspected
+        soft:
+        - hTTP 500 errors
+        - null parameter errors
+        - missing credit card info
+        negative:
+        - the suspected service's logs have already been inspected and relevant errors
+          found
+      precondition: A service is suspected as potentially faulty and its logs need
+        to provide diagnostic evidence.
+      primary_path: GetRecentLogs(namespace=boutique, service_name=<service_name>)
+        -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths:
+      - GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      - GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - CheckServiceConnectivity(service_name=<service_name>, port=7000, namespace=boutique)
+        -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetErrorLogs(namespace=boutique,
+        service_name=<service_name>) -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      expected_evidence_output:
+      - error_log_pattern
+      - error_type
+      - service_logs_clean
+      - failing_service
+      - missing_parameter_hint
+      candidate_decision_made:
+      - condition: No error logs found; only INFO requests
+        decision: service_excluded_as_error_source
+        evidence_output:
+        - service_logs_clean
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case12_a2
+        - qwen3.5-plus-codedefect-case40_a3
+        - qwen3.5-plus-codedefect-case40_a4
+        - gpt-5-ca-codedefect-case41_a2
+        - gpt-5-ca-codedefect-case41_a11
+        - gpt-5-ca-codedefect-case13_a4
+        - gpt-5-ca-codedefect-case13_a6
+        - gpt-5-ca-codedefect-case12_a3
+      - condition: Logs show only successful conversion requests, no errors
+        decision: service_excluded
+        evidence_output:
+        - service_logs_clean
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case12_a2
+        - qwen3.5-plus-codedefect-case40_a3
+        - qwen3.5-plus-codedefect-case40_a4
+        - gpt-5-ca-codedefect-case41_a2
+        - gpt-5-ca-codedefect-case41_a11
+        - gpt-5-ca-codedefect-case13_a4
+        - gpt-5-ca-codedefect-case13_a6
+        - gpt-5-ca-codedefect-case12_a3
+      - condition: Cart service logs show AddItemAsync calls with empty productId
+        decision: missing_parameter_localized_in_downstream; suspect upstream parameter
+          omission
+        evidence_output:
+        - missing_parameter_hint
+        - error_log_pattern
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case12_a2
+        - qwen3.5-plus-codedefect-case40_a3
+        - qwen3.5-plus-codedefect-case40_a4
+        - gpt-5-ca-codedefect-case41_a2
+        - gpt-5-ca-codedefect-case41_a11
+        - gpt-5-ca-codedefect-case13_a4
+        - gpt-5-ca-codedefect-case13_a6
+        - gpt-5-ca-codedefect-case12_a3
+      quality: clean
+      quality_note: Single atom, clean.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case12_a2
+      - qwen3.5-plus-codedefect-case40_a3
+      - qwen3.5-plus-codedefect-case40_a4
+      - gpt-5-ca-codedefect-case41_a2
+      - gpt-5-ca-codedefect-case41_a11
+      - gpt-5-ca-codedefect-case13_a4
+      - gpt-5-ca-codedefect-case13_a6
+      - gpt-5-ca-codedefect-case12_a3
+    - merged_id: m3
+      action_verb: check
+      atom_type: diagnostic_step
+      diagnostic_intent: Inspect error logs of the target service (<service_name>)
+        to detect upstream dependency failures.
+      merged_description: Fetch error logs from <service_name> to see if it reports
+        upstream failures.
+      when_to_load:
+        hard:
+        - all pods Running and service configurations are correct
+        - <service_name> is suspected as a coordinator causing the disruption
+        - <service_name> error logs not yet inspected
+        soft:
+        - disruption may be due to runtime application issue
+        negative:
+        - failing pod found and under investigation
+      precondition: Baseline checks show no infra issues, and <service_name> is suspected.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - <service_name>_error_logs_empty
+      candidate_decision_made:
+      - condition: No error logs returned for <service_name>
+        decision: <service_name>_has_no_error_logs
+        evidence_output:
+        - <service_name>_error_logs_empty
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case13_a2
+      quality: clean
+      quality_note: Single atom, clean.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case13_a2
+    - merged_id: m4
+      action_verb: check
+      atom_type: diagnostic_step
+      diagnostic_intent: Exclude <service_name> as source of null prices causing conversion
+        failures.
+      merged_description: Fetch error logs from <service_name> to check for null price
+        generation.
+      when_to_load:
+        hard:
+        - <service_name> error logs show null money input
+        - <service_name> is a candidate upstream providing prices
+        - <service_name> error logs not yet inspected
+        soft:
+        - custom image may be used for <service_name>
+        negative: []
+      precondition: <service_name> receives null money, and <service_name> is suspected
+        as the origin of null prices.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - <service_name>_no_errors
+      candidate_decision_made:
+      - condition: No error logs found in <service_name>
+        decision: <service_name>_not_the_source
+        evidence_output:
+        - <service_name>_no_errors
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case13_a5
+      quality: clean
+      quality_note: Single atom, clean.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case13_a5
+    - merged_id: m5
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Verify kube-proxy health to exclude per-node networking as
+        the cause of connectivity symptoms.
+      merged_description: Check kube-proxy service status on node <node_name>.
+      when_to_load:
+        hard:
+        - <service_name> pod is on node <node_name>
+        - kube-proxy failure suspected as cause of connectivity issues
+        soft:
+        - <service_name> pod is experiencing connectivity issues
+        negative: []
+      precondition: <service_name> pod is on <node_name>, and per-node networking
+        issue is suspected.
+      primary_path: CheckNodeServiceStatus(node_name=<node_name>, service_name=kube-proxy)
+      alternative_paths: []
+      expected_evidence_output:
+      - kube_proxy_status
+      candidate_decision_made:
+      - condition: Kube-proxy is active and running
+        decision: kube_proxy_healthy
+        evidence_output:
+        - kube_proxy_status
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case41_a8
+      quality: clean
+      quality_note: Single atom, clean.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case41_a8
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the cause of a pod crash from container termination
+        details.
+      merged_description: Describe the failing pod to obtain container exit code and
+        crash reason.
+      when_to_load:
+        hard:
+        - a pod is identified as failing (CrashLoopBackOff or not Ready)
+        - pod crash details have not been inspected yet
+        soft:
+        - service availability disruption
+        - pod name known
+        negative:
+        - pod crash reason already determined
+      precondition: A failing pod has been identified and its crash details are unknown.
+      primary_path: DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique)
+      alternative_paths: []
+      expected_evidence_output:
+      - container_exit_code
+      - crash_reason
+      - image_pull_status
+      candidate_decision_made:
+      - condition: server container exit code 2 with reason Error, image issues resolved
+        decision: suspected application-level failure, potential code defect
+        evidence_output:
+        - container_exit_code
+        - crash_reason
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case14_a2
+      quality: clean
+      quality_note: Single atom, clean.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case14_a2
+    - merged_id: m7
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Verify Service selectors match Deployment labels to exclude
+        routing misconfiguration.
+      merged_description: Inspect Service and Deployment YAML to check selector/label
+        alignment and port matching.
+      when_to_load:
+        hard:
+        - all pods are Running and Ready
+        - service-level misconfiguration has not been ruled out
+        soft:
+        - availability disruption suspected
+        - hTTP 500 errors
+        negative:
+        - service selectors already verified
+      precondition: All pods are healthy and service-level routing may be misconfigured.
+      primary_path: GetResources(resource_type=services, namespace=boutique, output_yaml=true)
+        -> GetResources(resource_type=deployments, namespace=boutique, output_yaml=true)
+      alternative_paths:
+      - GetResources(resource_type=services, namespace=boutique, output_yaml=true)
+      expected_evidence_output:
+      - service_selector_match
+      - deployment_selector_match
+      candidate_decision_made:
+      - condition: Service selectors match Deployment labels, no anomaly found
+        decision: Routing configuration appears correct
+        evidence_output:
+        - service_selector_match
+        - deployment_selector_match
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case12_a2
+        - gpt-5-ca-codedefect-case40_a2
+      - condition: potential port mismatch observed (e.g., service port vs targetPort)
+        decision: configuration issue suspected but not confirmed
+        evidence_output:
+        - service_selector_match
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case12_a2
+        - gpt-5-ca-codedefect-case40_a2
+      quality: clean
+      quality_note: Single atom, clean.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case12_a2
+      - gpt-5-ca-codedefect-case40_a2
+    - merged_id: m8
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect entrypoint service error logs to capture user-facing
+        error pattern after downstream service logs are clean.
+      merged_description: Fetch error logs of the entrypoint service to identify the
+        nature of disruption when no errors found in backend services.
+      when_to_load:
+        hard:
+        - a downstream service's logs have been inspected and found clean (no errors)
+        - the entrypoint service is the user-facing service
+        - entrypoint error logs have not been inspected
+        soft:
+        - 500 errors from users
+        - currency conversion failures
+        negative:
+        - entrypoint error logs already inspected
+      precondition: After verifying a downstream service logs are clean, entrypoint
+        logs are needed to surface user-visible errors.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - <service_name>_error_pattern
+      - currency_conversion_failures
+      candidate_decision_made:
+      - condition: <service_name> error logs show 'failed to convert price … to CAD'
+        decision: currency_conversion_failure_from_checkout
+        evidence_output:
+        - <service_name>_error_pattern
+        - currency_conversion_failures
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case13_a3
+      quality: clean
+      quality_note: Single atom, clean.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case13_a3
+    - merged_id: m9
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Verify entrypoint deployment configuration to exclude environment,
+        image, or dependency misconfiguration.
+      merged_description: Inspect the <service_name> deployment YAML to review env
+        vars and dependency graph to confirm no missing services.
+      when_to_load:
+        hard:
+        - the entrypoint service (<service_name>) is suspected as the cause of disruption
+        - its deployment configuration has not been inspected
+        soft:
+        - custom image version observed
+        - timeout errors
+        - suspected missing service
+        negative:
+        - previous configuration inspection confirmed correct
+      precondition: <service_name> is suspected and its configuration details are
+        unknown.
+      primary_path: GetAppYAML(app_name=<service_name>)
+      alternative_paths:
+      - GetServiceDependencies(service_name=<service_name>)
+      expected_evidence_output:
+      - env_config_status
+      - image_version
+      - dependency_graph
+      candidate_decision_made:
+      - condition: Env vars match Service definitions, image is custom v2
+        decision: configuration appears correct
+        evidence_output:
+        - env_config_status
+        - image_version
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case40_a5
+        - gpt-5-ca-codedefect-case41_a7
+        - gpt-5-ca-codedefect-case41_a10
+      - condition: Dependency graph shows no missing service
+        decision: no missing dependency
+        evidence_output:
+        - dependency_graph
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case40_a5
+        - gpt-5-ca-codedefect-case41_a7
+        - gpt-5-ca-codedefect-case41_a10
+      quality: clean
+      quality_note: Single atom, clean.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case40_a5
+      - gpt-5-ca-codedefect-case41_a7
+      - gpt-5-ca-codedefect-case41_a10
+    - merged_id: m10
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Inspect source code of the suspect service to identify and
+        confirm code defects (silent or explicit).
+      merged_description: Inspect suspect service source code to locate nil/missing
+        parameters, artificial timeouts, or silent defects.
+      when_to_load:
+        hard:
+        - a suspect service has been identified as the likely source of failures
+        - source code for that service has not been inspected
+        soft:
+        - logs show healthy behavior with no errors
+        - symptoms indicate a code-level defect (nil/missing parameter, timeout)
+        - downstream service receives null or empty parameter
+        - hTTP 500 or RPC timeout errors observed
+        - custom image used
+        - silent failure suspected
+        negative:
+        - source code already inspected
+        - root cause already confirmed
+        - code defect already ruled out
+      precondition: A suspect service is identified and a code defect is suspected;
+        source code not yet inspected.
+      primary_path: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=email_server.py)
+      alternative_paths:
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=main.go)
+      - GetSourceCode(app_name=<service_name>, file_path=money/money.go) -> GetSourceCode(app_name=<service_name>,
+        file_path=main.go)
+      - GetSourceCode(app_name=<service_name>, file_path=rpc.go)
+      expected_evidence_output:
+      - source_code_evidence
+      - nil_parameter_assignment
+      - missing_parameter_pattern
+      - artificial_timeout_pattern
+      - code_defect_confirmation
+      - service_excluded_or_confirmed
+      candidate_decision_made:
+      - condition: Source code dummy mode; no defect found
+        decision: service_excluded_as_root_cause
+        evidence_output:
+        - source_code_evidence
+        - service_excluded_or_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case12_a3
+      - condition: chargeCard function explicitly sets paymentInfo to nil before downstream
+          call
+        decision: root_cause=code_missing_parameter_nil_paymentInfo
+        evidence_output:
+        - nil_parameter_assignment
+        - code_defect_confirmation
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case12_a4
+        - gpt-5-ca-codedefect-case13_a8
+        - gpt-5-ca-codedefect-case41_a15
+      - condition: convertCurrency function assigns nil to 'from' parameter before
+          <service_name>.Convert
+        decision: root_cause=code_missing_parameter_nil_currency_parameter
+        evidence_output:
+        - nil_parameter_assignment
+        - code_defect_confirmation
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case12_a4
+        - gpt-5-ca-codedefect-case13_a8
+        - gpt-5-ca-codedefect-case41_a15
+      - condition: getAd function uses context.WithTimeout(ctx, 100ms) causing DeadlineExceeded
+        decision: root_cause=code_artificial_delay_aggressive_timeout
+        evidence_output:
+        - artificial_timeout_pattern
+        - code_defect_confirmation
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case12_a4
+        - gpt-5-ca-codedefect-case13_a8
+        - gpt-5-ca-codedefect-case41_a15
+      quality: noisy
+      quality_note: Merged from 2 atoms (m10 confirmation, m11 confirmation). Combined
+        logs-clean and explicit-symptoms paths.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case12_a3
+      - qwen3.5-plus-codedefect-case12_a4
+      - gpt-5-ca-codedefect-case13_a8
+      - gpt-5-ca-codedefect-case41_a15
+    - merged_id: m11
+      action_verb: locate
+      atom_type: diagnostic_step
+      diagnostic_intent: Identify relevant source code files of a suspected service
+        to prepare for code-level inspection.
+      merged_description: List the source code files for the target service suspected
+        of a code defect.
+      when_to_load:
+        hard:
+        - a target service is identified as possibly containing a code defect
+        - source code investigation is required
+        - source file list for this service not yet obtained
+        soft:
+        - service uses a custom image
+        - error logs suggest code defect
+        negative:
+        - source files already listed for this service
+        - service confirmed free of code defects
+      precondition: Service suspected of code defect, source files not yet listed.
+      primary_path: ListCodeFiles(app_name=<service_name>)
+      alternative_paths:
+      - ListCodeFiles(app_name=<service_name>)
+      expected_evidence_output:
+      - source_file_candidates
+      candidate_decision_made:
+      - condition: ListCodeFiles for <service_name> returns main.go and money/money.go
+        decision: candidate_source_files=['main.go', 'money/money.go'], code_defect_unconfirmed
+        evidence_output:
+        - source_file_candidates
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case12_a4
+        - gpt-5-ca-codedefect-case13_a7
+        - gpt-5-ca-codedefect-case41_a14
+      - condition: ListCodeFiles for <service_name> returns rpc.go
+        decision: candidate_source_files=['rpc.go'], code_defect_unconfirmed
+        evidence_output:
+        - source_file_candidates
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case12_a4
+        - gpt-5-ca-codedefect-case13_a7
+        - gpt-5-ca-codedefect-case41_a14
+      quality: clean
+      quality_note: Single atom, clean.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case12_a4
+      - gpt-5-ca-codedefect-case13_a7
+      - gpt-5-ca-codedefect-case41_a14
+    - merged_id: m12
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify suspected port mapping to exclude a service port mismatch.
+      merged_description: Retrieve the target service deployment YAML to confirm the
+        container's exposed port and readiness probe configuration.
+      when_to_load:
+        hard:
+        - a potential service port mismatch has been identified
+        - actual container configuration needs verification
+        soft: []
+        negative: []
+      precondition: Service YAML showed the target service with the observed port
+        mapped to targetPort 8080; need to check container's actual listening port.
+      primary_path: GetAppYAML(app_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - port_mapping_confirmed
+      candidate_decision_made:
+      - condition: 'Observed evidence matches: container exposes 8080, readiness probe
+          uses 8080, environment PORT=8080'
+        decision: excluded the target service port mismatch; configuration is correct
+        evidence_output:
+        - port_mapping_confirmed
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case40_a4
+      quality: clean
+      quality_note: Single atom, clean.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case40_a4
+  code_wrong_argument_order:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the failing service or pod causing the service availability
+        disruption by checking pod health and alerts.
+      merged_description: List pods and retrieve active alerts in the namespace to
+        detect unhealthy pod.
+      when_to_load:
+        hard:
+        - service Availability Disruption symptom reported
+        - failing service or pod not yet identified
+        soft:
+        - hTTP 500 on checkout
+        - alerts show availability missing
+        negative:
+        - failing service or pod already identified
+      precondition: A Service Availability Disruption is reported and the failing
+        service/pod has not been identified.
+      primary_path: GetResources(resource_type=pods, namespace=boutique)
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, show_labels=false,
+        output_wide=true)
+      expected_evidence_output:
+      - failing_service_or_pod_identified
+      - pod_health_status
+      - pod_restart_info
+      - alert_anomalies
+      candidate_decision_made:
+      - condition: One pod shows abnormal restarts or non-ready state while others
+          are healthy.
+        decision: failing_service_or_pod_identified
+        evidence_output:
+        - failing_service_or_pod_identified
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case1_a1
+        - gpt-5-ca-codedefect-case2_a1
+        - gpt-5-ca-codedefect-case4_a1
+        - deepseek-v3.2-codedefect-case1_a1
+        - deepseek-v3.2-codedefect-case2_a1
+        - gemini-2.5-pro-codedefect-case3_a1
+        - gpt-5-ca-codedefect-case3_a1
+        - deepseek-v3.2-codedefect-case3_a1
+        - deepseek-v3.2-codedefect-case4_a1
+      quality: clean
+      quality_note: Merged from m1 (clean atom).
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case1_a1
+      - gpt-5-ca-codedefect-case2_a1
+      - gpt-5-ca-codedefect-case4_a1
+      - deepseek-v3.2-codedefect-case1_a1
+      - deepseek-v3.2-codedefect-case2_a1
+      - gemini-2.5-pro-codedefect-case3_a1
+      - gpt-5-ca-codedefect-case3_a1
+      - deepseek-v3.2-codedefect-case3_a1
+      - deepseek-v3.2-codedefect-case4_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the container crash reason by inspecting pod state
+        and recent logs.
+      merged_description: Describe the failing pod and retrieve recent logs to determine
+        crash cause.
+      when_to_load:
+        hard:
+        - a failing pod has been identified
+        - pod has restarts
+        - container crash reason is unknown
+        soft:
+        - pod shows 1/2 Ready and multiple restarts
+        - no other pods unhealthy
+        - exit code is 2
+        - failing service is <service_name>
+        negative:
+        - container crash reason already determined
+        - logs already inspected for this crash
+      precondition: A failing pod with restarts is identified; the cause of the restarts
+        is unknown.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths:
+      - GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      - DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=<pod_name>, namespace=boutique) ->
+        GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      expected_evidence_output:
+      - container_exit_code
+      - termination_reason
+      - panic_message
+      - crash_reason
+      - error_pattern
+      candidate_decision_made:
+      - condition: Pod description shows container terminated with non-zero exit code
+          and reason Error, not OOMKilled.
+        decision: container crash is application error
+        evidence_output:
+        - container_exit_code
+        - termination_reason
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case2_a2
+        - gpt-5-ca-codedefect-case3_a2
+        - deepseek-v3.2-codedefect-case2_a2
+        - deepseek-v3.2-codedefect-case3_a2
+        - deepseek-v3.2-codedefect-case4_a2
+      - condition: Recent logs contain panic with 'mismatching currency codes' or
+          similar currency error.
+        decision: crash_reason=code_defect_currency_mismatch
+        evidence_output:
+        - panic_message
+        - error_pattern
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case1_a2
+        - gpt-5-ca-codedefect-case3_a3
+        - gpt-5-ca-codedefect-case4_a2
+        - deepseek-v3.2-codedefect-case1_a2
+        - deepseek-v3.2-codedefect-case2_a3
+        - deepseek-v3.2-codedefect-case3_a3
+        - deepseek-v3.2-codedefect-case4_a3
+      - condition: Pod description shows container terminated with Error, exit code
+          2, and logs contain 'mismatching currency codes' panic.
+        decision: crash_reason=code_defect_wrong_argument_order
+        evidence_output:
+        - panic_message
+        - crash_reason
+        source_atom_ids:
+        - gemini-2.5-pro-codedefect-case3_a2
+      quality: clean
+      quality_note: Merged from m2, m3, m4 (clean atoms).
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case2_a2
+      - gpt-5-ca-codedefect-case3_a2
+      - deepseek-v3.2-codedefect-case2_a2
+      - deepseek-v3.2-codedefect-case3_a2
+      - deepseek-v3.2-codedefect-case4_a2
+      - gpt-5-ca-codedefect-case1_a2
+      - gpt-5-ca-codedefect-case3_a3
+      - gpt-5-ca-codedefect-case4_a2
+      - deepseek-v3.2-codedefect-case1_a2
+      - deepseek-v3.2-codedefect-case2_a3
+      - deepseek-v3.2-codedefect-case3_a3
+      - deepseek-v3.2-codedefect-case4_a3
+      - gemini-2.5-pro-codedefect-case3_a2
+    - merged_id: m3
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify source files related to the failing service and
+        the panicking function.
+      merged_description: List code files of the failing service to find files implementing
+        the crashing function.
+      when_to_load:
+        hard:
+        - a panic or runtime error has been observed in the service
+        - failing service is known
+        - source files have not yet been located
+        soft:
+        - panic message involves mismatching currency codes
+        - stack trace references PlaceOrder or money helper
+        negative:
+        - source files already identified
+      precondition: A panic or error has been observed in a known failing service
+        and relevant source files are unknown.
+      primary_path: ListCodeFiles(app_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - source_file_list
+      - relevant_source_files_identified
+      candidate_decision_made:
+      - condition: Code file listing returns files like main.go and a money helper
+          file.
+        decision: relevant_source_files_identified
+        evidence_output:
+        - relevant_source_files_identified
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case3_a4
+        - gpt-5-ca-codedefect-case4_a3
+        - deepseek-v3.2-codedefect-case1_a3
+        - deepseek-v3.2-codedefect-case2_a4
+        - deepseek-v3.2-codedefect-case4_a4
+      quality: clean
+      quality_note: Merged from m5 (clean atom).
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case3_a4
+      - gpt-5-ca-codedefect-case4_a3
+      - deepseek-v3.2-codedefect-case1_a3
+      - deepseek-v3.2-codedefect-case2_a4
+      - deepseek-v3.2-codedefect-case4_a4
+    - merged_id: m4
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm the source code contains wrong argument order leading
+        to 'mismatching currency codes' panic.
+      merged_description: Inspect relevant source files to verify argument swap in
+        PlaceOrder.
+      when_to_load:
+        hard:
+        - panic 'mismatching currency codes' observed
+        - panic location known from stack trace
+        - relevant source files (main.go and money/money.go) are accessible
+        soft:
+        - service experiencing HTTP 500 errors
+        - stack trace points to main.go:294
+        negative:
+        - source code already inspected and no argument order defect found
+        - other root cause already confirmed
+      precondition: A mismatching currency codes panic is observed and the service
+        source files are accessible.
+      primary_path: GetSourceCode(app_name=<service_name>, file_path=money/money.go)
+        -> GetSourceCode(app_name=<service_name>, file_path=main.go)
+      alternative_paths:
+      - GetSourceCode(app_name=<service_name>, file_path=src/main.go) -> ListCodeFiles(app_name=<service_name>)
+        -> GetSourceCode(app_name=<service_name>, file_path=main.go)
+      - GetSourceCode(app_name=<service_name>, file_path=main.go)
+      - GetSourceCode(app_name=<service_name>, file_path=money/money.go) -> GetSourceCode(app_name=<service_name>,
+        file_path=main.go) -> GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=main.go)
+      expected_evidence_output:
+      - source_code_evidence
+      - wrong_argument_order_confirmed
+      - root_cause_confirmed
+      - swapped_arguments
+      candidate_decision_made:
+      - condition: Source code shows userID and userCurrency arguments swapped in
+          PlaceOrder.
+        decision: root_cause=code_wrong_argument_order
+        evidence_output:
+        - wrong_argument_order_confirmed
+        - root_cause_confirmed
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case4_a4
+        - deepseek-v3.2-codedefect-case3_a4
+        - gpt-5-ca-codedefect-case3_a5
+        - deepseek-v3.2-codedefect-case1_a4
+        - deepseek-v3.2-codedefect-case2_a5
+        - gemini-2.5-pro-codedefect-case3_a3
+      quality: clean
+      quality_note: Merged from m6 (clean atom).
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case4_a4
+      - deepseek-v3.2-codedefect-case3_a4
+      - gpt-5-ca-codedefect-case3_a5
+      - deepseek-v3.2-codedefect-case1_a4
+      - deepseek-v3.2-codedefect-case2_a5
+      - gemini-2.5-pro-codedefect-case3_a3
+  code_wrong_return:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Check pod health and active alerts to detect any pod-level
+        issues or to identify the failing service/endpoint.
+      merged_description: Check pod health and fetch active alerts to assess pod status
+        and locate failing service.
+      when_to_load:
+        hard:
+        - service availability disruption is reported
+        - no baseline pod and alert evidence collected
+        soft: []
+        negative:
+        - pod and alert baseline already collected
+        - failing service or endpoint already identified
+        - failing pod already identified
+      precondition: Service disruption reported; pod health and alert baseline not
+        yet collected.
+      primary_path: GetResources(resource_type=pods, namespace=boutique)
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true) ->
+        GetAlerts()
+      expected_evidence_output:
+      - pod_health_status
+      - active_alerts
+      - failing_service_or_endpoint_identified
+      candidate_decision_made:
+      - condition: All pods show Running and Ready status with no restarts.
+        decision: pod_health_status=healthy; no pod-level issue; redirect to service-level
+          investigation
+        evidence_output:
+        - pod_health_status=healthy
+        - no_pod_level_issue
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case26_a1
+        - gpt-5-ca-codedefect-case27_a1
+        - qwen3.5-plus-codedefect-case27_a1
+        - deepseek-v3.2-codedefect-case56_a1
+        - deepseek-v3.2-codedefect-case57_a1
+      - condition: Alerts show a downstream service with AVAILABILITY_MISSING and
+          a checkout endpoint returning 500 errors.
+        decision: failing_service_or_endpoint=<service_name> HTTP 500
+        evidence_output:
+        - failing_service_or_endpoint=<service_name>
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case26_a1
+        - gpt-5-ca-codedefect-case27_a1
+        - qwen3.5-plus-codedefect-case27_a1
+        - deepseek-v3.2-codedefect-case56_a1
+        - deepseek-v3.2-codedefect-case57_a1
+      - condition: Alerts show <service_name> HTTP 400/503 errors and <service_name>
+          AVAILABILITY_MISSING.
+        decision: failing_services=<service_name>, <service_name>
+        evidence_output:
+        - failing_services=<service_name>
+        - failing_services=<service_name>
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case26_a1
+        - gpt-5-ca-codedefect-case27_a1
+        - qwen3.5-plus-codedefect-case27_a1
+        - deepseek-v3.2-codedefect-case56_a1
+        - deepseek-v3.2-codedefect-case57_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case26_a1
+      - gpt-5-ca-codedefect-case27_a1
+      - qwen3.5-plus-codedefect-case27_a1
+      - deepseek-v3.2-codedefect-case56_a1
+      - deepseek-v3.2-codedefect-case57_a1
+    - merged_id: m2
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm a code defect (unconditional error return) in the
+        suspected service's source code.
+      merged_description: Inspect source code of suspected service to verify if it
+        contains an unconditional error return matching the observed error pattern.
+      when_to_load:
+        hard:
+        - suspected service/function has been identified
+        - source code is accessible
+        - a specific runtime error pattern is observed
+        - source code of the service has not been inspected
+        soft:
+        - upstream deployment configuration verified correct
+        - downstream dependency is healthy
+        - persistent 500 errors from upstream
+        negative:
+        - source code already inspected
+        - another root cause already confirmed
+      precondition: Suspected service identified, error pattern observed, source code
+        inspection needed.
+      primary_path: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=main.go)
+      alternative_paths:
+      - GetSourceCode(app_name=<service_name>, file_path=main.go)
+      - GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=handlers.go)
+      expected_evidence_output:
+      - source_code_evidence
+      - code_defect_pattern
+      - code_wrong_return_confirmed
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: Source code shows an unconditional error return after a successful
+          downstream call.
+        decision: root_cause_confirmed=code_wrong_return
+        evidence_output:
+        - code_wrong_return_confirmed
+        - root_cause_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case27_a6
+        - gpt-5-ca-codedefect-case26_a7
+        - gpt-5-ca-codedefect-case27_a10
+        - deepseek-v3.2-codedefect-case56_a5
+        - deepseek-v3.2-codedefect-case57_a6
+      - condition: Source code shows an unconditional error assignment/return after
+          a successful operation, matching observed error string.
+        decision: root_cause=code_wrong_return
+        evidence_output:
+        - code_wrong_return_confirmed
+        - root_cause_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case27_a6
+        - gpt-5-ca-codedefect-case26_a7
+        - gpt-5-ca-codedefect-case27_a10
+        - deepseek-v3.2-codedefect-case56_a5
+        - deepseek-v3.2-codedefect-case57_a6
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case27_a6
+      - gpt-5-ca-codedefect-case26_a7
+      - gpt-5-ca-codedefect-case27_a10
+      - deepseek-v3.2-codedefect-case56_a5
+      - deepseek-v3.2-codedefect-case57_a6
+    - merged_id: m3
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Rule out common infrastructure misconfigurations (pod health,
+        service setup, connectivity, label alignment) as cause of disruption.
+      merged_description: Check pod readiness, retrieve Service YAML, test connectivity
+        to a service, and retrieve Deployment YAML to verify label alignment.
+      when_to_load:
+        hard:
+        - service availability disruption is reported
+        - no baseline infrastructure checks performed
+        soft: []
+        negative:
+        - baseline infrastructure checks already performed
+        - failing pod already identified
+      precondition: Service disruption reported; baseline infrastructure checks not
+        yet done.
+      primary_path: GetResources(resource_type=pods, namespace=boutique) -> GetResources(resource_type=services,
+        namespace=boutique, output_yaml=true) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=5000, namespace=boutique) -> GetResources(resource_type=deployments,
+        namespace=boutique, output_yaml=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - pod_health_status
+      - service_configuration_selectors
+      - connectivity_status
+      - deployment_label_alignment
+      candidate_decision_made:
+      - condition: All pods healthy, service selectors consistent, connectivity succeeds,
+          deployment labels match.
+        decision: infrastructure_cause_excluded; redirect to application-level investigation
+        evidence_output:
+        - infrastructure_cause_excluded
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case28_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case28_a1
+    - merged_id: m4
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Verify whether Kubernetes Services are correctly configured
+        with selectors and ports, ruling out service-level misconfiguration.
+      merged_description: Retrieve Service YAML and inspect selectors and ports.
+      when_to_load:
+        hard:
+        - all pods are Running and Ready
+        - service configuration not yet verified
+        soft: []
+        negative:
+        - service configuration already verified
+        - pod health not confirmed
+      precondition: Pod health confirmed; service configuration not yet checked.
+      primary_path: GetResources(resource_type=services, namespace=boutique, output_yaml=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_configuration_summary
+      candidate_decision_made:
+      - condition: Service YAML shows selectors matching pod labels and ports as expected.
+        decision: service_configuration_ok; no misconfiguration found
+        evidence_output:
+        - service_configuration_ok
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case26_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case26_a2
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Inspect logs across multiple services to localize the failing
+        service and operation.
+      merged_description: Retrieve error and recent logs from <service_name>, payment,
+        and checkout services to trace the failure chain.
+      when_to_load:
+        hard:
+        - infrastructure checks show healthy pods and service configs are consistent
+        - no misconfigurations detected
+        - the failing service has not yet been localized
+        soft:
+        - checkout/order processing failure symptom
+        negative:
+        - failing service already identified
+        - logs for critical services already inspected
+      precondition: Infra and service configs are clean; failure source needs localization
+        via application logs.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+        -> GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetRecentLogs(namespace=boutique,
+        service_name=<service_name>)
+      alternative_paths:
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetErrorLogs(namespace=boutique,
+        service_name=<service_name>) -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+        -> GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      expected_evidence_output:
+      - failing_service
+      - failure_operation
+      - error_pattern
+      candidate_decision_made:
+      - condition: '<service_name> error logs consistently show ''failed to charge
+          card: charge card error''; downstream services logs clean.'
+        decision: failing_service=checkout; failure_operation=charge_card
+        evidence_output:
+        - failing_service=checkout
+        - failure_operation=charge_card
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case26_a5
+        - gpt-5-ca-codedefect-case28_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case26_a5
+      - gpt-5-ca-codedefect-case28_a2
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Inspect source code of a service to exclude it as containing
+        the code defect causing the failure.
+      merged_description: List code files and read main handler to verify absence
+        of blocking or error-injection logic.
+      when_to_load:
+        hard:
+        - a service's logs are clean or show only incoming requests without errors
+        - the failure persists despite normal service operation
+        - the service's source code has not been inspected
+        soft:
+        - '''charge card error'' error pattern'
+        - '''product id not specified'' error pattern'
+        negative:
+        - source code already inspected for this service
+        - the failure is already explained by another component
+      precondition: A service's logs are clean but failure persists; source code inspection
+        is next.
+      primary_path: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=email_server.py)
+      alternative_paths:
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=charge.js) -> GetSourceCode(app_name=<service_name>, file_path=server.js)
+      - ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=product_catalog.go)
+      expected_evidence_output:
+      - code_defect_exclusion
+      - service_logic_verified
+      candidate_decision_made:
+      - condition: Source code inspection shows correct logic, no defect explaining
+          the failure.
+        decision: code_defect_excluded
+        evidence_output:
+        - code_defect_excluded
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case27_a3
+        - gpt-5-ca-codedefect-case28_a3
+        - deepseek-v3.2-codedefect-case57_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case27_a3
+      - gpt-5-ca-codedefect-case28_a3
+      - deepseek-v3.2-codedefect-case57_a4
+    - merged_id: m7
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect deployment configuration of a service to detect misconfig
+        or suspicious settings.
+      merged_description: Retrieve deployment YAML of the suspected service and examine
+        environment variables, selectors, ports, and images.
+      when_to_load:
+        hard:
+        - a service is suspected of having a configuration issue
+        - its deployment configuration has not been inspected
+        soft:
+        - pod health is normal
+        - preceding config checks showed no misconfig in other parts
+        negative:
+        - deployment config already inspected
+        - a misconfig has already been confirmed as root cause
+      precondition: A service's deployment configuration is suspected to contain a
+        misconfig and has not been examined.
+      primary_path: GetResources(resource_type=services, namespace=boutique, output_yaml=true)
+      alternative_paths:
+      - GetAppYAML(app_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>)
+      expected_evidence_output:
+      - env_variable_suspicion
+      - config_consistency
+      candidate_decision_made:
+      - condition: Deployment contains an environment variable pointing to a non-existent
+          service.
+        decision: env_var_misconfig_found; suspect <service_name>
+        evidence_output:
+        - env_var_misconfig_found
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case27_a2
+        - gpt-5-ca-codedefect-case27_a3
+        - gpt-5-ca-codedefect-case27_a7
+      - condition: Service definition selectors/ports consistent and deployment appears
+          correct.
+        decision: config_consistent; no misconfig found
+        evidence_output:
+        - config_consistent
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case27_a2
+        - gpt-5-ca-codedefect-case27_a3
+        - gpt-5-ca-codedefect-case27_a7
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case27_a2
+      - gpt-5-ca-codedefect-case27_a3
+      - gpt-5-ca-codedefect-case27_a7
+    - merged_id: m8
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify downstream service port mapping matches deployment
+        configuration.
+      merged_description: Retrieve downstream Service and Deployment YAML and compare
+        port configuration.
+      when_to_load:
+        hard:
+        - downstream service source code inspected and no defect found
+        - service still unavailable
+        - port mapping not yet verified
+        soft: []
+        negative:
+        - port mapping already verified
+        - service is available
+      precondition: Downstream source code normal but service still unavailable; suspect
+        config mismatch.
+      primary_path: GetResources(resource_type=services, namespace=boutique, name=<service_name>)
+        -> GetResources(resource_type=deployments, namespace=boutique, name=<service_name>,
+        output_yaml=true) -> GetResources(resource_type=services, namespace=boutique,
+        name=<service_name>, output_yaml=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_port
+      - target_port
+      - container_port
+      - port_mapping_status
+      candidate_decision_made:
+      - condition: 'Service port mapping matches: targetPort equals containerPort,
+          service port consistent.'
+        decision: downstream_port_mapping_correct
+        evidence_output:
+        - port_mapping_correct
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case27_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case27_a4
+    - merged_id: m9
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Check upstream service's downstream address configuration.
+      merged_description: Retrieve upstream deployment YAML and inspect environment
+        variable for downstream service address.
+      when_to_load:
+        hard:
+        - downstream service port mapping verified correct
+        - downstream service source code normal
+        - service still failing
+        - upstream service address not yet checked
+        soft:
+        - hTTP 500 on checkout endpoint
+        negative:
+        - upstream address already verified
+        - service working
+      precondition: Downstream verified correct but failure persists; suspect upstream
+        address misconfiguration.
+      primary_path: GetAppYAML(app_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - upstream_dependency_config
+      - address_correctness
+      - redirect_to_source
+      candidate_decision_made:
+      - condition: Environment variable set to correct downstream service address
+          and port.
+        decision: upstream_address_correct
+        evidence_output:
+        - upstream_address_correct
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case27_a5
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case27_a5
+    - merged_id: m10
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify Deployment labels match Service selectors to ensure
+        endpoints generated.
+      merged_description: Compare Deployment pod template labels with Service selectors.
+      when_to_load:
+        hard:
+        - pods healthy
+        - services exist
+        - service configuration inspected
+        - suspecting endpoint issues
+        soft:
+        - no error logs from relevant service
+        negative:
+        - labels and selectors already verified
+        - endpoints confirmed working
+      precondition: Service YAML and pod health normal; suspect endpoints not generated
+        due to mismatched selectors.
+      primary_path: GetResources(resource_type=deployments, namespace=boutique, output_yaml=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - selector_match_confirmed
+      candidate_decision_made:
+      - condition: Deployment labels match Service selectors.
+        decision: selector_match_confirmed
+        evidence_output:
+        - selector_match_confirmed
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case26_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case26_a4
+    - merged_id: m11
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify target service deployment configuration matches service
+        definitions.
+      merged_description: Fetch target service deployment YAML and check port and
+        probe settings.
+      when_to_load:
+        hard:
+        - service definitions consistent
+        - target service deployment not yet verified
+        soft:
+        - <service_name> config correct
+        negative:
+        - target service deployment already verified
+        - target service available
+      precondition: Service definitions consistent; verify target service deployment
+        port/probe config.
+      primary_path: GetAppYAML(app_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - target_service_config_consistent
+      candidate_decision_made:
+      - condition: Container port and probes match service definition.
+        decision: target_service_config_consistent
+        evidence_output:
+        - target_service_config_consistent
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case27_a8
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case27_a8
+    - merged_id: m12
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the relevant source file in the failing service
+        for code defect investigation.
+      merged_description: List code files of the failing service to locate the file
+        implementing the suspected faulty logic.
+      when_to_load:
+        hard:
+        - failing service has been identified
+        - error evidence suggests a code-level defect in that service
+        - source code files have not yet been inspected
+        soft:
+        - charge card error observed in order-processing service
+        - product id not specified error in entrypoint service
+        - custom image used by service
+        negative:
+        - source file already located and code inspection has begun
+        - no code-level defect suspected
+        - failing service is unclear
+      precondition: A failing service is identified and code defect is suspected;
+        source files need to be listed.
+      primary_path: ListCodeFiles(app_name=<service_name>)
+      alternative_paths:
+      - ListCodeFiles(app_name=<service_name>)
+      expected_evidence_output:
+      - source_file_candidates
+      - primary_workflow_file
+      candidate_decision_made:
+      - condition: ListCodeFiles returned main workflow file for order-processing
+          service containing payment charge logic.
+        decision: primary_workflow_file=main order-processing workflow file
+        evidence_output:
+        - primary_workflow_file=order_processing_main
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case26_a6
+        - gpt-5-ca-codedefect-case28_a4
+        - deepseek-v3.2-codedefect-case56_a4
+      - condition: Code file listing returned main <service_name> workflow file with
+          description including cart retrieval, payment charge, and confirmation email.
+        decision: primary_workflow_file=main <service_name> workflow file
+        evidence_output:
+        - primary_workflow_file=<service_name>_main
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case26_a6
+        - gpt-5-ca-codedefect-case28_a4
+        - deepseek-v3.2-codedefect-case56_a4
+      - condition: File listing for entrypoint service shows a file with description
+          related to HTTP request handlers for product.
+        decision: primary_workflow_file=product handler file in entrypoint service
+        evidence_output:
+        - primary_workflow_file=entrypoint_product_handler
+        source_atom_ids:
+        - gpt-5-ca-codedefect-case26_a6
+        - gpt-5-ca-codedefect-case28_a4
+        - deepseek-v3.2-codedefect-case56_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-codedefect-case26_a6
+      - gpt-5-ca-codedefect-case28_a4
+      - deepseek-v3.2-codedefect-case56_a4
+    - merged_id: m13
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect logs and health of a suspected service to classify
+        failure reason or rule out service-level issues.
+      merged_description: Retrieve error/recent logs and check connectivity and dependencies
+        of the suspected service.
+      when_to_load:
+        hard:
+        - a specific service is suspected or flagged as the cause of observed failures
+        - service logs and health have not yet been inspected
+        soft:
+        - <service_name> 500/400 errors
+        - charge card failure mentioned
+        - alert indicating availability missing
+        negative:
+        - service logs and health already fully inspected
+        - root cause already identified
+      precondition: A service is suspected; its logs and health have not been examined.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths:
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetRecentLogs(namespace=boutique,
+        service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetRecentLogs(namespace=boutique,
+        service_name=<service_name>)
+      - GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetServiceDependencies(service_name=<service_name>)
+        -> CheckServiceConnectivity(service_name=<service_name>, port=8080, namespace=boutique)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=8080, namespace=boutique) -> CheckServiceConnectivity(service_name=<service_name>,
+        port=3550, namespace=boutique) -> GetRecentLogs(namespace=boutique, service_name=<service_name>)
+      expected_evidence_output:
+      - error_pattern
+      - failure_reason_hint
+      - service_health_status
+      - log_inspection_status
+      - connectivity_status
+      candidate_decision_made:
+      - condition: 'Error logs show ''failed to charge card: charge card error''.'
+        decision: charge_card_error_detected
+        evidence_output:
+        - charge_card_error_detected
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case27_a2
+        - gpt-5-ca-codedefect-case26_a3
+        - gpt-5-ca-codedefect-case27_a4
+        - gpt-5-ca-codedefect-case27_a5
+        - gpt-5-ca-codedefect-case27_a6
+        - deepseek-v3.2-codedefect-case56_a3
+        - deepseek-v3.2-codedefect-case57_a2
+        - deepseek-v3.2-codedefect-case57_a5
+        - gpt-5-ca-codedefect-case27_a9
+      - condition: Error logs show 'product id not specified'.
+        decision: <service_name>_bad_request_detected
+        evidence_output:
+        - <service_name>_bad_request_detected
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case27_a2
+        - gpt-5-ca-codedefect-case26_a3
+        - gpt-5-ca-codedefect-case27_a4
+        - gpt-5-ca-codedefect-case27_a5
+        - gpt-5-ca-codedefect-case27_a6
+        - deepseek-v3.2-codedefect-case56_a3
+        - deepseek-v3.2-codedefect-case57_a2
+        - deepseek-v3.2-codedefect-case57_a5
+        - gpt-5-ca-codedefect-case27_a9
+      - condition: No error logs found, but recent logs show only incoming requests
+          without completion.
+        decision: service_unresponsive_hang_possible
+        evidence_output:
+        - service_unresponsive_hang_possible
+        source_atom_ids:
+        - qwen3.5-plus-codedefect-case27_a2
+        - gpt-5-ca-codedefect-case26_a3
+        - gpt-5-ca-codedefect-case27_a4
+        - gpt-5-ca-codedefect-case27_a5
+        - gpt-5-ca-codedefect-case27_a6
+        - deepseek-v3.2-codedefect-case56_a3
+        - deepseek-v3.2-codedefect-case57_a2
+        - deepseek-v3.2-codedefect-case57_a5
+        - gpt-5-ca-codedefect-case27_a9
+      - condition: No error logs, connectivity successful, dependencies look normal;
+          recent logs show normal or startup-only activity.
+        decision: service_healthy_excluded_as_failure_cause
+        evidence_output:
+        - service_healthy_excluded
+        source_atom_ids:
+        - deepseek-v3.2-codedefect-case56_a2
+        - deepseek-v3.2-codedefect-case57_a3
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-codedefect-case27_a2
+      - gpt-5-ca-codedefect-case26_a3
+      - gpt-5-ca-codedefect-case27_a4
+      - gpt-5-ca-codedefect-case27_a5
+      - gpt-5-ca-codedefect-case27_a6
+      - deepseek-v3.2-codedefect-case56_a3
+      - deepseek-v3.2-codedefect-case57_a2
+      - deepseek-v3.2-codedefect-case57_a5
+      - gpt-5-ca-codedefect-case27_a9
+      - deepseek-v3.2-codedefect-case56_a2
+      - deepseek-v3.2-codedefect-case57_a3

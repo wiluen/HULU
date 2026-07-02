@@ -1,0 +1,33 @@
+atom_id: shared.inspect_crash_evidence
+name: inspect_crash_evidence
+intent: 'Classify the observable crash mechanism by inspecting the affected pod''s last termination state,
+  events, volume and liveness-probe configuration, and crash logs before exposing a root-cause confirmation
+  branch.
+
+  '
+core_action: 'DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>) -> GetRecentLogs(namespace=<namespace>,
+  service_name=<failing_service>)
+
+  '
+optional_actions:
+- DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+- GetErrorLogs(namespace=<namespace>, service_name=<failing_service>)
+- DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>) -> GetErrorLogs(namespace=<namespace>,
+  service_name=<failing_service>)
+expected_evidence:
+- container_exit_code
+- container_termination_reason
+- pod_events
+- pod_restart_counts
+- volume_mount_details
+- liveness_probe_config
+- container_port
+- probe_failure_events
+- crash_log_message
+- panic_message
+- stack_trace_present
+- permission_denied_indicator
+- probe_port_mismatch_suspected
+- probe_protocol_mismatch_suspected
+- repeated_probe_timeout
+- oom_killed

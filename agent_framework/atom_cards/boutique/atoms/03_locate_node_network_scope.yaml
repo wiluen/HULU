@@ -1,0 +1,20 @@
+atom_id: shared.locate_node_network_scope
+name: locate_node_network_scope
+intent: 'Identify the node and affected services associated with observable node-network degradation or
+  cross-node traffic-quality differences.
+
+  '
+core_action: 'GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>,
+  output_wide=true) -> GetClusterConfiguration()
+
+  '
+optional_actions:
+- GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+- GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+expected_evidence:
+- performance_alert_summary
+- anomalous_node
+- affected_services
+- pod_node_mapping
+- node_health_status
+- node_network_evidence

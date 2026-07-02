@@ -1,0 +1,15 @@
+atom_id: performance.exclude_latency_application_errors
+name: exclude_latency_application_errors
+intent: 'Exclude application-level errors by inspecting error logs for the anomalous service selected
+  from latency alerts.
+
+  '
+core_action: GetErrorLogs(namespace=<namespace>, service_name=<dominant_latency_service>)
+optional_actions:
+- GetErrorLogs(namespace=<namespace>, service_name=<secondary_latency_service>)
+- GetErrorLogs(namespace=<namespace>, service_name=<dominant_latency_service>) -> GetErrorLogs(namespace=<namespace>,
+  service_name=<dependent_service>)
+expected_evidence:
+- application_error_status
+- error_logs_empty
+- application_errors_excluded

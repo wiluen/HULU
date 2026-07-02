@@ -1,0 +1,402 @@
+system: trainticket
+fault_category: startup
+root_causes:
+  missing_secret_binding:
+    backbone_path:
+    - m2
+    - m5
+    - m6
+    trace_count: 48
+    backbone_edges:
+    - from: m2
+      to: m5
+      frequency: 40
+      support: 0.833
+      on_backbone: true
+    - from: m5
+      to: m6
+      frequency: 9
+      support: 0.188
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m2
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate a workload pod blocked during startup and record its
+        container waiting reason.
+      merged_description: List namespace pods, optionally correlate them with deployment
+        readiness or alerts, and identify the pod in CreateContainerConfigError.
+      when_to_load:
+        hard:
+        - a service availability disruption is under investigation
+        - no startup-failed pod has been localized
+        soft:
+        - HTTP 5xx alerts
+        - an alerted service is known
+        - partial service unreachability
+        negative:
+        - a startup-failed pod is already identified
+        - all workload pods are Running and Ready
+      precondition: The incident is scoped to an application disruption, but the failing
+        workload pod is unknown.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=train-ticket, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket)
+      - GetResources(resource_type=deployments, namespace=train-ticket) -> GetResources(resource_type=pods,
+        namespace=train-ticket)
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=<alerted_service>)
+        -> GetResources(resource_type=pods, namespace=train-ticket, show_labels=true)
+      expected_evidence_output:
+      - startup_failed_pod
+      - container_waiting_reason
+      - affected_deployment_health
+      - required_secret_reference
+      - required_configmap_reference
+      candidate_decision_made:
+      - condition: A non-ready pod is found with container waiting reason CreateContainerConfigError.
+        decision: startup_failed_pod_identified=true; inspect pod configuration and
+          events
+        evidence_output:
+        - startup_failed_pod
+        - container_waiting_reason
+        source_atom_ids:
+        - qwen3.5-plus-startup-case1_a1
+        - qwen3.5-plus-startup-case3_a1
+        - qwen3.5-plus-startup-case4_a1
+        - qwen3.5-plus-startup-case5_a2
+        - qwen3.5-plus-startup-case6_a1
+        - qwen3.5-plus-startup-case8_a1
+        - qwen3.5-plus-startup-case9_a1
+        - qwen3.5-plus-startup-case10_a1
+        - qwen3.5-plus-startup-case11_a1
+        - gpt-5-ca-startup-case1_a1
+        - gpt-5-ca-startup-case2_a1
+        - gpt-5-ca-startup-case3_a1
+        - gpt-5-ca-startup-case4_a1
+        - gpt-5-ca-startup-case5_a1
+        - gpt-5-ca-startup-case7_a1
+        - gpt-5-ca-startup-case8_a1
+        - gpt-5-ca-startup-case9_a2
+        - gpt-5-ca-startup-case10_a2
+        - gpt-5-ca-startup-case11_a1
+        - gpt-5-ca-startup-case12_a1
+        - deepseek-v3.2-startup-case2_a1
+        - deepseek-v3.2-startup-case3_a2
+        - deepseek-v3.2-startup-case4_a2
+        - deepseek-v3.2-startup-case5_a2
+        - deepseek-v3.2-startup-case6_a2
+        - deepseek-v3.2-startup-case7_a2
+        - deepseek-v3.2-startup-case8_a2
+        - deepseek-v3.2-startup-case9_a2
+        - deepseek-v3.2-startup-case10_a2
+        - deepseek-v3.2-startup-case12_a2
+        - gemini-2.5-pro-startup-case1_a1
+        - gemini-2.5-pro-startup-case2_a1
+        - gemini-2.5-pro-startup-case3_a1
+        - gemini-2.5-pro-startup-case4_a1
+        - gemini-2.5-pro-startup-case5_a2
+        - gemini-2.5-pro-startup-case6_a1
+        - gemini-2.5-pro-startup-case7_a1
+        - gemini-2.5-pro-startup-case8_a2
+        - gemini-2.5-pro-startup-case9_a1
+        - gemini-2.5-pro-startup-case10_a1
+        - gemini-2.5-pro-startup-case11_a1
+      - condition: Deployment inspection and pod status identify CreateContainerConfigError
+          plus required Secret or ConfigMap references.
+        decision: startup_failed_pod_identified=true; workload_configuration_references_identified=true
+        evidence_output:
+        - startup_failed_pod
+        - container_waiting_reason
+        - required_secret_reference
+        - required_configmap_reference
+        source_atom_ids:
+        - deepseek-v3.2-startup-case1_a2
+      quality: clean
+      quality_note: 'Manually reviewed: pod localization is separated from pod-detail
+        confirmation.'
+      source_atom_ids:
+      - qwen3.5-plus-startup-case1_a1
+      - qwen3.5-plus-startup-case3_a1
+      - qwen3.5-plus-startup-case4_a1
+      - qwen3.5-plus-startup-case5_a2
+      - qwen3.5-plus-startup-case6_a1
+      - qwen3.5-plus-startup-case8_a1
+      - qwen3.5-plus-startup-case9_a1
+      - qwen3.5-plus-startup-case10_a1
+      - qwen3.5-plus-startup-case11_a1
+      - gpt-5-ca-startup-case1_a1
+      - gpt-5-ca-startup-case2_a1
+      - gpt-5-ca-startup-case3_a1
+      - gpt-5-ca-startup-case4_a1
+      - gpt-5-ca-startup-case5_a1
+      - gpt-5-ca-startup-case7_a1
+      - gpt-5-ca-startup-case8_a1
+      - gpt-5-ca-startup-case9_a2
+      - gpt-5-ca-startup-case10_a2
+      - gpt-5-ca-startup-case11_a1
+      - gpt-5-ca-startup-case12_a1
+      - deepseek-v3.2-startup-case2_a1
+      - deepseek-v3.2-startup-case3_a2
+      - deepseek-v3.2-startup-case4_a2
+      - deepseek-v3.2-startup-case5_a2
+      - deepseek-v3.2-startup-case6_a2
+      - deepseek-v3.2-startup-case7_a2
+      - deepseek-v3.2-startup-case8_a2
+      - deepseek-v3.2-startup-case9_a2
+      - deepseek-v3.2-startup-case10_a2
+      - deepseek-v3.2-startup-case12_a2
+      - gemini-2.5-pro-startup-case1_a1
+      - gemini-2.5-pro-startup-case2_a1
+      - gemini-2.5-pro-startup-case3_a1
+      - gemini-2.5-pro-startup-case4_a1
+      - gemini-2.5-pro-startup-case5_a2
+      - gemini-2.5-pro-startup-case6_a1
+      - gemini-2.5-pro-startup-case7_a1
+      - gemini-2.5-pro-startup-case8_a2
+      - gemini-2.5-pro-startup-case9_a1
+      - gemini-2.5-pro-startup-case10_a1
+      - gemini-2.5-pro-startup-case11_a1
+      - deepseek-v3.2-startup-case1_a2
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect the failing pod configuration and events to classify
+        CreateContainerConfigError.
+      merged_description: Describe the localized pod and correlate its required Secret
+        reference with kubelet NotFound events.
+      when_to_load:
+        hard:
+        - startup_failed_pod is identified
+        - container_waiting_reason is CreateContainerConfigError
+        - pod configuration and startup events have not been inspected
+        soft:
+        - the affected workload may depend on a Secret or ConfigMap
+        negative:
+        - the pod configuration and events are already captured
+        - the pod is Running and Ready
+      precondition: A specific pod is blocked in CreateContainerConfigError and its
+        detailed configuration evidence is unknown.
+      primary_path: DescribeResource(resource_type=pod, name=<startup_failed_pod>,
+        namespace=train-ticket)
+      alternative_paths: []
+      expected_evidence_output:
+      - required_secret_reference
+      - secret_reference_optional_status
+      - secret_not_found_event
+      - container_configuration_error_detail
+      candidate_decision_made:
+      - condition: Pod configuration references a required Secret and kubelet events
+          report that the same Secret was not found.
+        decision: missing_secret_binding_confirmed_from_pod_evidence=true
+        evidence_output:
+        - required_secret_reference
+        - secret_reference_optional_status
+        - secret_not_found_event
+        source_atom_ids:
+        - qwen3.5-plus-startup-case1_a2
+        - qwen3.5-plus-startup-case3_a2
+        - qwen3.5-plus-startup-case4_a2
+        - qwen3.5-plus-startup-case5_a3
+        - qwen3.5-plus-startup-case6_a2
+        - qwen3.5-plus-startup-case8_a2
+        - qwen3.5-plus-startup-case9_a2
+        - qwen3.5-plus-startup-case10_a2
+        - gpt-5-ca-startup-case1_a2
+        - gpt-5-ca-startup-case2_a2
+        - gpt-5-ca-startup-case3_a2
+        - gpt-5-ca-startup-case5_a2
+        - gpt-5-ca-startup-case7_a2
+        - gpt-5-ca-startup-case8_a2
+        - gpt-5-ca-startup-case9_a3
+        - gpt-5-ca-startup-case11_a2
+        - gpt-5-ca-startup-case12_a2
+        - deepseek-v3.2-startup-case2_a3
+        - deepseek-v3.2-startup-case3_a3
+        - gemini-2.5-pro-startup-case1_a2
+        - gemini-2.5-pro-startup-case2_a2
+        - gemini-2.5-pro-startup-case3_a2
+        - gemini-2.5-pro-startup-case4_a2
+        - gemini-2.5-pro-startup-case7_a2
+        - gemini-2.5-pro-startup-case8_a3
+        - gemini-2.5-pro-startup-case9_a2
+        - gemini-2.5-pro-startup-case11_a2
+        - gemini-2.5-pro-startup-case12_a5
+        - qwen3.5-plus-startup-case2_a2
+        - qwen3.5-plus-startup-case7_a2
+        - qwen3.5-plus-startup-case11_a2
+        - qwen3.5-plus-startup-case12_a3
+        - gpt-5-ca-startup-case4_a2
+        - gpt-5-ca-startup-case6_a2
+        - gpt-5-ca-startup-case10_a3
+        - deepseek-v3.2-startup-case4_a3
+        - deepseek-v3.2-startup-case5_a3
+        - deepseek-v3.2-startup-case6_a3
+        - deepseek-v3.2-startup-case7_a3
+        - deepseek-v3.2-startup-case8_a3
+        - deepseek-v3.2-startup-case9_a3
+        - deepseek-v3.2-startup-case10_a3
+        - deepseek-v3.2-startup-case11_a2
+        - deepseek-v3.2-startup-case12_a3
+        - gemini-2.5-pro-startup-case5_a3
+        - gemini-2.5-pro-startup-case6_a2
+        - gemini-2.5-pro-startup-case10_a2
+      quality: clean
+      quality_note: Manually split from the former confirmation atom to preserve the
+        pod-inspection evidence state.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case1_a2
+      - qwen3.5-plus-startup-case3_a2
+      - qwen3.5-plus-startup-case4_a2
+      - qwen3.5-plus-startup-case5_a3
+      - qwen3.5-plus-startup-case6_a2
+      - qwen3.5-plus-startup-case8_a2
+      - qwen3.5-plus-startup-case9_a2
+      - qwen3.5-plus-startup-case10_a2
+      - gpt-5-ca-startup-case1_a2
+      - gpt-5-ca-startup-case2_a2
+      - gpt-5-ca-startup-case3_a2
+      - gpt-5-ca-startup-case5_a2
+      - gpt-5-ca-startup-case7_a2
+      - gpt-5-ca-startup-case8_a2
+      - gpt-5-ca-startup-case9_a3
+      - gpt-5-ca-startup-case11_a2
+      - gpt-5-ca-startup-case12_a2
+      - deepseek-v3.2-startup-case2_a3
+      - deepseek-v3.2-startup-case3_a3
+      - gemini-2.5-pro-startup-case1_a2
+      - gemini-2.5-pro-startup-case2_a2
+      - gemini-2.5-pro-startup-case3_a2
+      - gemini-2.5-pro-startup-case4_a2
+      - gemini-2.5-pro-startup-case7_a2
+      - gemini-2.5-pro-startup-case8_a3
+      - gemini-2.5-pro-startup-case9_a2
+      - gemini-2.5-pro-startup-case11_a2
+      - gemini-2.5-pro-startup-case12_a5
+      - qwen3.5-plus-startup-case2_a2
+      - qwen3.5-plus-startup-case7_a2
+      - qwen3.5-plus-startup-case11_a2
+      - qwen3.5-plus-startup-case12_a3
+      - gpt-5-ca-startup-case4_a2
+      - gpt-5-ca-startup-case6_a2
+      - gpt-5-ca-startup-case10_a3
+      - deepseek-v3.2-startup-case4_a3
+      - deepseek-v3.2-startup-case5_a3
+      - deepseek-v3.2-startup-case6_a3
+      - deepseek-v3.2-startup-case7_a3
+      - deepseek-v3.2-startup-case8_a3
+      - deepseek-v3.2-startup-case9_a3
+      - deepseek-v3.2-startup-case10_a3
+      - deepseek-v3.2-startup-case11_a2
+      - deepseek-v3.2-startup-case12_a3
+      - gemini-2.5-pro-startup-case5_a3
+      - gemini-2.5-pro-startup-case6_a2
+      - gemini-2.5-pro-startup-case10_a2
+    - merged_id: m6
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Independently verify that the required Secret referenced
+        by the failing workload does not exist.
+      merged_description: Query the required Secret directly or compare namespace
+        Secrets with the workload reference and related dependencies.
+      when_to_load:
+        hard:
+        - required_secret_reference is identified
+        - the referenced Secret existence has not been independently checked
+        soft:
+        - pod events report the referenced Secret was not found
+        - a similarly named Secret suggests a naming mismatch
+        negative:
+        - the referenced Secret existence is already verified
+        - the referenced Secret exists and is readable
+      precondition: The failing workload's required Secret name is known, but namespace-level
+        existence evidence is incomplete.
+      primary_path: GetResources(resource_type=secrets, namespace=train-ticket, name=<required_secret>)
+      alternative_paths:
+      - GetResources(resource_type=secrets, namespace=train-ticket)
+      - GetResources(resource_type=secrets, namespace=train-ticket) -> GetResources(resource_type=deployments,
+        namespace=train-ticket, name=<affected_workload>, output_yaml=true)
+      - GetResources(resource_type=secrets, namespace=train-ticket, name=<required_secret>)
+        -> GetResources(resource_type=configmaps, namespace=train-ticket, name=<referenced_configmap>)
+        -> GetResources(resource_type=secrets, namespace=train-ticket)
+      expected_evidence_output:
+      - secret_existence_status
+      - workload_secret_reference_confirmation
+      - configmap_existence_status
+      - secret_name_discrepancy
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: Direct lookup of the required Secret returns NotFound.
+        decision: missing_secret_binding_confirmed=true
+        evidence_output:
+        - secret_existence_status
+        - root_cause_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-startup-case9_a4
+        - deepseek-v3.2-startup-case2_a2
+        - deepseek-v3.2-startup-case7_a4
+        - deepseek-v3.2-startup-case10_a4
+        - deepseek-v3.2-startup-case11_a3
+      - condition: The required Secret is absent from the namespace Secret listing,
+          optionally with a similarly named Secret present.
+        decision: missing_secret_binding_confirmed=true; possible_secret_name_mismatch_recorded
+        evidence_output:
+        - secret_existence_status
+        - secret_name_discrepancy
+        - root_cause_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-startup-case5_a4
+        - deepseek-v3.2-startup-case6_a4
+        - deepseek-v3.2-startup-case12_a4
+      - condition: The workload explicitly references the required Secret and the
+          namespace Secret listing does not contain it.
+        decision: missing_secret_binding_confirmed=true; workload_reference_correlated=true
+        evidence_output:
+        - workload_secret_reference_confirmation
+        - secret_existence_status
+        - root_cause_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-startup-case8_a4
+        - deepseek-v3.2-startup-case4_a4
+      - condition: The required Secret is absent while the workload's referenced ConfigMap
+          and other dependencies exist.
+        decision: missing_secret_binding_confirmed=true; alternate_configuration_dependency_excluded
+        evidence_output:
+        - secret_existence_status
+        - configmap_existence_status
+        - root_cause_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-startup-case1_a3
+      quality: clean
+      quality_note: Manually split from the former confirmation atom to preserve independent
+        Secret-verification evidence.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case1_a3
+      - deepseek-v3.2-startup-case5_a4
+      - deepseek-v3.2-startup-case8_a4
+      - deepseek-v3.2-startup-case9_a4
+      - deepseek-v3.2-startup-case2_a2
+      - deepseek-v3.2-startup-case4_a4
+      - deepseek-v3.2-startup-case6_a4
+      - deepseek-v3.2-startup-case7_a4
+      - deepseek-v3.2-startup-case10_a4
+      - deepseek-v3.2-startup-case11_a3
+      - deepseek-v3.2-startup-case12_a4
+    stats:
+      traces: 48
+      total_edges: 15
+      total_transitions: 80
+      unmapped_atoms: 11
+      skipped_candidate_files: 0
+      entry_nodes:
+        m2: 27
+        m1: 19
+        m5: 2
+      exit_nodes:
+        m5: 37
+        m6: 6
+        m8: 2
+        m11: 1
+        m7: 1
+        m9: 1
+      backbone_length: 3

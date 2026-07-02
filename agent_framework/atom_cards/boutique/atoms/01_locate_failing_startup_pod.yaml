@@ -1,0 +1,15 @@
+atom_id: startup.locate_failing_startup_pod
+name: locate_failing_startup_pod
+intent: Locate the failing pod causing service disruption by inspecting pod readiness and status reasons
+  in the application namespace.
+core_action: GetResources(resource_type=pods, namespace=<namespace>)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+- GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>)
+- GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+- GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<namespace>)
+expected_evidence:
+- active_alerts_status
+- pod_health_status
+- pod_status_summary
+- failing_pod_identified

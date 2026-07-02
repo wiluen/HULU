@@ -1,0 +1,20 @@
+atom_id: shared.inspect_memory_exhaustion_mechanism
+name: inspect_memory_exhaustion_mechanism
+intent: 'Establish whether OOMKilled or exit code 137 is the container termination mechanism and collect
+  the observed memory limit without deciding whether configuration or application code caused the exhaustion.
+
+  '
+core_action: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+optional_actions:
+- DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>) -> GetRecentLogs(namespace=<namespace>,
+  service_name=<failing_service>)
+- GetErrorLogs(namespace=<namespace>, service_name=<failing_service>)
+expected_evidence:
+- container_termination_reason
+- container_exit_code
+- pod_events
+- container_state
+- container_memory_limit
+- oom_kill_event
+- memory_exhaustion_mechanism
+- resource_configuration_check_needed

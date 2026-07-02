@@ -1,0 +1,1880 @@
+system: boutique
+fault_category: infrastructure
+root_causes:
+  containerd_unavailable:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the unhealthy node causing service disruption by inspecting
+        pod and node health.
+      merged_description: List pods in the namespace, then inspect node conditions
+        to identify the NotReady node.
+      when_to_load:
+        hard:
+        - service disruption reported
+        - node responsible for disruption not yet identified
+        soft:
+        - partial service unreachability
+        - namespace boutique reported
+        - no prior diagnostic evidence collected
+        negative:
+        - failing node already identified
+        - node health already confirmed
+      precondition: Service disruption reported; no node-level health evidence collected.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true) ->
+        GetClusterConfiguration()
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      expected_evidence_output:
+      - failing_node_identified
+      - node_health_status
+      - pod_health_status
+      - node_assignment
+      candidate_decision_made:
+      - condition: One worker node is NotReady with not-ready taints; pods on that
+          node are stuck in Init state.
+        decision: failing_node_identified=true, node_health_status=NotReady, node_taints=not-ready
+        evidence_output:
+        - failing_node_identified
+        - node_health_status=NotReady
+        - node_taints=not-ready
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case1_a1
+        - qwen3.5-plus-infrastructure-case5_a1
+        - deepseek-v3.2-infrastructure-case4_a1
+      quality: clean
+      quality_note: Preserved from intermediate merge.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case1_a1
+      - qwen3.5-plus-infrastructure-case5_a1
+      - deepseek-v3.2-infrastructure-case4_a1
+    - merged_id: m2
+      action_verb: locate
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the NotReady node causes pod failures by mapping
+        impacted pods to that node.
+      merged_description: List pods with wide output to verify failing pods are scheduled
+        on the NotReady node.
+      when_to_load:
+        hard:
+        - a NotReady node has been identified
+        - impact of node unhealthiness on pods not yet verified
+        soft:
+        - pods may be in Init state
+        - namespace boutique
+        negative:
+        - pod scheduling already verified
+        - all pods are known healthy
+      precondition: A NotReady node is known; the mapping of affected pods to that
+        node has not been confirmed.
+      primary_path: GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - failing_node_confirmed
+      - pod_health_status
+      - pod_node_assignment
+      candidate_decision_made:
+      - condition: Multiple pods on the NotReady node are stuck in Init:0/1 status
+          without IPs.
+        decision: failing_node_confirmed=true, node_unhealthy_impact_confirmed
+        evidence_output:
+        - failing_node_confirmed
+        - node_unhealthy_impact_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case5_a2
+      quality: clean
+      quality_note: Preserved from intermediate merge.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case5_a2
+    - merged_id: m3
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Verify whether initial pod status reveals failing pods, detect
+        failure patterns, and guide next diagnostic steps.
+      merged_description: List pods in the target namespace to identify unhealthy
+        pods and detect failure patterns, including either a single stuck pod or multiple
+        pods stuck in Init/ContainerCreating on the same node.
+      when_to_load:
+        hard:
+        - service disruption reported
+        - pod health status in target namespace has not been checked
+        soft:
+        - one pod is stuck in Init, Pending, or ContainerCreating
+        - multiple pods are stuck in Init:0/1 or ContainerCreating
+        - pods on a particular node show the same symptom
+        - service availability disruption or partial service unreachability
+        negative:
+        - pod health status already collected in the target namespace
+      precondition: A service disruption is reported and no baseline pod health has
+        been collected.
+      primary_path: GetResources(resource_type=pods, namespace=boutique)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique)
+      - GetAlerts() -> GetClusterConfiguration()
+      expected_evidence_output:
+      - pod_health_status
+      - stuck_pod_pattern
+      - localized_failing_node
+      candidate_decision_made:
+      - condition: One or more pods are stuck in Init/ContainerCreating/Pending while
+          other pods are Running, optionally concentrated on a single node.
+        decision: stuck_pod_pattern_detected; localize affected pod(s) and node if
+          visible
+        evidence_output:
+        - stuck_pod_pattern
+        - localized_failing_node
+        source_atom_ids: &id001
+        - qwen3.5-plus-infrastructure-case2_a1
+        - qwen3.5-plus-infrastructure-case3_a1
+        - qwen3.5-plus-infrastructure-case4_a1
+        - gpt-5-ca-infrastructure-case1_a1
+        - gpt-5-ca-infrastructure-case2_a1
+        - gpt-5-ca-infrastructure-case3_a1
+        - gpt-5-ca-infrastructure-case4_a1
+        - gpt-5-ca-infrastructure-case5_a1
+        - deepseek-v3.2-infrastructure-case1_a1
+        - deepseek-v3.2-infrastructure-case2_a1
+        - deepseek-v3.2-infrastructure-case3_a1
+        - deepseek-v3.2-infrastructure-case5_a1
+        - gemini-2.5-pro-infrastructure-case1_a1
+        - gemini-2.5-pro-infrastructure-case2_a1
+        - gemini-2.5-pro-infrastructure-case3_a1
+        - gemini-2.5-pro-infrastructure-case4_a1
+        - gemini-2.5-pro-infrastructure-case5_a1
+      quality: clean
+      quality_note: Preserved from intermediate merge. Manually clarified that containerd_unavailable
+        may present as either a single stuck pod or multiple stuck pods.
+      source_atom_ids: *id001
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the health status of a suspected node to determine
+        if node-level infrastructure issues explain pod initialization failures.
+      merged_description: Get cluster configuration to inspect node status, conditions,
+        and taints.
+      when_to_load:
+        hard:
+        - a specific node has been identified as the suspected source of pod failures
+        - node health status (Ready/NotReady, conditions, taints) has not been inspected
+        soft:
+        - multiple pods on the node are stuck in Init:0/1
+        - service availability disruption
+        negative:
+        - node health status already inspected and known
+      precondition: A specific node is suspected to be problematic and its health
+        status needs assessment.
+      primary_path: GetClusterConfiguration()
+      alternative_paths: []
+      expected_evidence_output:
+      - node_status
+      - node_conditions
+      - node_taints
+      candidate_decision_made:
+      - condition: Node status is NotReady and node has not-ready taints.
+        decision: node_health=NotReady, node_has_not_ready_taints, node_infrastructure_issue_present
+        evidence_output:
+        - node_health=NotReady
+        - node_has_not_ready_taints
+        - node_infrastructure_issue_present
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case2_a2
+        - qwen3.5-plus-infrastructure-case3_a2
+      quality: clean
+      quality_note: Preserved from intermediate merge.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case2_a2
+      - qwen3.5-plus-infrastructure-case3_a2
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the reason for one or more pod initialization failures
+        by inspecting pod events.
+      merged_description: Describe a representative stuck pod to retrieve events and
+        identify whether init/container creation fails because containerd is unreachable.
+      when_to_load:
+        hard:
+        - one or more pods are stuck in Init, Pending, or ContainerCreating state
+        - the specific reason for pod initialization or container creation failure
+          is unknown
+        soft:
+        - a single pod is stuck on a node while other pods are Running
+        - multiple pods are stuck in Init:0/1
+        - pods on a particular node all show the same symptom
+        - service availability disruption
+        negative:
+        - pod initialization failure reason already identified
+        - pod is Running and Ready
+      precondition: At least one pod is stuck in Init/ContainerCreating/Pending and
+        the cause needs to be determined by inspecting pod events.
+      primary_path: DescribeResource(resource_type=pod, name=checkoutservice-dbcdcb5fb-hgk6l,
+        namespace=boutique)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=frontend-6778bd7b8b-gxx44, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=adservice-d68dfc56-bcmdq, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=adservice-d68dfc56-lbl9p, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=checkoutservice-dbcdcb5fb-4t69w,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=frontend-6778bd7b8b-gxx44)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=checkoutservice-dbcdcb5fb-hgk6l)
+      expected_evidence_output:
+      - pod_event_error_message
+      - failure_reason
+      - node_name
+      candidate_decision_made:
+      - condition: Pod events from a representative stuck pod show FailedCreatePodSandBox
+          or container creation failure with containerd socket/connectivity errors.
+        decision: containerd_unavailable_suspected
+        evidence_output:
+        - containerd_unavailable_suspected
+        source_atom_ids: &id002
+        - qwen3.5-plus-infrastructure-case4_a2
+        - gpt-5-ca-infrastructure-case3_a2
+        - gpt-5-ca-infrastructure-case5_a2
+        - deepseek-v3.2-infrastructure-case1_a2
+        - deepseek-v3.2-infrastructure-case2_a2
+        - deepseek-v3.2-infrastructure-case3_a2
+        - deepseek-v3.2-infrastructure-case4_a2
+        - gemini-2.5-pro-infrastructure-case1_a2
+        - gemini-2.5-pro-infrastructure-case2_a2
+        - gemini-2.5-pro-infrastructure-case3_a2
+        - gemini-2.5-pro-infrastructure-case4_a2
+        - gemini-2.5-pro-infrastructure-case5_a2
+      quality: clean
+      quality_note: Preserved from intermediate merge. Manually clarified that the
+        classifier applies to single-pod and multi-pod stuck patterns.
+      source_atom_ids: *id002
+    - merged_id: m6
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm the container runtime (containerd) is unavailable
+        on the target node by checking service status, pod events, or kubelet logs.
+      merged_description: Check containerd service status, pod events, or kubelet
+        logs on the failing node to confirm containerd is unavailable.
+      when_to_load:
+        hard:
+        - a failing node or stuck pod pattern has been identified
+        - container runtime (containerd) status not yet directly verified
+        soft:
+        - node is NotReady
+        - one or more pods are stuck in Init or ContainerCreating state
+        - not-ready taints present on node
+        - pod events mention containerd socket or container runtime errors
+        negative:
+        - containerd status already confirmed
+        - specific component failure already identified
+      precondition: A failing node is suspected and containerd status needs direct
+        verification.
+      primary_path: CheckNodeServiceStatus(node_name=worker-01, service_name=containerd)
+      alternative_paths:
+      - CheckNodeServiceStatus(node_name=worker-02, service_name=containerd)
+      - CheckNodeServiceStatus(node_name=worker-01, service_name=kubelet)
+      - CheckNodeServiceStatus(node_name=worker-02, service_name=kubelet)
+      - DescribeResource(resource_type=pod, name=productcatalogservice-6fb89f98f8-ptjsz,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=currencyservice-5cd6467fc4-5snk4,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=productcatalogservice-6fb89f98f8-vxfzt,
+        namespace=boutique)
+      - CheckNodeServiceStatus(node_name=worker-02, service_name=containerd) -> CheckNodeServiceStatus(node_name=worker-02,
+        service_name=kubelet)
+      expected_evidence_output:
+      - container_runtime_status
+      - pod_event_containerd_errors
+      - kubelet_containerd_errors
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: Containerd service is inactive/dead, pod events show containerd
+          socket connection failure, or kubelet logs show containerd socket/container
+          runtime errors.
+        decision: containerd_unavailable
+        evidence_output:
+        - containerd_unavailable
+        - root_cause_confirmation
+        source_atom_ids: &id003
+        - qwen3.5-plus-infrastructure-case1_a2
+        - qwen3.5-plus-infrastructure-case2_a3
+        - qwen3.5-plus-infrastructure-case4_a3
+        - qwen3.5-plus-infrastructure-case5_a3
+        - gpt-5-ca-infrastructure-case1_a2
+        - gpt-5-ca-infrastructure-case2_a2
+        - gpt-5-ca-infrastructure-case4_a2
+        - gpt-5-ca-infrastructure-case5_a3
+        - deepseek-v3.2-infrastructure-case1_a3
+        - deepseek-v3.2-infrastructure-case2_a3
+        - deepseek-v3.2-infrastructure-case3_a3
+        - deepseek-v3.2-infrastructure-case4_a3
+        - gemini-2.5-pro-infrastructure-case1_a3
+        - gemini-2.5-pro-infrastructure-case2_a3
+        - gemini-2.5-pro-infrastructure-case3_a3
+        - gemini-2.5-pro-infrastructure-case4_a3
+        - gemini-2.5-pro-infrastructure-case5_a3
+        - qwen3.5-plus-infrastructure-case3_a3
+        - qwen3.5-plus-infrastructure-case5_a2
+        - deepseek-v3.2-infrastructure-case5_a3
+      quality: clean
+      quality_note: Preserved from intermediate merge. Manually clarified confirmation
+        can follow either single-pod or multi-pod stuck evidence.
+      source_atom_ids: *id003
+    - merged_id: m7
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Verify kubelet service status on the affected node to rule
+        out kubelet unavailability and confirm containerd as root cause after containerd
+        is known inactive.
+      merged_description: Check kubelet service status and logs on the affected node
+        to confirm containerd unavailability is the root cause.
+      when_to_load:
+        hard:
+        - containerd service is confirmed inactive or dead on the affected node
+        - kubelet status and logs have not yet been checked
+        soft:
+        - node is NotReady with not-ready taints
+        - pods on the node are stuck
+        negative:
+        - kubelet service status already verified
+        - root cause already confirmed
+      precondition: Containerd is confirmed inactive on the node; kubelet health needs
+        verification to corroborate containerd root cause.
+      primary_path: CheckNodeServiceStatus(node_name=worker-01, service_name=kubelet)
+      alternative_paths:
+      - CheckNodeServiceStatus(node_name=worker-02, service_name=kubelet)
+      expected_evidence_output:
+      - kubelet_service_status
+      - kubelet_containerd_errors
+      candidate_decision_made:
+      - condition: 'Kubelet logs show containerd socket connection errors (e.g., dial
+          unix /run/containerd/containerd.sock: connect: no such file or directory)
+          or ''container runtime is down''.'
+        decision: containerd_unavailable_root_cause
+        evidence_output:
+        - containerd_unavailable_root_cause
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case5_a4
+        - deepseek-v3.2-infrastructure-case1_a4
+        - deepseek-v3.2-infrastructure-case2_a5
+      quality: clean
+      quality_note: Preserved from intermediate merge.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case5_a4
+      - deepseek-v3.2-infrastructure-case1_a4
+      - deepseek-v3.2-infrastructure-case2_a5
+    - merged_id: m8
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Verify node conditions reflect containerd failure and confirm
+        isolation to the affected node.
+      merged_description: Retrieve cluster node configuration to check readiness,
+        conditions, and taints across nodes.
+      when_to_load:
+        hard:
+        - containerd service is inactive on the affected node
+        - kubelet logs show containerd communication errors or container runtime is
+          down
+        soft:
+        - node NotReady suspected from other symptoms
+        negative:
+        - node readiness and isolation already verified
+      precondition: Containerd is down on the node and kubelet logs confirm containerd
+        communication failure.
+      primary_path: GetClusterConfiguration()
+      alternative_paths: []
+      expected_evidence_output:
+      - node_health_status
+      - node_conditions
+      - node_taints
+      candidate_decision_made:
+      - condition: Affected node is NotReady with not-ready taints; other worker nodes
+          Ready; control-plane node has normal NoSchedule taint.
+        decision: node_isolation_confirmed, containerd_failure_localized_to_affected_node
+        evidence_output:
+        - node_isolation_confirmed
+        - containerd_failure_localized_to_affected_node
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case1_a5
+      quality: clean
+      quality_note: Preserved from intermediate merge.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case1_a5
+  kube_proxy_unavailable:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether kube-proxy is unavailable on the failing
+        node.
+      merged_description: Check the systemd kube-proxy service status on the node
+        experiencing connectivity failure.
+      when_to_load:
+        hard:
+        - a specific node has been identified as the point of service connectivity
+          failure
+        - kube-proxy status on that node is unknown
+        soft:
+        - node conditions appear normal
+        - kube-proxy suspected as cause
+        - DNS resolution failures from affected node
+        negative:
+        - kube-proxy status already known
+        - root cause already determined
+      precondition: A failing node is identified; kube-proxy status is unknown.
+      primary_path: CheckNodeServiceStatus(node_name=worker-02, service_name=kube-proxy)
+      alternative_paths:
+      - CheckNodeServiceStatus(node_name=worker-01, service_name=kube-proxy)
+      expected_evidence_output:
+      - kube_proxy_status
+      - failing_node_component_evidence
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: kube-proxy systemd service is inactive (dead) on the affected node.
+        decision: root_cause_identified=kube_proxy_unavailable
+        evidence_output:
+        - kube_proxy_unavailable
+        - root_cause_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case12_a5
+        - deepseek-v3.2-infrastructure-case13_a4
+        - deepseek-v3.2-infrastructure-case14_a3
+        - qwen3.5-plus-infrastructure-case11_a5
+        - qwen3.5-plus-infrastructure-case12_a4
+        - qwen3.5-plus-infrastructure-case14_a4
+        - gpt-5-ca-infrastructure-case11_a4
+        - gpt-5-ca-infrastructure-case12_a4
+        - gpt-5-ca-infrastructure-case14_a4
+        - deepseek-v3.2-infrastructure-case11_a4
+        - gemini-2.5-pro-infrastructure-case11_a4
+        - gemini-2.5-pro-infrastructure-case12_a4
+        - gemini-2.5-pro-infrastructure-case14_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case12_a5
+      - deepseek-v3.2-infrastructure-case13_a4
+      - deepseek-v3.2-infrastructure-case14_a3
+      - qwen3.5-plus-infrastructure-case11_a5
+      - qwen3.5-plus-infrastructure-case12_a4
+      - qwen3.5-plus-infrastructure-case14_a4
+      - gpt-5-ca-infrastructure-case11_a4
+      - gpt-5-ca-infrastructure-case12_a4
+      - gpt-5-ca-infrastructure-case14_a4
+      - deepseek-v3.2-infrastructure-case11_a4
+      - gemini-2.5-pro-infrastructure-case11_a4
+      - gemini-2.5-pro-infrastructure-case12_a4
+      - gemini-2.5-pro-infrastructure-case14_a3
+    - merged_id: m2
+      action_verb: test
+      atom_type: discovery
+      diagnostic_intent: Identify which worker node experiences service connectivity
+        failure by cross-node connectivity testing and pod mapping.
+      merged_description: Test connectivity from each worker node to the target service
+        and map the service's pods to nodes to localize the failing node.
+      when_to_load:
+        hard:
+        - service connectivity disruption is observed
+        - pods and services are running and correctly configured
+        - failing node has not been localized
+        soft:
+        - error logs show connection timeouts or DNS failures
+        - partial unreachability persists
+        - no active alerts
+        negative:
+        - failing node already identified
+        - root cause already found
+        - connectivity test already performed
+      precondition: Service disruption with healthy pods/services; failing node unknown.
+      primary_path: CheckServiceConnectivity(service_name=productcatalogservice, port=3550,
+        namespace=boutique)
+      alternative_paths:
+      - GetErrorLogs(namespace=boutique, service_name=checkoutservice) -> GetErrorLogs(namespace=boutique,
+        service_name=frontend)
+      - GetErrorLogs(namespace=boutique, service_name=frontend) -> CheckServiceConnectivity(service_name=redis-cart,
+        port=6379, namespace=boutique) -> GetResources(resource_type=pods, namespace=boutique,
+        output_wide=true)
+      - CheckServiceConnectivity(service_name=adservice, port=9555, namespace=boutique)
+        -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetServiceDependencies(service_name=frontend) -> CheckServiceConnectivity(service_name=productcatalogservice,
+        port=3550, namespace=boutique)
+      - CheckServiceConnectivity(namespace=boutique, service_name=redis-cart, port=6379)
+        -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetServiceDependencies(service_name=frontend) -> CheckServiceConnectivity(service_name=adservice,
+        port=9555, namespace=boutique)
+      - CheckServiceConnectivity(service_name=currencyservice, port=7000, namespace=boutique)
+      expected_evidence_output:
+      - node_connectivity_results
+      - affected_node
+      - pod_node_mapping
+      - error_evidence_of_node_failure
+      candidate_decision_made:
+      - condition: Connectivity test reveals a single node fails while other nodes
+          succeed, and pod placement mapping confirms the affected service pod runs
+          on that node.
+        decision: failing_node_identified
+        evidence_output:
+        - failing_node_identified
+        - affected_node
+        - node_connectivity_results
+        source_atom_ids:
+        - gpt-5-ca-infrastructure-case11_a3
+        - gpt-5-ca-infrastructure-case12_a3
+        - deepseek-v3.2-infrastructure-case11_a2
+        - deepseek-v3.2-infrastructure-case14_a2
+        - gemini-2.5-pro-infrastructure-case12_a3
+        - gemini-2.5-pro-infrastructure-case14_a2
+        - gpt-5-ca-infrastructure-case14_a3
+        - deepseek-v3.2-infrastructure-case12_a3
+        - deepseek-v3.2-infrastructure-case13_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-infrastructure-case11_a3
+      - gpt-5-ca-infrastructure-case12_a3
+      - deepseek-v3.2-infrastructure-case11_a2
+      - deepseek-v3.2-infrastructure-case14_a2
+      - gemini-2.5-pro-infrastructure-case12_a3
+      - gemini-2.5-pro-infrastructure-case14_a2
+      - gpt-5-ca-infrastructure-case14_a3
+      - deepseek-v3.2-infrastructure-case12_a3
+      - deepseek-v3.2-infrastructure-case13_a3
+    - merged_id: m3
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Verify whether pod, service, or alert health localizes the
+        symptom to the infrastructure layer or workload-level misconfiguration.
+      merged_description: Check pod readiness, service configs, selector match, labels,
+        and alerts to rule out application-level failures.
+      when_to_load:
+        hard:
+        - service availability disruption or partial unreachability reported
+        - no baseline pod, service, or alert checks performed
+        soft:
+        - 'symptom: service availability disruption'
+        - 'symptom: partial service unreachability'
+        negative:
+        - baseline health check already performed
+        - failing pod already identified
+      precondition: Service disruption reported; no initial pod/service/alert evidence
+        collected.
+      primary_path: GetResources(resource_type=pods, namespace=boutique) -> GetAlerts()
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique)
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true) ->
+        GetAlerts() -> GetResources(resource_type=services, namespace=boutique, show_labels=true)
+        -> GetResources(resource_type=pods, namespace=boutique, show_labels=true)
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true) ->
+        GetResources(resource_type=services, namespace=boutique, output_wide=true)
+        -> GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, show_labels=true)
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true) ->
+        GetResources(resource_type=services, namespace=boutique, output_wide=true)
+        -> GetResources(resource_type=pods, namespace=boutique, show_labels=true)
+        -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=boutique) -> GetAlerts() -> GetServiceDependencies(service_name=frontend)
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true) ->
+        GetResources(resource_type=services, namespace=boutique, output_wide=true)
+        -> GetAlerts()
+      - GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=boutique,
+        output_wide=true) -> GetResources(resource_type=services, namespace=boutique,
+        output_wide=true) -> GetAlerts()
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+        -> GetResources(resource_type=services, namespace=boutique, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique) -> GetResources(resource_type=services,
+        namespace=boutique)
+      expected_evidence_output:
+      - pod_health_status
+      - alert_status
+      - service_presence
+      - service_configuration
+      - selector_alignment
+      - node_health_status
+      candidate_decision_made:
+      - condition: All pods Running, services present and correctly configured, no
+          alerts, nodes normal.
+        decision: direct_cause_not_at_pod_service_level; proceed to connectivity analysis
+        evidence_output:
+        - pod_health_clean
+        - service_config_clean
+        - alert_clean
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case11_a1
+        - qwen3.5-plus-infrastructure-case12_a1
+        - qwen3.5-plus-infrastructure-case14_a1
+        - gpt-5-ca-infrastructure-case11_a1
+        - gpt-5-ca-infrastructure-case12_a1
+        - gpt-5-ca-infrastructure-case14_a1
+        - deepseek-v3.2-infrastructure-case11_a1
+        - deepseek-v3.2-infrastructure-case12_a1
+        - deepseek-v3.2-infrastructure-case13_a1
+        - deepseek-v3.2-infrastructure-case14_a1
+        - gemini-2.5-pro-infrastructure-case11_a1
+        - gemini-2.5-pro-infrastructure-case12_a1
+        - gemini-2.5-pro-infrastructure-case14_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case11_a1
+      - qwen3.5-plus-infrastructure-case12_a1
+      - qwen3.5-plus-infrastructure-case14_a1
+      - gpt-5-ca-infrastructure-case11_a1
+      - gpt-5-ca-infrastructure-case12_a1
+      - gpt-5-ca-infrastructure-case14_a1
+      - deepseek-v3.2-infrastructure-case11_a1
+      - deepseek-v3.2-infrastructure-case12_a1
+      - deepseek-v3.2-infrastructure-case13_a1
+      - deepseek-v3.2-infrastructure-case14_a1
+      - gemini-2.5-pro-infrastructure-case11_a1
+      - gemini-2.5-pro-infrastructure-case12_a1
+      - gemini-2.5-pro-infrastructure-case14_a1
+    - merged_id: m4
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify whether service definitions, selectors, port mappings,
+        and endpoints are correctly configured to rule out misconfiguration.
+      merged_description: Inspect services, dependency graph, pod labels, selector,
+        endpoints, and port mappings.
+      when_to_load:
+        hard:
+        - all pods are running
+        - service disruption persists
+        - service configuration not yet verified
+        soft:
+        - no active alerts
+        negative:
+        - service misconfiguration already excluded
+      precondition: Pods are running, service disruption persists, and service configuration
+        correctness has not been verified.
+      primary_path: GetResources(resource_type=services, namespace=boutique, output_wide=true)
+        -> GetServiceDependencies(service_name=frontend) -> GetResources(resource_type=pods,
+        namespace=boutique, show_labels=true)
+      alternative_paths:
+      - DescribeResource(resource_type=service, name=frontend, namespace=boutique)
+        -> DescribeResource(resource_type=service, name=emailservice, namespace=boutique)
+        -> GetAppYAML(app_name=checkoutservice)
+      - GetResources(resource_type=services, namespace=boutique, output_wide=true)
+        -> GetResources(resource_type=pods, namespace=boutique, show_labels=true)
+        -> GetAppYAML(app_name=emailservice)
+      expected_evidence_output:
+      - service_list
+      - service_dependency_graph
+      - service_selector_alignment
+      - service_port_mapping_correctness
+      - service_endpoint_health
+      candidate_decision_made:
+      - condition: Service selectors match pod labels, endpoints healthy, and port
+          mappings correct.
+        decision: service_misconfiguration_excluded
+        evidence_output:
+        - service_config_clean
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case11_a2
+        - gpt-5-ca-infrastructure-case11_a2
+        - gpt-5-ca-infrastructure-case12_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case11_a2
+      - gpt-5-ca-infrastructure-case11_a2
+      - gpt-5-ca-infrastructure-case12_a2
+    - merged_id: m5
+      action_verb: verify
+      atom_type: discovery
+      diagnostic_intent: Verify whether service connectivity failure is node-specific
+        and localize the failing node.
+      merged_description: Test connectivity to the target backend service from multiple
+        nodes to detect node-specific failure.
+      when_to_load:
+        hard:
+        - connectivity failure to a specific backend service observed
+        - failing node not yet identified
+        soft:
+        - i/o timeout errors from frontend
+        - DNS resolution failure for backend service
+        - error logs indicate connection timeout to backend
+        negative:
+        - failing node already identified
+      precondition: A connectivity failure to a backend service is observed, and the
+        failing node is not identified.
+      primary_path: CheckServiceConnectivity(service_name=currencyservice, port=7000,
+        namespace=boutique)
+      alternative_paths:
+      - CheckServiceConnectivity(service_name=redis-cart, port=6379, namespace=boutique)
+      - DescribeResource(resource_type=service, name=cartservice, namespace=boutique)
+        -> CheckServiceConnectivity(service_name=cartservice, port=7070, namespace=boutique)
+      expected_evidence_output:
+      - per_node_connectivity_results
+      - affected_node
+      - node_connectivity_anomaly
+      - service_port
+      candidate_decision_made:
+      - condition: Connectivity test shows one node fails while other nodes succeed.
+        decision: localized_failing_node
+        evidence_output:
+        - failing_node_identified
+        - affected_node
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case11_a4
+        - qwen3.5-plus-infrastructure-case12_a3
+        - qwen3.5-plus-infrastructure-case14_a3
+        - gemini-2.5-pro-infrastructure-case11_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case11_a4
+      - qwen3.5-plus-infrastructure-case12_a3
+      - qwen3.5-plus-infrastructure-case14_a3
+      - gemini-2.5-pro-infrastructure-case11_a3
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the application connectivity failure pattern (DNS,
+        timeout, etc.) by inspecting error logs from the entrypoint and dependent
+        services.
+      merged_description: Retrieve error logs from the entrypoint workload to identify
+        the failing service interaction and the specific error type.
+      when_to_load:
+        hard:
+        - all pods in the target namespace are Running and Ready
+        - services are present and selectors match pod labels
+        - no active metric alerts or anomalies
+        - connectivity disruption persists but the specific failing connection is
+          unknown
+        - application error logs have not been inspected
+        soft:
+        - entrypoint/frontend service experiences unreachability
+        - partial service unavailability
+        negative:
+        - connectivity failure reason already classified
+        - error logs already analyzed for the relevant service
+      precondition: Baseline pod/service/alert checks are normal; error logs need
+        to be examined to identify the connectivity failure pattern.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=frontend)
+      alternative_paths:
+      - GetServiceDependencies(service_name=frontend) -> GetErrorLogs(namespace=boutique,
+        service_name=checkoutservice)
+      - GetServiceDependencies(service_name=frontend) -> GetErrorLogs(namespace=boutique,
+        service_name=frontend)
+      - GetErrorLogs(namespace=boutique, service_name=frontend) -> GetErrorLogs(namespace=boutique,
+        service_name=cartservice)
+      expected_evidence_output:
+      - error_logs
+      - connectivity_failure_pattern
+      candidate_decision_made:
+      - condition: Error logs show DNS resolution failures (e.g., 'no such host').
+        decision: connectivity_failure_reason=dns_resolution_failure
+        evidence_output:
+        - dns_resolution_failure
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case11_a3
+        - qwen3.5-plus-infrastructure-case12_a2
+        - qwen3.5-plus-infrastructure-case14_a2
+        - deepseek-v3.2-infrastructure-case12_a2
+        - deepseek-v3.2-infrastructure-case13_a2
+        - gemini-2.5-pro-infrastructure-case12_a2
+      - condition: Error logs show connection or I/O timeout errors.
+        decision: connectivity_failure_reason=connection_timeout
+        evidence_output:
+        - connection_timeout
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case11_a3
+        - qwen3.5-plus-infrastructure-case12_a2
+        - qwen3.5-plus-infrastructure-case14_a2
+        - deepseek-v3.2-infrastructure-case12_a2
+        - deepseek-v3.2-infrastructure-case13_a2
+        - gemini-2.5-pro-infrastructure-case12_a2
+      - condition: No error logs found in key downstream services.
+        decision: connectivity_failure_reason=not_from_service_internal_errors
+        evidence_output:
+        - no_internal_errors
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case11_a3
+        - qwen3.5-plus-infrastructure-case12_a2
+        - qwen3.5-plus-infrastructure-case14_a2
+        - deepseek-v3.2-infrastructure-case12_a2
+        - deepseek-v3.2-infrastructure-case13_a2
+        - gemini-2.5-pro-infrastructure-case12_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case11_a3
+      - qwen3.5-plus-infrastructure-case12_a2
+      - qwen3.5-plus-infrastructure-case14_a2
+      - deepseek-v3.2-infrastructure-case12_a2
+      - deepseek-v3.2-infrastructure-case13_a2
+      - gemini-2.5-pro-infrastructure-case12_a2
+    - merged_id: m7
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Exclude node-level health issues (conditions, taints) as
+        the cause of service connectivity failure on the identified node.
+      merged_description: Describe the affected node to examine its conditions, events,
+        taints, and status.
+      when_to_load:
+        hard:
+        - a specific worker node has been identified as the point of service connectivity
+          failure
+        - node health has not been inspected
+        soft:
+        - connectivity tests show that only this node fails to reach services
+        negative:
+        - node conditions already inspected
+        - node-level component failure already confirmed
+      precondition: A specific node is localized as the connectivity failure point;
+        its node-level health must be verified.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - DescribeResource(resource_type=node, name=worker-02)
+      expected_evidence_output:
+      - node_conditions
+      - node_status
+      - node_taints
+      - node_events
+      candidate_decision_made:
+      - condition: Node conditions show Ready=True, no taints, no network pressure,
+          events normal.
+        decision: node_health_is_normal; no node-level anomaly explains routing failure
+        evidence_output:
+        - node_health_clean
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case11_a3
+        - deepseek-v3.2-infrastructure-case12_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case11_a3
+      - deepseek-v3.2-infrastructure-case12_a4
+    - merged_id: m8
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Inspect Service configuration and active alerts to identify
+        which specific service is affected or misconfigured.
+      merged_description: List Services and fetch active metric alerts in the affected
+        namespace to spot anomalies.
+      when_to_load:
+        hard:
+        - pods in the target namespace are all Running and Ready
+        - service disruption persists
+        - service configuration and alerts not yet checked
+        soft: []
+        negative:
+        - a specific failing service already identified
+        - alerts already analyzed
+      precondition: Pods are running but service disruption persists; need to verify
+        service definitions and alerts.
+      primary_path: GetResources(resource_type=services, namespace=boutique) -> GetAlerts()
+      alternative_paths: []
+      expected_evidence_output:
+      - service_configuration_status
+      - alert_status
+      candidate_decision_made:
+      - condition: No anomaly found in Service definitions or active alerts.
+        decision: no_service_misconfiguration; need further connectivity tests
+        evidence_output:
+        - service_config_clean
+        source_atom_ids:
+        - gpt-5-ca-infrastructure-case14_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-infrastructure-case14_a2
+    - merged_id: m9
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Map the dependency graph from the entrypoint service to identify
+        critical downstream services for connectivity analysis.
+      merged_description: Retrieve the service dependency graph for the entrypoint
+        workload.
+      when_to_load:
+        hard:
+        - all pods are Running and no active alerts
+        - inter-service networking is suspected
+        - service dependencies not yet examined
+        soft:
+        - service disruption present
+        negative:
+        - critical downstream service already identified
+      precondition: Pod/alert health is normal; need to identify critical downstream
+        services to investigate connectivity.
+      primary_path: GetServiceDependencies(service_name=frontend)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_dependency_graph
+      candidate_decision_made:
+      - condition: Dependency graph highlights a specific downstream service as a
+          central dependency.
+        decision: identified critical downstream service for further connectivity
+          verification
+        evidence_output:
+        - critical_downstream_service_identified
+        source_atom_ids:
+        - gemini-2.5-pro-infrastructure-case11_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-infrastructure-case11_a2
+    - merged_id: m10
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Verify that kube-proxy failure is isolated to the affected
+        node and rule out other node-level infrastructure failures.
+      merged_description: Verify kube-proxy health on other nodes and confirm kubelet/containerd
+        on the affected node are running.
+      when_to_load:
+        hard:
+        - kube-proxy on the affected node is confirmed inactive (dead)
+        - need to confirm failure is isolated to that node
+        - other node-level services not yet ruled out
+        soft:
+        - connectivity tests from other nodes succeed
+        - pods on the affected node exhibit cross-service failures
+        negative:
+        - kubelet or containerd on affected node known to be unhealthy
+        - other nodes also show kube-proxy issues
+        - cross-node verification already performed
+      precondition: Kube-proxy on the affected node is inactive; further checks required
+        to confirm isolation and exclude kubelet/containerd issues.
+      primary_path: CheckNodeServiceStatus(node_name=worker-01, service_name=kube-proxy)
+        -> CheckNodeServiceStatus(node_name=worker-02, service_name=kubelet) -> CheckNodeServiceStatus(node_name=worker-03,
+        service_name=kube-proxy)
+      alternative_paths:
+      - CheckNodeServiceStatus(node_name=worker-02, service_name=kube-proxy) -> CheckNodeServiceStatus(node_name=worker-01,
+        service_name=kubelet) -> CheckNodeServiceStatus(node_name=worker-01, service_name=containerd)
+        -> CheckServiceConnectivity(service_name=cartservice, port=7070, namespace=boutique)
+      - CheckNodeServiceStatus(node_name=worker-01, service_name=kube-proxy) -> CheckNodeServiceStatus(node_name=worker-02,
+        service_name=containerd) -> CheckNodeServiceStatus(node_name=worker-03, service_name=kube-proxy)
+      expected_evidence_output:
+      - kube_proxy_status_on_other_nodes
+      - kubelet_status
+      - containerd_status
+      - root_cause_confirmed
+      candidate_decision_made:
+      - condition: Kube-proxy is active on healthy nodes; kubelet and containerd on
+          the affected node are running; optionally, connectivity test to another
+          service fails from affected node while succeeding from others.
+        decision: root_cause_isolated_to_kube_proxy_failure_on_affected_node
+        evidence_output:
+        - root_cause_confirmed
+        - kube_proxy_isolated
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case12_a6
+        - deepseek-v3.2-infrastructure-case13_a5
+        - deepseek-v3.2-infrastructure-case14_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case12_a6
+      - deepseek-v3.2-infrastructure-case13_a5
+      - deepseek-v3.2-infrastructure-case14_a4
+  kube_scheduler_unavailable:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the failing pod causing service unreachability by
+        checking pod health.
+      merged_description: List pods in the namespace to find any Pending or unhealthy
+        pod.
+      when_to_load:
+        hard:
+        - partial service unreachability is reported
+        - failing pod has not been identified
+        - pod health has not been checked
+        soft:
+        - service availability disruption
+        negative:
+        - failing pod already identified
+      precondition: Partial service unreachability reported; no pod health evidence.
+      primary_path: GetResources(resource_type=pods, namespace=boutique)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique)
+      - GetResources(namespace=boutique, resource_type=pods, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetResources(resource_type=services, namespace=boutique, output_wide=true)
+        -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      expected_evidence_output:
+      - pod_health_status
+      - failing_pod_identified
+      candidate_decision_made:
+      - condition: One pod is in Pending state while all other pods are Running.
+        decision: failing_pod_identified=<pending_pod_name>
+        evidence_output:
+        - failing_pod_identified
+        source_atom_ids:
+        - gpt-5-ca-infrastructure-case19_a1
+        - gpt-5-ca-infrastructure-case20_a1
+        - gpt-5-ca-infrastructure-case21_a1
+        - gpt-5-ca-infrastructure-case22_a1
+        - gpt-5-ca-infrastructure-case24_a1
+        - deepseek-v3.2-infrastructure-case19_a1
+        - deepseek-v3.2-infrastructure-case20_a1
+        - deepseek-v3.2-infrastructure-case21_a1
+        - gemini-2.5-pro-infrastructure-case19_a1
+        - gemini-2.5-pro-infrastructure-case20_a1
+        - gemini-2.5-pro-infrastructure-case21_a1
+        - gemini-2.5-pro-infrastructure-case22_a1
+        - gemini-2.5-pro-infrastructure-case23_a1
+        - gemini-2.5-pro-infrastructure-case24_a1
+        - gpt-5-ca-infrastructure-case23_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-infrastructure-case19_a1
+      - gpt-5-ca-infrastructure-case20_a1
+      - gpt-5-ca-infrastructure-case21_a1
+      - gpt-5-ca-infrastructure-case22_a1
+      - gpt-5-ca-infrastructure-case24_a1
+      - deepseek-v3.2-infrastructure-case19_a1
+      - deepseek-v3.2-infrastructure-case20_a1
+      - deepseek-v3.2-infrastructure-case21_a1
+      - gemini-2.5-pro-infrastructure-case19_a1
+      - gemini-2.5-pro-infrastructure-case20_a1
+      - gemini-2.5-pro-infrastructure-case21_a1
+      - gemini-2.5-pro-infrastructure-case22_a1
+      - gemini-2.5-pro-infrastructure-case23_a1
+      - gemini-2.5-pro-infrastructure-case24_a1
+      - gpt-5-ca-infrastructure-case23_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Determine why the pending pod is not scheduled by examining
+        pod events and deployment scheduling constraints.
+      merged_description: Describe the pending pod events and inspect deployment YAML
+        for scheduling constraints; suspect scheduler if no constraints found.
+      when_to_load:
+        hard:
+        - a pod is in Pending state with unknown reason
+        - scheduling reason not yet determined
+        soft:
+        - pod has no assigned node
+        negative:
+        - scheduling reason already known or pod is scheduled
+      precondition: Pod is Pending and the scheduling reason is unknown.
+      primary_path: DescribeResource(resource_type=pod, name=cartservice-79b49f5555-mmhv4,
+        namespace=boutique)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=checkoutservice-8445f8b6cb-58chn,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=adservice-64ddc5c766-skqvc, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=currencyservice-5c6fdf7ccb-tc4gk,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=emailservice-c86b9b8f6-92zg7, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=frontend-c884c5787-lnqxr, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=adservice-64ddc5c766-skqvc, namespace=boutique)
+        -> GetResources(resource_type=deployments, name=adservice, namespace=boutique)
+        -> GetResources(resource_type=resourcequotas, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=emailservice-c86b9b8f6-92zg7, namespace=boutique)
+        -> GetAppYAML(app_name=emailservice)
+      expected_evidence_output:
+      - pending_pod_events
+      - deployment_scheduling_constraints
+      - scheduling_failure_reason
+      candidate_decision_made:
+      - condition: Pod description shows no node assigned and no scheduling events.
+        decision: scheduling_failure_reason=suspected_scheduler_issue
+        evidence_output:
+        - suspected_scheduler_issue
+        source_atom_ids:
+        - gpt-5-ca-infrastructure-case19_a2
+        - gpt-5-ca-infrastructure-case20_a2
+        - gpt-5-ca-infrastructure-case21_a2
+        - gpt-5-ca-infrastructure-case22_a2
+        - gpt-5-ca-infrastructure-case23_a2
+        - gpt-5-ca-infrastructure-case24_a2
+        - deepseek-v3.2-infrastructure-case19_a2
+        - deepseek-v3.2-infrastructure-case20_a2
+        - deepseek-v3.2-infrastructure-case21_a2
+        - gemini-2.5-pro-infrastructure-case19_a2
+        - gemini-2.5-pro-infrastructure-case20_a2
+        - gemini-2.5-pro-infrastructure-case21_a2
+        - gemini-2.5-pro-infrastructure-case22_a2
+      - condition: Pod has no scheduling events and no deployment-level scheduling
+          constraints.
+        decision: excluded pod-level constraints, likely scheduler issue
+        evidence_output:
+        - scheduler_issue_likely
+        source_atom_ids:
+        - gemini-2.5-pro-infrastructure-case23_a2
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - gpt-5-ca-infrastructure-case19_a2
+      - gpt-5-ca-infrastructure-case20_a2
+      - gpt-5-ca-infrastructure-case21_a2
+      - gpt-5-ca-infrastructure-case22_a2
+      - gpt-5-ca-infrastructure-case23_a2
+      - gpt-5-ca-infrastructure-case24_a2
+      - deepseek-v3.2-infrastructure-case19_a2
+      - deepseek-v3.2-infrastructure-case20_a2
+      - deepseek-v3.2-infrastructure-case21_a2
+      - gemini-2.5-pro-infrastructure-case19_a2
+      - gemini-2.5-pro-infrastructure-case20_a2
+      - gemini-2.5-pro-infrastructure-case21_a2
+      - gemini-2.5-pro-infrastructure-case22_a2
+      - gemini-2.5-pro-infrastructure-case23_a2
+    - merged_id: m3
+      action_verb: exclude
+      atom_type: exclusion
+      diagnostic_intent: Exclude deployment-level scheduling constraints (nodeSelector,
+        affinity, tolerations) as the cause of the Pending pod.
+      merged_description: Describe the Deployment to check for scheduling constraints
+        that could prevent pod scheduling.
+      when_to_load:
+        hard:
+        - pod remains Pending with no scheduling events
+        - deployment-related scheduling constraints have not been checked
+        soft: []
+        negative:
+        - scheduling constraints already identified or pod is scheduled
+      precondition: Pod is Pending with no events; deployment constraints not yet
+        inspected.
+      primary_path: GetAppYAML(app_name=checkoutservice) -> GetResources(resource_type=pods,
+        namespace=boutique, output_wide=true)
+      alternative_paths:
+      - DescribeResource(resource_type=deployment, name=checkoutservice, namespace=boutique)
+      expected_evidence_output:
+      - deployment_scheduling_constraints
+      candidate_decision_made:
+      - condition: Deployment YAML has no nodeSelector, affinity, or tolerations.
+        decision: no deployment-level scheduling constraints found
+        evidence_output:
+        - no_deployment_constraints
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case21_a5
+      - condition: Deployment YAML has no nodeSelector, tolerations, or affinity rules.
+        decision: excluded deployment-level scheduling constraints
+        evidence_output:
+        - no_deployment_constraints
+        source_atom_ids:
+        - gemini-2.5-pro-infrastructure-case21_a3
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case21_a5
+      - gemini-2.5-pro-infrastructure-case21_a3
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Exclude node-level scheduling blockers by checking node health,
+        taints, resources, and capacity.
+      merged_description: Inspect cluster nodes for readiness, taints, and resource
+        capacity to rule out node-level issues preventing pod scheduling.
+      when_to_load:
+        hard:
+        - pod is Pending with no scheduling events
+        - node health and taints have not been inspected
+        soft:
+        - specific worker node appears underutilized
+        - pod-level scheduling constraints already ruled out
+        negative:
+        - node health and taints already inspected
+      precondition: Pod is Pending, no events; node health and taints not yet inspected.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - DescribeResource(resource_type=node, name=worker-03)
+      expected_evidence_output:
+      - node_health_status
+      - node_taints
+      - node_resource_availability
+      candidate_decision_made:
+      - condition: All nodes are Ready, worker nodes have no restrictive taints, master
+          has standard control-plane taint, sufficient resources.
+        decision: node_health_check_passed, no node-level blockage found
+        evidence_output:
+        - node_check_passed
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case21_a3
+        - gemini-2.5-pro-infrastructure-case24_a3
+      - condition: All nodes are Ready, worker nodes have no restrictive taints, and
+          sufficient allocatable resources.
+        decision: node_resources_and_taints_not_the_cause
+        evidence_output:
+        - node_check_passed
+        source_atom_ids:
+        - gemini-2.5-pro-infrastructure-case22_a3
+      - condition: Node is Ready, has no taints, and has ample resources.
+        decision: node_inspection_ok, no node-level barrier
+        evidence_output:
+        - node_inspection_ok
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case21_a6
+      quality: clean
+      quality_note: Merged from 3 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case21_a3
+      - gemini-2.5-pro-infrastructure-case24_a3
+      - gemini-2.5-pro-infrastructure-case22_a3
+      - deepseek-v3.2-infrastructure-case21_a6
+    - merged_id: m5
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Exclude namespace-level factors (resource quotas, service
+        account) as scheduling causes.
+      merged_description: Check namespace resource quotas and existence of the required
+        service account for the workload.
+      when_to_load:
+        hard:
+        - pod is Pending with no scheduling events
+        - namespace-level factors (quotas, service account) have not been ruled out
+        soft:
+        - node health and taints already checked normal
+        - replica set events indicated service account missing
+        negative:
+        - namespace quotas and service account already ruled out
+      precondition: Pod is Pending, no events; namespace-level factors not ruled out.
+      primary_path: GetResources(resource_type=resourcequotas, namespace=boutique)
+      alternative_paths:
+      - GetResources(resource_type=serviceaccounts, namespace=boutique)
+      - DescribeResource(resource_type=namespace, name=boutique) -> GetResources(resource_type=resourcequotas,
+        namespace=boutique) -> DescribeResource(resource_type=serviceaccount, name=cartservice,
+        namespace=boutique)
+      expected_evidence_output:
+      - resource_quota_status
+      - service_account_status
+      candidate_decision_made:
+      - condition: No ResourceQuota resources found in the namespace.
+        decision: resource_quota_absent, namespace quota is not the cause
+        evidence_output:
+        - quota_not_cause
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case21_a4
+      - condition: Service account 'checkoutservice' exists in the namespace.
+        decision: service_account_exists, missing SA not the cause
+        evidence_output:
+        - sa_exists
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case21_a8
+      - condition: No resource quotas found and the pod’s service account is present.
+        decision: namespace_quotas_and_sa_not_the_cause
+        evidence_output:
+        - namespace_factors_excluded
+        source_atom_ids:
+        - gemini-2.5-pro-infrastructure-case20_a3
+      quality: clean
+      quality_note: Merged from 3 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case21_a4
+      - deepseek-v3.2-infrastructure-case21_a8
+      - gemini-2.5-pro-infrastructure-case20_a3
+    - merged_id: m6
+      action_verb: recheck
+      atom_type: diagnostic_step
+      diagnostic_intent: Re‑inspect the pending pod to see if new scheduling events
+        have appeared after the service account was created.
+      merged_description: Describe the pod again to check for any updated scheduling
+        events.
+      when_to_load:
+        hard:
+        - transient creation error (like missing SA) has been resolved
+        - pod is still Pending
+        - new pod events need to be obtained
+        soft: []
+        negative: []
+      precondition: The service account now exists, yet the pod remains Pending; need
+        to see new events.
+      primary_path: DescribeResource(resource_type=pod, name=checkoutservice-8445f8b6cb-58chn,
+        namespace=boutique)
+      alternative_paths: []
+      expected_evidence_output:
+      - pod_status
+      - pod_events
+      candidate_decision_made:
+      - condition: Pod still Pending with no events after service account creation.
+        decision: no further scheduling error; redirect to check scheduler health
+        evidence_output:
+        - no_new_events
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case21_a9
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case21_a9
+    - merged_id: m7
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether the kube-scheduler is unavailable and explains
+        the Pending pod.
+      merged_description: Check the kube-scheduler service status on the control-plane
+        node to confirm its availability.
+      when_to_load:
+        hard:
+        - a pod is Pending with no node assignment and no scheduling events
+        - scheduler unavailability is suspected
+        soft:
+        - partial service unreachability
+        negative:
+        - scheduler service is confirmed running
+        - pod is already scheduled
+      precondition: Pod pending with no events and no node; scheduler unavailability
+        suspected.
+      primary_path: CheckNodeServiceStatus(node_name=master, service_name=kube-scheduler)
+      alternative_paths:
+      - CheckNodeServiceStatus(node_name=master, service_name=kube-scheduler) -> CheckNodeServiceStatus(node_name=master,
+        service_name=kubelet) -> CheckNodeServiceStatus(node_name=master, service_name=kube-proxy)
+      expected_evidence_output:
+      - scheduler_service_status
+      - root_cause_confirmed
+      candidate_decision_made:
+      - condition: kube-scheduler service status is inactive (dead) with recent termination
+          logs.
+        decision: kube_scheduler_unavailable confirmed
+        evidence_output:
+        - kube_scheduler_unavailable
+        source_atom_ids:
+        - gpt-5-ca-infrastructure-case19_a3
+        - gpt-5-ca-infrastructure-case20_a3
+        - gpt-5-ca-infrastructure-case21_a3
+        - gpt-5-ca-infrastructure-case22_a3
+        - gpt-5-ca-infrastructure-case23_a3
+        - gpt-5-ca-infrastructure-case24_a3
+        - deepseek-v3.2-infrastructure-case19_a4
+        - deepseek-v3.2-infrastructure-case21_a13
+        - gemini-2.5-pro-infrastructure-case19_a3
+        - gemini-2.5-pro-infrastructure-case20_a4
+        - gemini-2.5-pro-infrastructure-case21_a4
+        - gemini-2.5-pro-infrastructure-case22_a4
+        - gemini-2.5-pro-infrastructure-case23_a3
+        - gemini-2.5-pro-infrastructure-case24_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-infrastructure-case19_a3
+      - gpt-5-ca-infrastructure-case20_a3
+      - gpt-5-ca-infrastructure-case21_a3
+      - gpt-5-ca-infrastructure-case22_a3
+      - gpt-5-ca-infrastructure-case23_a3
+      - gpt-5-ca-infrastructure-case24_a3
+      - deepseek-v3.2-infrastructure-case19_a4
+      - deepseek-v3.2-infrastructure-case21_a13
+      - gemini-2.5-pro-infrastructure-case19_a3
+      - gemini-2.5-pro-infrastructure-case20_a4
+      - gemini-2.5-pro-infrastructure-case21_a4
+      - gemini-2.5-pro-infrastructure-case22_a4
+      - gemini-2.5-pro-infrastructure-case23_a3
+      - gemini-2.5-pro-infrastructure-case24_a4
+  kubelet_unavailable:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Collect initial pod, node, service, and alert baseline to
+        localize the failing component for a reported service disruption.
+      merged_description: List pods and relevant cluster resources to determine whether
+        the symptom localizes to a stuck pod, an unhealthy node, or an apparently
+        healthy service path.
+      when_to_load:
+        hard:
+        - service disruption or unreachability is reported
+        - no prior pod/node/service health baseline has been collected
+        soft:
+        - partial service unreachability
+        - service availability disruption
+        - possible infrastructure issue
+        negative:
+        - failing component already identified
+        - detailed pod or node evidence already collected
+      precondition: A service disruption is reported and the failing component has
+        not yet been localized.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>)
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      - GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<namespace>,
+        output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>) -> DescribeResource(resource_type=pod,
+        name=<failing_pod>, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetErrorLogs(namespace=<namespace>, service_name=<target_service>)
+      - GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<namespace>,
+        output_wide=true) -> DescribeResource(resource_type=pod, name=<failing_pod>,
+        namespace=<namespace>)
+      - GetResources(namespace=<namespace>, resource_type=pods, output_wide=true)
+        -> DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> GetAlerts()
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>)
+      expected_evidence_output:
+      - pod_health_status
+      - node_health_status
+      - service_health_status
+      - alert_status
+      - failing_component_identified
+      candidate_decision_made:
+      - condition: Observed evidence matches the merged diagnostic pattern for this
+          kubelet_unavailable branch.
+        decision: baseline_collected_and_failing_component_localized_or_absent
+        evidence_output:
+        - pod_health_status
+        - node_health_status
+        - service_health_status
+        - alert_status
+        - failing_component_identified
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case30_a1
+        - qwen3.5-plus-infrastructure-case31_a1
+        - qwen3.5-plus-infrastructure-case32_a1
+        - gpt-5-ca-infrastructure-case34_a1
+        - deepseek-v3.2-infrastructure-case32_a1
+        - deepseek-v3.2-infrastructure-case35_a1
+        - gemini-2.5-pro-infrastructure-case30_a1
+        - qwen3.5-plus-infrastructure-case33_a1
+        - qwen3.5-plus-infrastructure-case34_a1
+        - gpt-5-ca-infrastructure-case31_a1
+        - gpt-5-ca-infrastructure-case32_a1
+        - gpt-5-ca-infrastructure-case33_a1
+        - deepseek-v3.2-infrastructure-case30_a1
+        - deepseek-v3.2-infrastructure-case31_a1
+        - deepseek-v3.2-infrastructure-case33_a1
+        - deepseek-v3.2-infrastructure-case34_a1
+        - gemini-2.5-pro-infrastructure-case31_a1
+        - gemini-2.5-pro-infrastructure-case32_a1
+        - gemini-2.5-pro-infrastructure-case33_a1
+        - gemini-2.5-pro-infrastructure-case35_a1
+      quality: clean
+      quality_note: Manual deterministic merge for kubelet_unavailable after cross-verb
+        LLM returned empty content.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case30_a1
+      - qwen3.5-plus-infrastructure-case31_a1
+      - qwen3.5-plus-infrastructure-case32_a1
+      - gpt-5-ca-infrastructure-case34_a1
+      - deepseek-v3.2-infrastructure-case32_a1
+      - deepseek-v3.2-infrastructure-case35_a1
+      - gemini-2.5-pro-infrastructure-case30_a1
+      - qwen3.5-plus-infrastructure-case33_a1
+      - qwen3.5-plus-infrastructure-case34_a1
+      - gpt-5-ca-infrastructure-case31_a1
+      - gpt-5-ca-infrastructure-case32_a1
+      - gpt-5-ca-infrastructure-case33_a1
+      - deepseek-v3.2-infrastructure-case30_a1
+      - deepseek-v3.2-infrastructure-case31_a1
+      - deepseek-v3.2-infrastructure-case33_a1
+      - deepseek-v3.2-infrastructure-case34_a1
+      - gemini-2.5-pro-infrastructure-case31_a1
+      - gemini-2.5-pro-infrastructure-case32_a1
+      - gemini-2.5-pro-infrastructure-case33_a1
+      - gemini-2.5-pro-infrastructure-case35_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect the affected pod and node state to determine whether
+        the failure points to node-level kubelet investigation.
+      merged_description: Describe the failing pod, inspect node assignment, node
+        conditions, taints, and comparison pods to classify the problem as node-level
+        rather than ordinary pod misconfiguration.
+      when_to_load:
+        hard:
+        - a failing pod or affected node has been localized
+        - pod is ContainerCreating, Pending, unreachable, or node health is unknown
+        - node-level evidence has not yet been inspected
+        soft:
+        - pod has only Scheduled event
+        - node is Unknown or NotReady
+        - unreachable taint observed
+        - another pod on the same node shows node warning
+        negative:
+        - node health already checked
+        - pod-level image or scheduling error already explains the failure
+      precondition: A failing pod/node candidate is known and detailed pod/node evidence
+        is needed.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      - GetResources(resource_type=nodes, output_wide=true)
+      - GetClusterConfiguration()
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+        -> GetClusterConfiguration()
+      expected_evidence_output:
+      - pod_node_assignment
+      - pod_events
+      - node_conditions
+      - node_taints
+      - node_unhealthy_or_unreachable
+      candidate_decision_made:
+      - condition: Observed evidence matches the merged diagnostic pattern for this
+          kubelet_unavailable branch.
+        decision: node_level_failure_suspected
+        evidence_output:
+        - pod_node_assignment
+        - pod_events
+        - node_conditions
+        - node_taints
+        - node_unhealthy_or_unreachable
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case33_a2
+        - gpt-5-ca-infrastructure-case31_a2
+        - gpt-5-ca-infrastructure-case32_a2
+        - gpt-5-ca-infrastructure-case33_a2
+        - deepseek-v3.2-infrastructure-case30_a2
+        - deepseek-v3.2-infrastructure-case31_a2
+        - deepseek-v3.2-infrastructure-case33_a2
+        - gemini-2.5-pro-infrastructure-case31_a2
+        - gemini-2.5-pro-infrastructure-case32_a2
+        - gemini-2.5-pro-infrastructure-case33_a2
+        - deepseek-v3.2-infrastructure-case31_a3
+        - qwen3.5-plus-infrastructure-case30_a3
+        - qwen3.5-plus-infrastructure-case34_a3
+        - deepseek-v3.2-infrastructure-case33_a7
+      quality: clean
+      quality_note: Manual deterministic merge for kubelet_unavailable after cross-verb
+        LLM returned empty content.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case33_a2
+      - gpt-5-ca-infrastructure-case31_a2
+      - gpt-5-ca-infrastructure-case32_a2
+      - gpt-5-ca-infrastructure-case33_a2
+      - deepseek-v3.2-infrastructure-case30_a2
+      - deepseek-v3.2-infrastructure-case31_a2
+      - deepseek-v3.2-infrastructure-case33_a2
+      - gemini-2.5-pro-infrastructure-case31_a2
+      - gemini-2.5-pro-infrastructure-case32_a2
+      - gemini-2.5-pro-infrastructure-case33_a2
+      - deepseek-v3.2-infrastructure-case31_a3
+      - qwen3.5-plus-infrastructure-case30_a3
+      - qwen3.5-plus-infrastructure-case34_a3
+      - deepseek-v3.2-infrastructure-case33_a7
+    - merged_id: m3
+      action_verb: exclude
+      atom_type: exclusion
+      diagnostic_intent: Exclude workload, image pull, and application-level configuration
+        issues before attributing the failure to node components.
+      merged_description: Inspect deployment YAML, image pull configuration, service
+        account pull secrets, alerts, and application settings to rule out ordinary
+        workload misconfiguration.
+      when_to_load:
+        hard:
+        - pod is stuck in ContainerCreating or startup is blocked
+        - node/runtime evidence is inconclusive or containerd appears healthy
+        - workload or image configuration has not been checked
+        soft:
+        - private image or nodeSelector is present
+        - no pod image pull events are visible
+        - application misconfiguration remains a possible alternative
+        negative:
+        - workload/image configuration already checked
+        - configuration error already identified as root cause
+      precondition: A pod is stuck and non-node causes such as workload YAML or image
+        pull configuration still need exclusion.
+      primary_path: GetAppYAML(app_name=<failing_app>)
+      alternative_paths:
+      - DescribeResource(resource_type=serviceaccount, name=<target_service>, namespace=<namespace>)
+      - GetAppYAML(app_name=<failing_app>) -> GetAlerts()
+      expected_evidence_output:
+      - deployment_configuration_status
+      - image_pull_config_status
+      - service_account_pull_secret_status
+      - application_misconfiguration_excluded
+      candidate_decision_made:
+      - condition: Observed evidence matches the merged diagnostic pattern for this
+          kubelet_unavailable branch.
+        decision: application_or_image_pull_issue_excluded
+        evidence_output:
+        - deployment_configuration_status
+        - image_pull_config_status
+        - service_account_pull_secret_status
+        - application_misconfiguration_excluded
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case33_a4
+        - deepseek-v3.2-infrastructure-case33_a6
+        - qwen3.5-plus-infrastructure-case33_a4
+        - gpt-5-ca-infrastructure-case33_a4
+        - gpt-5-ca-infrastructure-case31_a5
+        - gemini-2.5-pro-infrastructure-case30_a3
+      quality: clean
+      quality_note: Manual deterministic merge for kubelet_unavailable after cross-verb
+        LLM returned empty content.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case33_a4
+      - deepseek-v3.2-infrastructure-case33_a6
+      - qwen3.5-plus-infrastructure-case33_a4
+      - gpt-5-ca-infrastructure-case33_a4
+      - gpt-5-ca-infrastructure-case31_a5
+      - gemini-2.5-pro-infrastructure-case30_a3
+    - merged_id: m4
+      action_verb: verify
+      atom_type: classifier
+      diagnostic_intent: Check node infrastructure services to distinguish containerd/runtime
+        issues from kubelet unavailability.
+      merged_description: Check containerd and kubelet service status/log signals
+        on the affected node; containerd being active while kubelet is inactive points
+        to kubelet as the root cause.
+      when_to_load:
+        hard:
+        - affected node is known
+        - pod is stuck or node-level component failure is suspected
+        - containerd/kubelet service status has not been determined
+        soft:
+        - containerd appears active but pod sandbox creation fails
+        - node reported as Unknown or NotReady
+        - connection refused to kubelet port observed
+        negative:
+        - node component status already determined
+        - kubelet already confirmed unavailable
+      precondition: Node-level infrastructure health is suspected but the responsible
+        component has not been identified.
+      primary_path: CheckNodeServiceStatus(node_name=<affected_node>, service_name=containerd)
+      alternative_paths:
+      - GetClusterConfiguration()
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      - CheckNodeServiceStatus(node_name=<affected_node>, service_name=kubelet)
+      - CheckNodeServiceStatus(node_name=<affected_node>, service_name=kubelet) ->
+        CheckNodeServiceStatus(node_name=<affected_node>, service_name=kubelet)
+      - CheckNodeServiceStatus(node_name=<affected_node>, service_name=kubelet) ->
+        GetResources(resource_type=nodes, output_wide=true) -> CheckNodeServiceStatus(node_name=<affected_node>,
+        service_name=kube-proxy)
+      - CheckNodeServiceStatus(node_name=<affected_node>, service_name=containerd)
+        -> CheckNodeServiceStatus(node_name=<affected_node>, service_name=kubelet)
+      expected_evidence_output:
+      - containerd_health_status
+      - kubelet_health_status
+      - runtime_log_errors
+      - kubelet_unavailability_suspected
+      candidate_decision_made:
+      - condition: Observed evidence matches the merged diagnostic pattern for this
+          kubelet_unavailable branch.
+        decision: containerd_excluded_and_kubelet_suspected_or_detected
+        evidence_output:
+        - containerd_health_status
+        - kubelet_health_status
+        - runtime_log_errors
+        - kubelet_unavailability_suspected
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case31_a2
+        - qwen3.5-plus-infrastructure-case33_a3
+        - gpt-5-ca-infrastructure-case31_a3
+        - gpt-5-ca-infrastructure-case33_a3
+        - deepseek-v3.2-infrastructure-case33_a3
+        - gemini-2.5-pro-infrastructure-case30_a2
+        - gemini-2.5-pro-infrastructure-case31_a3
+        - qwen3.5-plus-infrastructure-case30_a2
+        - gpt-5-ca-infrastructure-case32_a3
+        - gpt-5-ca-infrastructure-case31_a4
+        - deepseek-v3.2-infrastructure-case30_a3
+        - deepseek-v3.2-infrastructure-case31_a4
+        - deepseek-v3.2-infrastructure-case33_a8
+        - deepseek-v3.2-infrastructure-case34_a4
+        - gemini-2.5-pro-infrastructure-case30_a4
+        - gemini-2.5-pro-infrastructure-case32_a3
+        - gemini-2.5-pro-infrastructure-case33_a3
+      quality: clean
+      quality_note: Manual deterministic merge for kubelet_unavailable after cross-verb
+        LLM returned empty content.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case31_a2
+      - qwen3.5-plus-infrastructure-case33_a3
+      - gpt-5-ca-infrastructure-case31_a3
+      - gpt-5-ca-infrastructure-case33_a3
+      - deepseek-v3.2-infrastructure-case33_a3
+      - gemini-2.5-pro-infrastructure-case30_a2
+      - gemini-2.5-pro-infrastructure-case31_a3
+      - qwen3.5-plus-infrastructure-case30_a2
+      - gpt-5-ca-infrastructure-case32_a3
+      - gpt-5-ca-infrastructure-case31_a4
+      - deepseek-v3.2-infrastructure-case30_a3
+      - deepseek-v3.2-infrastructure-case31_a4
+      - deepseek-v3.2-infrastructure-case33_a8
+      - deepseek-v3.2-infrastructure-case34_a4
+      - gemini-2.5-pro-infrastructure-case30_a4
+      - gemini-2.5-pro-infrastructure-case32_a3
+      - gemini-2.5-pro-infrastructure-case33_a3
+    - merged_id: m5
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm kubelet availability on the affected worker node
+        as the final root-cause check.
+      merged_description: Check kubelet service status on the localized affected node
+        and confirm kubelet is inactive or unavailable.
+      when_to_load:
+        hard:
+        - affected worker node is localized
+        - node is Unknown/NotReady, unreachable, or hosts a stuck pod
+        - kubelet availability on that node is not yet confirmed
+        soft:
+        - containerd is healthy
+        - pod remains stuck in ContainerCreating
+        - kubelet port connection refused
+        - unreachable taints observed
+        negative:
+        - kubelet service already confirmed healthy or unavailable
+        - root cause already identified as non-kubelet issue
+      precondition: The affected node is known and kubelet service health needs confirmation.
+      primary_path: CheckNodeServiceStatus(node_name=<affected_node>, service_name=kubelet)
+      alternative_paths:
+      - GetClusterConfiguration() -> CheckNodeServiceStatus(node_name=<affected_node>,
+        service_name=kubelet)
+      - CheckNodeServiceStatus(node_name=<affected_node>, service_name=kubelet) ->
+        GetResources(resource_type=nodes)
+      - CheckNodeServiceStatus(node_name=<affected_node>, service_name=containerd)
+      - CheckNodeServiceStatus(node_name=<affected_node>, service_name=kubelet) ->
+        CheckServiceConnectivity(service_name=<target_service>, port=9555, namespace=<namespace>)
+        -> CheckNodeServiceStatus(node_name=<affected_node>, service_name=containerd)
+      expected_evidence_output:
+      - kubelet_service_status
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: Observed evidence matches the merged diagnostic pattern for this
+          kubelet_unavailable branch.
+        decision: root_cause_confirmation=kubelet_unavailable
+        evidence_output:
+        - kubelet_service_status
+        - root_cause_confirmation
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case30_a4
+        - qwen3.5-plus-infrastructure-case31_a3
+        - qwen3.5-plus-infrastructure-case32_a2
+        - qwen3.5-plus-infrastructure-case33_a5
+        - qwen3.5-plus-infrastructure-case34_a4
+        - gpt-5-ca-infrastructure-case31_a6
+        - gpt-5-ca-infrastructure-case32_a4
+        - gpt-5-ca-infrastructure-case33_a5
+        - gpt-5-ca-infrastructure-case34_a5
+        - deepseek-v3.2-infrastructure-case30_a4
+        - deepseek-v3.2-infrastructure-case31_a5
+        - deepseek-v3.2-infrastructure-case33_a9
+        - deepseek-v3.2-infrastructure-case35_a2
+        - gemini-2.5-pro-infrastructure-case30_a5
+        - gemini-2.5-pro-infrastructure-case35_a4
+        - gemini-2.5-pro-infrastructure-case31_a4
+        - deepseek-v3.2-infrastructure-case32_a2
+      quality: clean
+      quality_note: Manual deterministic merge for kubelet_unavailable after cross-verb
+        LLM returned empty content.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case30_a4
+      - qwen3.5-plus-infrastructure-case31_a3
+      - qwen3.5-plus-infrastructure-case32_a2
+      - qwen3.5-plus-infrastructure-case33_a5
+      - qwen3.5-plus-infrastructure-case34_a4
+      - gpt-5-ca-infrastructure-case31_a6
+      - gpt-5-ca-infrastructure-case32_a4
+      - gpt-5-ca-infrastructure-case33_a5
+      - gpt-5-ca-infrastructure-case34_a5
+      - deepseek-v3.2-infrastructure-case30_a4
+      - deepseek-v3.2-infrastructure-case31_a5
+      - deepseek-v3.2-infrastructure-case33_a9
+      - deepseek-v3.2-infrastructure-case35_a2
+      - gemini-2.5-pro-infrastructure-case30_a5
+      - gemini-2.5-pro-infrastructure-case35_a4
+      - gemini-2.5-pro-infrastructure-case31_a4
+      - deepseek-v3.2-infrastructure-case32_a2
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: diagnostic_step
+      diagnostic_intent: Handle the Pending-pod branch by inspecting scheduling evidence,
+        nodeSelector, and unreachable node taints.
+      merged_description: For Pending pods constrained to a specific node, inspect
+        events and cluster node taints/conditions to connect scheduling blockage to
+        the unavailable node.
+      when_to_load:
+        hard:
+        - a pod is Pending or unschedulable
+        - nodeSelector or scheduling event points to a specific node
+        - node taints/conditions have not yet been checked
+        soft:
+        - FailedScheduling mentions unreachable taint
+        - pod is constrained to target node
+        - kubelet issue already suspected
+        negative:
+        - pod is already scheduled normally
+        - node unavailability already confirmed
+      precondition: A Pending pod branch is observed and scheduling evidence must
+        be connected to node unavailability.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+        -> GetAppYAML(app_name=<failing_app>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - GetClusterConfiguration()
+      expected_evidence_output:
+      - pod_scheduling_events
+      - node_selector
+      - node_taints
+      - node_unreachable_confirmation
+      candidate_decision_made:
+      - condition: Observed evidence matches the merged diagnostic pattern for this
+          kubelet_unavailable branch.
+        decision: pending_pod_blocked_by_unreachable_node
+        evidence_output:
+        - pod_scheduling_events
+        - node_selector
+        - node_taints
+        - node_unreachable_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case35_a3
+        - gemini-2.5-pro-infrastructure-case35_a2
+        - gemini-2.5-pro-infrastructure-case35_a3
+      quality: clean
+      quality_note: Manual deterministic merge for kubelet_unavailable after cross-verb
+        LLM returned empty content.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case35_a3
+      - gemini-2.5-pro-infrastructure-case35_a2
+      - gemini-2.5-pro-infrastructure-case35_a3
+    - merged_id: m7
+      action_verb: test
+      atom_type: exclusion
+      diagnostic_intent: Investigate the service-connectivity/log branch and redirect
+        to node or kubelet health when service configuration is clean.
+      merged_description: When pods and services appear healthy but connectivity fails,
+        inspect logs, service configuration, endpoints, kube-proxy, and cross-service
+        connectivity before escalating to node-level health.
+      when_to_load:
+        hard:
+        - service connectivity failure persists
+        - pods appear Running/Ready or service-level evidence is inconclusive
+        - service routing/configuration has not been checked
+        soft:
+        - entrypoint logs show downstream timeout
+        - ClusterIP connectivity fails
+        - connection refused to node kubelet port appears in logs
+        negative:
+        - service configuration error already found
+        - node-level root cause already confirmed
+      precondition: Service path failure remains after initial health checks and service/routing
+        alternatives need exclusion.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=<target_service>)
+        -> CheckServiceConnectivity(service_name=<target_service>, port=9555, namespace=<namespace>)
+      alternative_paths:
+      - CheckNodeServiceStatus(node_name=<affected_node>, service_name=kube-proxy)
+        -> CheckNodeServiceStatus(node_name=<affected_node>, service_name=kube-proxy)
+      - GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=pods, namespace=<namespace>, show_labels=true,
+        label_selector=app=<target_service>) -> GetAlerts() -> CheckServiceConnectivity(service_name=<target_service>,
+        port=9555, namespace=<namespace>) -> GetAppYAML(app_name=<failing_app>) ->
+        DescribeResource(resource_type=service, name=<target_service>, namespace=<namespace>)
+      - CheckServiceConnectivity(service_name=<target_service>, port=7000, namespace=<namespace>)
+      - GetErrorLogs(namespace=<namespace>, service_name=<target_service>)
+      expected_evidence_output:
+      - service_config_valid
+      - endpoints_present
+      - service_connectivity_failed
+      - kube_proxy_status
+      - node_connection_refusal
+      candidate_decision_made:
+      - condition: Observed evidence matches the merged diagnostic pattern for this
+          kubelet_unavailable branch.
+        decision: service_routing_or_config_excluded_redirect_to_node_health
+        evidence_output:
+        - service_config_valid
+        - endpoints_present
+        - service_connectivity_failed
+        - kube_proxy_status
+        - node_connection_refusal
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case34_a2
+        - gpt-5-ca-infrastructure-case34_a3
+        - gpt-5-ca-infrastructure-case34_a2
+        - gpt-5-ca-infrastructure-case34_a4
+        - deepseek-v3.2-infrastructure-case34_a3
+      quality: clean
+      quality_note: Manual deterministic merge for kubelet_unavailable after cross-verb
+        LLM returned empty content.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case34_a2
+      - gpt-5-ca-infrastructure-case34_a3
+      - gpt-5-ca-infrastructure-case34_a2
+      - gpt-5-ca-infrastructure-case34_a4
+      - deepseek-v3.2-infrastructure-case34_a3

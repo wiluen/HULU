@@ -1,0 +1,22 @@
+atom_id: runtime.locate_scaled_to_zero_service_scope
+name: locate_scaled_to_zero_service_scope
+intent: 'Localize a TrainTicket service with missing backend pods, empty endpoints, or Deployment
+  availability suggesting the workload may be scaled to zero.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services, namespace=<namespace>) -> GetResources(resource_type=endpoints, namespace=<namespace>) -> GetAlerts(namespace=<namespace>)
+optional_actions:
+- GetAlerts(namespace=<namespace>)
+- GetResources(resource_type=endpoints, namespace=<namespace>)
+- GetResources(resource_type=pods, namespace=<namespace>) -> GetAlerts(namespace=<namespace>)
+- GetResources(resource_type=deployments, namespace=<namespace>)
+expected_evidence:
+- affected_service
+- affected_workload
+- runtime_pod_status
+- alert_details
+- missing_pods
+- empty_endpoints
+- service_without_endpoints
+- service_list
+- deployment_availability

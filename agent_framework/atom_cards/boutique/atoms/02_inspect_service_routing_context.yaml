@@ -1,0 +1,26 @@
+atom_id: shared.inspect_service_routing_context
+name: inspect_service_routing_context
+intent: 'Inspect the localized Service''s selector, endpoints, ports, protocol, and backing Pod labels/container
+  ports once before selecting a routing confirmation branch.
+
+  '
+core_action: 'DescribeResource(resource_type=service, name=<suspected_downstream_service>, namespace=<namespace>)
+  -> GetResources(resource_type=pods, namespace=<namespace>, show_labels=true) -> GetAppYAML(app_name=<suspected_downstream_service>)
+
+  '
+optional_actions:
+- GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+- GetResources(resource_type=endpoints, namespace=<namespace>)
+- DescribeResource(resource_type=service, name=<suspected_downstream_service>, namespace=<namespace>)
+expected_evidence:
+- service_selector
+- service_endpoints
+- service_port
+- service_targetPort
+- service_protocol
+- candidate_pod_labels
+- container_port
+- selector_mismatch_candidate
+- target_port_mismatch_candidate
+- protocol_mismatch_candidate
+- routing_configuration_consistent

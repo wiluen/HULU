@@ -1,0 +1,18 @@
+atom_id: admission.confirm_namespace_service_quota
+name: confirm_namespace_service_quota
+intent: Confirm that the missing service is due to a namespace service quota exceeded by inspecting admission
+  signals and verifying the quota.
+core_action: DescribeResource(resource_type=service, name=<target_workload>, namespace=<application_namespace>)
+  -> GetAppYAML(app_name=<target_workload>) -> GetResources(resource_type=services, namespace=<application_namespace>,
+  label_selector=app=<target_workload>)
+optional_actions:
+- GetAppYAML(app_name=<target_workload>) -> DescribeResource(resource_type=service, name=<target_workload>,
+  namespace=<application_namespace>)
+- GetResources(resource_type=resourcequotas, namespace=<application_namespace>) -> GetResources(resource_type=services,
+  namespace=<application_namespace>, output_wide=true)
+- GetResources(resource_type=resourcequotas, namespace=<application_namespace>) -> DescribeResource(resource_type=resourcequota,
+  name=<resource_quota>, namespace=<application_namespace>)
+expected_evidence:
+- suspicious_admission_signal
+- namespace_quota_status
+- namespace_service_quota_exceeded

@@ -1,0 +1,39 @@
+system: boutique
+symptom_id: service_connectivity_or_routing_failure
+name: service connectivity or routing failure
+description: Compiled symptom DAG for downstream DNS failure, connection refusal, timeout, empty endpoints,
+  and Service routing failure while application pods remain healthy. Shared atoms localize the failed
+  call and inspect routing context once before preserving address, selector, targetPort, and protocol
+  confirmations.
+surface_signals:
+- downstream Service is unreachable while pods are Running and Ready
+- DNS lookup for a downstream service fails
+- connection refused or connection timeout identifies a downstream target
+- Service has empty or incorrect endpoints
+- traffic to an existing Service fails despite healthy backend pods
+entry_atoms:
+- shared.locate_service_connectivity_failure
+nodes:
+  shared.locate_service_connectivity_failure:
+    atom_file: ../atoms/01_locate_service_connectivity_failure.yaml
+    next:
+    - service.confirm_service_address_configuration
+    - shared.inspect_service_routing_context
+  service.confirm_service_address_configuration:
+    atom_file: ../atoms/07_confirm_service_address_configuration.yaml
+    next: []
+  shared.inspect_service_routing_context:
+    atom_file: ../atoms/02_inspect_service_routing_context.yaml
+    next:
+    - service.confirm_service_target_port_mapping
+    - service.confirm_service_selector_mapping
+    - service.confirm_service_protocol_compatibility
+  service.confirm_service_target_port_mapping:
+    atom_file: ../atoms/08_confirm_service_target_port_mapping.yaml
+    next: []
+  service.confirm_service_protocol_compatibility:
+    atom_file: ../atoms/09_confirm_service_protocol_compatibility.yaml
+    next: []
+  service.confirm_service_selector_mapping:
+    atom_file: ../atoms/10_confirm_service_selector_mapping.yaml
+    next: []

@@ -1,0 +1,25 @@
+atom_id: service.confirm_service_protocol_compatibility
+name: confirm_service_protocol_compatibility
+intent: Confirm that a service protocol mismatch (UDP vs TCP/gRPC) is the root cause.
+core_action: GetAppYAML(app_name=suspected_downstream_service)
+optional_actions:
+- GetAppYAML(app_name=suspected_downstream_service)
+- DescribeResource(resource_type=service, name=suspected_downstream_service, namespace=<application_namespace>)
+- CheckServiceConnectivity(service_name=suspected_downstream_service, port=5050, namespace=<application_namespace>)
+- CheckServiceConnectivity(service_name=suspected_downstream_service, port=7000, namespace=<application_namespace>)
+- CheckServiceConnectivity(service_name=related_downstream_service, port=3550, namespace=<application_namespace>)
+  -> GetAppYAML(app_name=related_downstream_service) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+  port=7070, namespace=<application_namespace>)
+- GetErrorLogs(namespace=<application_namespace>, service_name=entrypoint_service) -> GetResources(resource_type=services,
+  namespace=<application_namespace>, name=suspected_downstream_service)
+- GetRecentLogs(namespace=<application_namespace>, service_name=suspected_downstream_service) -> GetAppYAML(app_name=suspected_downstream_service)
+- GetResources(resource_type=services, namespace=<application_namespace>)
+- GetRecentLogs(namespace=<application_namespace>, service_name=suspected_downstream_service)
+- GetAppYAML(app_name=entrypoint_service)
+- CheckServiceConnectivity(service_name=suspected_downstream_service, port=7070, namespace=<application_namespace>)
+expected_evidence:
+- service_protocol
+- container_protocol
+- client_expected_protocol
+- connectivity_failure
+- protocol_mismatch_confirmed

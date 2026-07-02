@@ -1,0 +1,4250 @@
+system: boutique
+fault_category: scheduling
+root_causes:
+  cpu_capacity_mismatch:
+    backbone_path:
+    - m2
+    - m3
+    - m6
+    trace_count: 35
+    backbone_edges:
+    - from: m2
+      to: m3
+      frequency: 33
+      support: 0.943
+      on_backbone: true
+    - from: m3
+      to: m6
+      frequency: 12
+      support: 0.343
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m2
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate a pod that is not Running (Pending/Unschedulable)
+        and identify the affected workload.
+      merged_description: List all pods in the affected namespace to find any pod
+        not in Running state.
+      when_to_load:
+        hard:
+        - service disruption or unreachability has been reported
+        - pod scheduling status in the namespace has not been checked yet
+        soft:
+        - partial service unreachability
+        - service availability disruption
+        - no active alerts
+        - cluster nodes healthy
+        - no active metric anomalies
+        - user reports service disruption
+        negative:
+        - failing pod already identified
+        - pod status already inspected
+      precondition: Service disruption reported and no pod status check has been performed.
+      primary_path: GetResources(resource_type=pods, namespace=<target_namespace>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<target_namespace>, output_wide=true)
+      expected_evidence_output:
+      - pending_pod
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: One pod is Pending while all other pods are Running.
+        decision: failing_pod_identified; scheduling_status=Pending
+        evidence_output:
+        - pending_pod
+        - pod_status_summary
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case17_a2
+        - qwen3.5-plus-scheduling-case18_a1
+        - qwen3.5-plus-scheduling-case19_a1
+        - qwen3.5-plus-scheduling-case20_a1
+        - qwen3.5-plus-scheduling-case21_a2
+        - qwen3.5-plus-scheduling-case22_a1
+        - qwen3.5-plus-scheduling-case23_a1
+        - qwen3.5-plus-scheduling-case24_a1
+        - qwen3.5-plus-scheduling-case25_a1
+        - gpt-5-ca-scheduling-case17_a1
+        - gpt-5-ca-scheduling-case18_a1
+        - gpt-5-ca-scheduling-case19_a1
+        - gpt-5-ca-scheduling-case20_a1
+        - gpt-5-ca-scheduling-case21_a1
+        - gpt-5-ca-scheduling-case22_a1
+        - gpt-5-ca-scheduling-case23_a1
+        - gpt-5-ca-scheduling-case24_a1
+        - gpt-5-ca-scheduling-case25_a1
+        - deepseek-v3.2-scheduling-case18_a2
+        - deepseek-v3.2-scheduling-case19_a2
+        - deepseek-v3.2-scheduling-case20_a2
+        - deepseek-v3.2-scheduling-case21_a2
+        - deepseek-v3.2-scheduling-case22_a2
+        - deepseek-v3.2-scheduling-case23_a1
+        - deepseek-v3.2-scheduling-case24_a2
+        - deepseek-v3.2-scheduling-case25_a2
+        - gemini-2.5-pro-scheduling-case17_a1
+        - gemini-2.5-pro-scheduling-case18_a2
+        - gemini-2.5-pro-scheduling-case19_a1
+        - gemini-2.5-pro-scheduling-case20_a1
+        - gemini-2.5-pro-scheduling-case21_a1
+        - gemini-2.5-pro-scheduling-case22_a2
+        - gemini-2.5-pro-scheduling-case23_a2
+        - gemini-2.5-pro-scheduling-case24_a1
+        - gemini-2.5-pro-scheduling-case25_a2
+      quality: clean
+      quality_note: Merged from 35 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case17_a2
+      - qwen3.5-plus-scheduling-case18_a1
+      - qwen3.5-plus-scheduling-case19_a1
+      - qwen3.5-plus-scheduling-case20_a1
+      - qwen3.5-plus-scheduling-case21_a2
+      - qwen3.5-plus-scheduling-case22_a1
+      - qwen3.5-plus-scheduling-case23_a1
+      - qwen3.5-plus-scheduling-case24_a1
+      - qwen3.5-plus-scheduling-case25_a1
+      - gpt-5-ca-scheduling-case17_a1
+      - gpt-5-ca-scheduling-case18_a1
+      - gpt-5-ca-scheduling-case19_a1
+      - gpt-5-ca-scheduling-case20_a1
+      - gpt-5-ca-scheduling-case21_a1
+      - gpt-5-ca-scheduling-case22_a1
+      - gpt-5-ca-scheduling-case23_a1
+      - gpt-5-ca-scheduling-case24_a1
+      - gpt-5-ca-scheduling-case25_a1
+      - deepseek-v3.2-scheduling-case18_a2
+      - deepseek-v3.2-scheduling-case19_a2
+      - deepseek-v3.2-scheduling-case20_a2
+      - deepseek-v3.2-scheduling-case21_a2
+      - deepseek-v3.2-scheduling-case22_a2
+      - deepseek-v3.2-scheduling-case23_a1
+      - deepseek-v3.2-scheduling-case24_a2
+      - deepseek-v3.2-scheduling-case25_a2
+      - gemini-2.5-pro-scheduling-case17_a1
+      - gemini-2.5-pro-scheduling-case18_a2
+      - gemini-2.5-pro-scheduling-case19_a1
+      - gemini-2.5-pro-scheduling-case20_a1
+      - gemini-2.5-pro-scheduling-case21_a1
+      - gemini-2.5-pro-scheduling-case22_a2
+      - gemini-2.5-pro-scheduling-case23_a2
+      - gemini-2.5-pro-scheduling-case24_a1
+      - gemini-2.5-pro-scheduling-case25_a2
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify scheduling failure reason for a pending pod by inspecting
+        scheduler events and resource requests.
+      merged_description: Describe the pending pod to extract scheduler events and
+        container resource requirements.
+      when_to_load:
+        hard:
+        - a pod is in Pending status
+        - scheduling failure reason is unknown
+        soft:
+        - service availability disruption
+        - startup failure
+        - some pods are running while one is pending
+        negative:
+        - all pods are Running and Ready
+        - scheduling failure reason already classified
+      precondition: A pending pod is known and its scheduling failure reason has not
+        been inspected.
+      primary_path: DescribeResource(resource_type=pod, name=<pending_pod>, namespace=<target_namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, namespace=<target_namespace>, name=<pending_pod>)
+      expected_evidence_output:
+      - pod_resource_requests
+      - scheduler_failure_reason
+      - insufficient_cpu_event
+      - suspected_cpu_capacity_mismatch
+      - needs_counterpart_check
+      candidate_decision_made:
+      - condition: FailedScheduling events report 'Insufficient cpu' and pod has a
+          high CPU request.
+        decision: suspected_cpu_capacity_mismatch=True; needs_counterpart_check=True
+        evidence_output:
+        - pod_resource_requests
+        - scheduler_failure_reason
+        - insufficient_cpu_event
+        - suspected_cpu_capacity_mismatch
+        - needs_counterpart_check
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case17_a3
+        - qwen3.5-plus-scheduling-case18_a2
+        - qwen3.5-plus-scheduling-case19_a2
+        - qwen3.5-plus-scheduling-case20_a2
+        - qwen3.5-plus-scheduling-case21_a3
+        - qwen3.5-plus-scheduling-case22_a2
+        - qwen3.5-plus-scheduling-case23_a2
+        - qwen3.5-plus-scheduling-case24_a2
+        - qwen3.5-plus-scheduling-case25_a2
+        - gpt-5-ca-scheduling-case18_a2
+        - gpt-5-ca-scheduling-case19_a2
+        - gpt-5-ca-scheduling-case20_a2
+        - gpt-5-ca-scheduling-case22_a2
+        - gpt-5-ca-scheduling-case23_a2
+        - gpt-5-ca-scheduling-case24_a2
+        - gpt-5-ca-scheduling-case25_a2
+        - deepseek-v3.2-scheduling-case18_a3
+        - deepseek-v3.2-scheduling-case19_a3
+        - deepseek-v3.2-scheduling-case20_a3
+        - deepseek-v3.2-scheduling-case21_a3
+        - deepseek-v3.2-scheduling-case22_a3
+        - deepseek-v3.2-scheduling-case23_a2
+        - deepseek-v3.2-scheduling-case24_a3
+        - deepseek-v3.2-scheduling-case25_a3
+        - gemini-2.5-pro-scheduling-case17_a2
+        - gemini-2.5-pro-scheduling-case18_a3
+        - gemini-2.5-pro-scheduling-case19_a2
+        - gemini-2.5-pro-scheduling-case20_a2
+        - gemini-2.5-pro-scheduling-case21_a2
+        - gemini-2.5-pro-scheduling-case22_a3
+        - gemini-2.5-pro-scheduling-case23_a3
+        - gemini-2.5-pro-scheduling-case24_a2
+        - gemini-2.5-pro-scheduling-case25_a3
+      quality: clean
+      quality_note: Merged from 33 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case17_a3
+      - qwen3.5-plus-scheduling-case18_a2
+      - qwen3.5-plus-scheduling-case19_a2
+      - qwen3.5-plus-scheduling-case20_a2
+      - qwen3.5-plus-scheduling-case21_a3
+      - qwen3.5-plus-scheduling-case22_a2
+      - qwen3.5-plus-scheduling-case23_a2
+      - qwen3.5-plus-scheduling-case24_a2
+      - qwen3.5-plus-scheduling-case25_a2
+      - gpt-5-ca-scheduling-case18_a2
+      - gpt-5-ca-scheduling-case19_a2
+      - gpt-5-ca-scheduling-case20_a2
+      - gpt-5-ca-scheduling-case22_a2
+      - gpt-5-ca-scheduling-case23_a2
+      - gpt-5-ca-scheduling-case24_a2
+      - gpt-5-ca-scheduling-case25_a2
+      - deepseek-v3.2-scheduling-case18_a3
+      - deepseek-v3.2-scheduling-case19_a3
+      - deepseek-v3.2-scheduling-case20_a3
+      - deepseek-v3.2-scheduling-case21_a3
+      - deepseek-v3.2-scheduling-case22_a3
+      - deepseek-v3.2-scheduling-case23_a2
+      - deepseek-v3.2-scheduling-case24_a3
+      - deepseek-v3.2-scheduling-case25_a3
+      - gemini-2.5-pro-scheduling-case17_a2
+      - gemini-2.5-pro-scheduling-case18_a3
+      - gemini-2.5-pro-scheduling-case19_a2
+      - gemini-2.5-pro-scheduling-case20_a2
+      - gemini-2.5-pro-scheduling-case21_a2
+      - gemini-2.5-pro-scheduling-case22_a3
+      - gemini-2.5-pro-scheduling-case23_a3
+      - gemini-2.5-pro-scheduling-case24_a2
+      - gemini-2.5-pro-scheduling-case25_a3
+    - merged_id: m6
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether a CPU capacity mismatch prevents pod scheduling
+        by comparing pod CPU request with node allocatable CPU and verifying scheduling
+        constraints.
+      merged_description: Retrieve deployment YAML and cluster node configuration
+        to verify pod's CPU request against node allocatable capacities and check
+        for nodeSelector/affinity/tolerations.
+      when_to_load:
+        hard:
+        - pending pod with known CPU request exists
+        - scheduler events indicate insufficient CPU on available nodes
+        - CPU capacity mismatch not yet confirmed
+        soft:
+        - multiple nodes report insufficient CPU
+        - master node tainted and unschedulable
+        - resource quotas already excluded
+        negative:
+        - pod is Running or scheduled
+        - root cause identified as unrelated to CPU
+        - CPU capacity mismatch already confirmed
+      precondition: Pending pod with CPU request known; scheduler events indicate
+        insufficient CPU; node capacities not yet compared.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - GetAppYAML for the suspected downstream service
+      - GetClusterConfiguration() then GetAppYAML for the suspected downstream service
+      expected_evidence_output:
+      - node_allocatable_cpu
+      - confirmed_cpu_request
+      - deployment_cpu_request
+      - pod_node_selector
+      - pod_affinity
+      - pod_tolerations
+      - cpu_capacity_mismatch_confirmed
+      candidate_decision_made:
+      - condition: Node allocatable CPU is less than pod's CPU request for all schedulable
+          nodes.
+        decision: root_cause=cpu_capacity_mismatch
+        evidence_output:
+        - node_allocatable_cpu
+        - deployment_cpu_request
+        - cpu_capacity_mismatch_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case18_a5
+        - deepseek-v3.2-scheduling-case19_a4
+        - deepseek-v3.2-scheduling-case20_a5
+        - deepseek-v3.2-scheduling-case21_a4
+        - deepseek-v3.2-scheduling-case22_a4
+        - deepseek-v3.2-scheduling-case25_a4
+        - gemini-2.5-pro-scheduling-case17_a3
+        - gemini-2.5-pro-scheduling-case18_a4
+        - gemini-2.5-pro-scheduling-case19_a3
+        - gemini-2.5-pro-scheduling-case20_a3
+        - gemini-2.5-pro-scheduling-case22_a4
+        - gemini-2.5-pro-scheduling-case23_a4
+        - gemini-2.5-pro-scheduling-case24_a3
+        - gemini-2.5-pro-scheduling-case25_a4
+      - condition: Deployment spec confirms CPU request and no nodeSelector/affinity/tolerations
+          that would block scheduling, and node allocatable insufficient.
+        decision: root_cause=cpu_capacity_mismatch (no scheduling constraints)
+        evidence_output:
+        - pod_resource_request
+        - pod_node_selector
+        - pod_affinity
+        - pod_tolerations
+        - cpu_capacity_mismatch_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case24_a6
+      quality: clean
+      quality_note: Merged from 15 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case18_a5
+      - deepseek-v3.2-scheduling-case19_a4
+      - deepseek-v3.2-scheduling-case20_a5
+      - deepseek-v3.2-scheduling-case21_a4
+      - deepseek-v3.2-scheduling-case22_a4
+      - deepseek-v3.2-scheduling-case24_a6
+      - deepseek-v3.2-scheduling-case25_a4
+      - gemini-2.5-pro-scheduling-case17_a3
+      - gemini-2.5-pro-scheduling-case18_a4
+      - gemini-2.5-pro-scheduling-case19_a3
+      - gemini-2.5-pro-scheduling-case20_a3
+      - gemini-2.5-pro-scheduling-case22_a4
+      - gemini-2.5-pro-scheduling-case23_a4
+      - gemini-2.5-pro-scheduling-case24_a3
+      - gemini-2.5-pro-scheduling-case25_a4
+    stats:
+      traces: 35
+      total_edges: 11
+      total_transitions: 69
+      unmapped_atoms: 930
+      skipped_candidate_files: 43
+      entry_nodes:
+        m2: 22
+        m1: 13
+      exit_nodes:
+        m3: 16
+        m6: 13
+        m2: 2
+        m7: 2
+        m8: 1
+        m4: 1
+      backbone_length: 3
+  memory_capacity_mismatch:
+    backbone_path:
+    - m1
+    - m3
+    - m4
+    trace_count: 36
+    backbone_edges:
+    - from: m1
+      to: m3
+      frequency: 29
+      support: 0.806
+      on_backbone: true
+    - from: m3
+      to: m4
+      frequency: 12
+      support: 0.333
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the non-running pod causing service disruption.
+      merged_description: List pods in the application namespace and identify any
+        pod not in Running state.
+      when_to_load:
+        hard:
+        - service availability disruption is reported
+        - pod status has not been checked
+        - no failing pod has been identified
+        soft:
+        - partial service unreachability
+        - no active metric anomalies
+        - cluster nodes are healthy
+        negative:
+        - failing pod already identified
+        - all pods are Running and Ready
+      precondition: A service disruption is reported and the failing pod has not been
+        localized.
+      primary_path: GetResources(resource_type=pods, namespace=target-namespace)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=target-namespace, output_wide=true)
+      - GetResources(namespace=target-namespace, resource_type=pods, output_wide=true)
+      expected_evidence_output:
+      - pending_pod
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: One pod is in Pending state while all other pods are Running.
+        decision: failing_pod_identified=pending_pod
+        evidence_output:
+        - pending_pod
+        - pod_status_summary
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case35_a1
+        - qwen3.5-plus-scheduling-case36_a2
+        - qwen3.5-plus-scheduling-case37_a1
+        - qwen3.5-plus-scheduling-case38_a1
+        - qwen3.5-plus-scheduling-case39_a1
+        - qwen3.5-plus-scheduling-case40_a1
+        - qwen3.5-plus-scheduling-case41_a2
+        - qwen3.5-plus-scheduling-case42_a1
+        - qwen3.5-plus-scheduling-case43_a1
+        - gpt-5-ca-scheduling-case35_a1
+        - gpt-5-ca-scheduling-case36_a1
+        - gpt-5-ca-scheduling-case37_a1
+        - gpt-5-ca-scheduling-case38_a1
+        - gpt-5-ca-scheduling-case39_a1
+        - gpt-5-ca-scheduling-case40_a1
+        - gpt-5-ca-scheduling-case41_a1
+        - gpt-5-ca-scheduling-case42_a1
+        - gpt-5-ca-scheduling-case43_a1
+        - deepseek-v3.2-scheduling-case35_a2
+        - deepseek-v3.2-scheduling-case36_a1
+        - deepseek-v3.2-scheduling-case37_a2
+        - deepseek-v3.2-scheduling-case38_a2
+        - deepseek-v3.2-scheduling-case39_a2
+        - deepseek-v3.2-scheduling-case40_a2
+        - deepseek-v3.2-scheduling-case41_a1
+        - deepseek-v3.2-scheduling-case42_a2
+        - deepseek-v3.2-scheduling-case43_a1
+        - gemini-2.5-pro-scheduling-case35_a1
+        - gemini-2.5-pro-scheduling-case36_a1
+        - gemini-2.5-pro-scheduling-case37_a1
+        - gemini-2.5-pro-scheduling-case38_a1
+        - gemini-2.5-pro-scheduling-case39_a2
+        - gemini-2.5-pro-scheduling-case40_a1
+        - gemini-2.5-pro-scheduling-case41_a1
+        - gemini-2.5-pro-scheduling-case42_a1
+        - gemini-2.5-pro-scheduling-case43_a1
+      quality: clean
+      quality_note: Merged from 36 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case35_a1
+      - qwen3.5-plus-scheduling-case36_a2
+      - qwen3.5-plus-scheduling-case37_a1
+      - qwen3.5-plus-scheduling-case38_a1
+      - qwen3.5-plus-scheduling-case39_a1
+      - qwen3.5-plus-scheduling-case40_a1
+      - qwen3.5-plus-scheduling-case41_a2
+      - qwen3.5-plus-scheduling-case42_a1
+      - qwen3.5-plus-scheduling-case43_a1
+      - gpt-5-ca-scheduling-case35_a1
+      - gpt-5-ca-scheduling-case36_a1
+      - gpt-5-ca-scheduling-case37_a1
+      - gpt-5-ca-scheduling-case38_a1
+      - gpt-5-ca-scheduling-case39_a1
+      - gpt-5-ca-scheduling-case40_a1
+      - gpt-5-ca-scheduling-case41_a1
+      - gpt-5-ca-scheduling-case42_a1
+      - gpt-5-ca-scheduling-case43_a1
+      - deepseek-v3.2-scheduling-case35_a2
+      - deepseek-v3.2-scheduling-case36_a1
+      - deepseek-v3.2-scheduling-case37_a2
+      - deepseek-v3.2-scheduling-case38_a2
+      - deepseek-v3.2-scheduling-case39_a2
+      - deepseek-v3.2-scheduling-case40_a2
+      - deepseek-v3.2-scheduling-case41_a1
+      - deepseek-v3.2-scheduling-case42_a2
+      - deepseek-v3.2-scheduling-case43_a1
+      - gemini-2.5-pro-scheduling-case35_a1
+      - gemini-2.5-pro-scheduling-case36_a1
+      - gemini-2.5-pro-scheduling-case37_a1
+      - gemini-2.5-pro-scheduling-case38_a1
+      - gemini-2.5-pro-scheduling-case39_a2
+      - gemini-2.5-pro-scheduling-case40_a1
+      - gemini-2.5-pro-scheduling-case41_a1
+      - gemini-2.5-pro-scheduling-case42_a1
+      - gemini-2.5-pro-scheduling-case43_a1
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the reason for pending pod scheduling failure using
+        scheduler events and resource requests.
+      merged_description: Describe the pending pod to obtain scheduler failure messages
+        and container memory requests.
+      when_to_load:
+        hard:
+        - a pending pod has been identified
+        - the pod is in Pending state and not yet scheduled
+        - scheduling failure reason is unknown
+        soft:
+        - service availability disruption
+        - startup failure
+        negative:
+        - pod is Running or Scheduled
+        - scheduling failure reason already identified
+      precondition: A pending pod exists and the reason for its scheduling failure
+        is unknown.
+      primary_path: DescribeResource(resource_type=pod, name=<pending-pod-name>, namespace=target-namespace)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<pending-pod-name>, namespace=target-namespace)
+      - DescribeResource(namespace=target-namespace, resource_type=pod, name=<pending-pod-name>)
+      expected_evidence_output:
+      - scheduler_failure_reason
+      - pod_memory_request
+      - insufficient_memory_event
+      - suspected_memory_capacity_mismatch
+      - needs_counterpart_check
+      candidate_decision_made:
+      - condition: Scheduler events show 'Insufficient memory' and pod spec includes
+          memory requests.
+        decision: suspected_memory_capacity_mismatch=True; needs_counterpart_check=True
+        evidence_output:
+        - scheduler_failure_reason
+        - pod_memory_request
+        - insufficient_memory_event
+        - suspected_memory_capacity_mismatch
+        - needs_counterpart_check
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case35_a2
+        - qwen3.5-plus-scheduling-case38_a2
+        - qwen3.5-plus-scheduling-case39_a2
+        - qwen3.5-plus-scheduling-case40_a2
+        - qwen3.5-plus-scheduling-case41_a3
+        - qwen3.5-plus-scheduling-case42_a2
+        - qwen3.5-plus-scheduling-case43_a2
+        - gpt-5-ca-scheduling-case35_a2
+        - gpt-5-ca-scheduling-case38_a2
+        - gpt-5-ca-scheduling-case40_a2
+        - gpt-5-ca-scheduling-case43_a2
+        - deepseek-v3.2-scheduling-case35_a3
+        - deepseek-v3.2-scheduling-case36_a2
+        - deepseek-v3.2-scheduling-case37_a3
+        - deepseek-v3.2-scheduling-case38_a3
+        - deepseek-v3.2-scheduling-case39_a3
+        - deepseek-v3.2-scheduling-case40_a3
+        - deepseek-v3.2-scheduling-case41_a2
+      - condition: Scheduler events report 'Insufficient memory' on multiple nodes
+          and the pod's memory request is visible.
+        decision: suspected_memory_capacity_mismatch
+        evidence_output:
+        - scheduler_failure_reason
+        - pod_memory_request
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case43_a2
+        - gemini-2.5-pro-scheduling-case35_a2
+        - gemini-2.5-pro-scheduling-case36_a2
+        - gemini-2.5-pro-scheduling-case37_a2
+        - gemini-2.5-pro-scheduling-case38_a2
+        - gemini-2.5-pro-scheduling-case39_a3
+        - gemini-2.5-pro-scheduling-case40_a2
+        - gemini-2.5-pro-scheduling-case41_a2
+        - gemini-2.5-pro-scheduling-case42_a2
+        - gemini-2.5-pro-scheduling-case43_a2
+      - condition: Scheduler events show 'Insufficient memory' and pod memory request
+          exceeds known node allocatable memory.
+        decision: suspected_memory_capacity_mismatch=True; needs_counterpart_check=True
+        evidence_output:
+        - scheduler_failure_reason
+        - pod_memory_request
+        - insufficient_memory_event
+        - suspected_memory_capacity_mismatch
+        - needs_counterpart_check
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case36_a3
+      quality: clean
+      quality_note: Merged from 29 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case35_a2
+      - qwen3.5-plus-scheduling-case38_a2
+      - qwen3.5-plus-scheduling-case39_a2
+      - qwen3.5-plus-scheduling-case40_a2
+      - qwen3.5-plus-scheduling-case41_a3
+      - qwen3.5-plus-scheduling-case42_a2
+      - qwen3.5-plus-scheduling-case43_a2
+      - gpt-5-ca-scheduling-case35_a2
+      - gpt-5-ca-scheduling-case38_a2
+      - gpt-5-ca-scheduling-case40_a2
+      - gpt-5-ca-scheduling-case43_a2
+      - deepseek-v3.2-scheduling-case35_a3
+      - deepseek-v3.2-scheduling-case36_a2
+      - deepseek-v3.2-scheduling-case37_a3
+      - deepseek-v3.2-scheduling-case38_a3
+      - deepseek-v3.2-scheduling-case39_a3
+      - deepseek-v3.2-scheduling-case40_a3
+      - deepseek-v3.2-scheduling-case41_a2
+      - deepseek-v3.2-scheduling-case43_a2
+      - gemini-2.5-pro-scheduling-case35_a2
+      - gemini-2.5-pro-scheduling-case36_a2
+      - gemini-2.5-pro-scheduling-case37_a2
+      - gemini-2.5-pro-scheduling-case38_a2
+      - gemini-2.5-pro-scheduling-case39_a3
+      - gemini-2.5-pro-scheduling-case40_a2
+      - gemini-2.5-pro-scheduling-case41_a2
+      - gemini-2.5-pro-scheduling-case42_a2
+      - gemini-2.5-pro-scheduling-case43_a2
+      - qwen3.5-plus-scheduling-case36_a3
+    - merged_id: m4
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the pod memory request exceeds node allocatable
+        memory, verifying memory capacity mismatch.
+      merged_description: Retrieve pod memory request and node allocatable memory
+        to compare and confirm memory capacity mismatch.
+      when_to_load:
+        hard:
+        - pod has scheduling failure with Insufficient memory
+        - memory capacity mismatch has not been confirmed
+        soft:
+        - pod memory request already known from scheduler event
+        - node allocatable memory already known from prior inspection
+        - pod in pending state
+        - multiple nodes failed scheduling
+        - resource quota excluded
+        negative:
+        - memory capacity mismatch already confirmed
+        - pod is running and not experiencing scheduling failures
+        - node capacity already verified
+      precondition: A pod has Insufficient memory scheduling failure and capacity
+        mismatch is undetermined.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - GetAppYAML(app_name=<target-app-name>)
+      - GetClusterConfiguration() -> GetAppYAML(app_name=<target-app-name>)
+      expected_evidence_output:
+      - pod_memory_request
+      - node_allocatable_memory
+      - memory_capacity_mismatch_confirmed
+      - node_taints
+      candidate_decision_made:
+      - condition: Pod memory request (e.g., 20Gi or 22Gi) exceeds max allocatable
+          memory of all worker nodes (~15Gi).
+        decision: memory_capacity_mismatch=confirmed
+        evidence_output:
+        - pod_memory_request
+        - node_allocatable_memory
+        - memory_capacity_mismatch_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case35_a5
+        - deepseek-v3.2-scheduling-case37_a4
+        - gemini-2.5-pro-scheduling-case37_a3
+        - gemini-2.5-pro-scheduling-case38_a3
+        - gemini-2.5-pro-scheduling-case39_a4
+      - condition: All worker nodes have allocatable memory less than the pod memory
+          request.
+        decision: memory_capacity_mismatch=confirmed
+        evidence_output:
+        - node_allocatable_memory
+        - memory_capacity_mismatch_confirmed
+        - node_taints
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case36_a3
+        - deepseek-v3.2-scheduling-case38_a4
+        - deepseek-v3.2-scheduling-case43_a3
+        - gemini-2.5-pro-scheduling-case35_a3
+        - gemini-2.5-pro-scheduling-case36_a3
+        - gemini-2.5-pro-scheduling-case41_a3
+        - gemini-2.5-pro-scheduling-case42_a3
+        - deepseek-v3.2-scheduling-case41_a3
+      quality: clean
+      quality_note: Merged from 13 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case35_a5
+      - deepseek-v3.2-scheduling-case37_a4
+      - gemini-2.5-pro-scheduling-case37_a3
+      - gemini-2.5-pro-scheduling-case38_a3
+      - gemini-2.5-pro-scheduling-case39_a4
+      - deepseek-v3.2-scheduling-case36_a3
+      - deepseek-v3.2-scheduling-case38_a4
+      - deepseek-v3.2-scheduling-case43_a3
+      - gemini-2.5-pro-scheduling-case35_a3
+      - gemini-2.5-pro-scheduling-case36_a3
+      - gemini-2.5-pro-scheduling-case41_a3
+      - gemini-2.5-pro-scheduling-case42_a3
+      - deepseek-v3.2-scheduling-case41_a3
+    stats:
+      traces: 36
+      total_edges: 7
+      total_transitions: 56
+      unmapped_atoms: 942
+      skipped_candidate_files: 43
+      entry_nodes:
+        m1: 28
+        m2: 8
+      exit_nodes:
+        m3: 16
+        m4: 10
+        m1: 7
+        m6: 2
+        m5: 1
+      backbone_length: 3
+  node_affinity_mismatch:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    - m5
+    trace_count: 46
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 45
+      support: 0.978
+      on_backbone: true
+    - from: m2
+      to: m3
+      frequency: 17
+      support: 0.37
+      on_backbone: true
+    - from: m3
+      to: m5
+      frequency: 10
+      support: 0.217
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate any pod that is Pending or Unschedulable to identify
+        the affected workload.
+      merged_description: List all pods in the namespace to find any pod not in Running
+        state.
+      when_to_load:
+        hard:
+        - workload availability disruption (service disruption, partial unreachability,
+          or scheduling failure) is present
+        - failing pod has not been identified
+        soft:
+        - service availability disruption
+        - partial service unreachability
+        - no active metric alerts
+        - workload scheduling failure
+        negative:
+        - failing pod already identified
+        - all pods in namespace are Running
+      precondition: Workload is unavailable and no failing pod identified; pod scheduling
+        status unknown.
+      primary_path: GetResources(resource_type=pods, namespace=boutique)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetResources(resource_type=pods, namespace=boutique, show_labels=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      expected_evidence_output:
+      - pending_pod
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: One pod is Pending (not Running) while all other pods are Running.
+        decision: pending_pod_identified
+        evidence_output:
+        - pending_pod
+        - pod_status_summary
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case56_a1
+        - qwen3.5-plus-scheduling-case57_a1
+        - qwen3.5-plus-scheduling-case58_a1
+        - qwen3.5-plus-scheduling-case59_a1
+        - qwen3.5-plus-scheduling-case60_a1
+        - qwen3.5-plus-scheduling-case61_a1
+        - qwen3.5-plus-scheduling-case62_a1
+        - qwen3.5-plus-scheduling-case63_a1
+        - qwen3.5-plus-scheduling-case64_a1
+        - qwen3.5-plus-scheduling-case65_a1
+        - qwen3.5-plus-scheduling-case66_a1
+        - qwen3.5-plus-scheduling-case67_a1
+        - gpt-5-ca-scheduling-case56_a1
+        - gpt-5-ca-scheduling-case57_a1
+        - gpt-5-ca-scheduling-case58_a1
+        - gpt-5-ca-scheduling-case59_a1
+        - gpt-5-ca-scheduling-case60_a1
+        - gpt-5-ca-scheduling-case61_a1
+        - gpt-5-ca-scheduling-case62_a1
+        - gpt-5-ca-scheduling-case63_a1
+        - gpt-5-ca-scheduling-case66_a1
+        - gpt-5-ca-scheduling-case67_a1
+        - deepseek-v3.2-scheduling-case56_a2
+        - deepseek-v3.2-scheduling-case57_a2
+        - deepseek-v3.2-scheduling-case58_a1
+        - deepseek-v3.2-scheduling-case59_a1
+        - deepseek-v3.2-scheduling-case60_a1
+        - deepseek-v3.2-scheduling-case61_a1
+        - deepseek-v3.2-scheduling-case62_a2
+        - deepseek-v3.2-scheduling-case63_a1
+        - deepseek-v3.2-scheduling-case64_a2
+        - deepseek-v3.2-scheduling-case65_a1
+        - deepseek-v3.2-scheduling-case66_a1
+        - deepseek-v3.2-scheduling-case67_a2
+        - gemini-2.5-pro-scheduling-case56_a1
+        - gemini-2.5-pro-scheduling-case57_a2
+        - gemini-2.5-pro-scheduling-case58_a2
+        - gemini-2.5-pro-scheduling-case59_a2
+        - gemini-2.5-pro-scheduling-case60_a1
+        - gemini-2.5-pro-scheduling-case61_a1
+        - gemini-2.5-pro-scheduling-case62_a2
+        - gemini-2.5-pro-scheduling-case63_a1
+        - gemini-2.5-pro-scheduling-case64_a2
+        - gemini-2.5-pro-scheduling-case65_a2
+        - gemini-2.5-pro-scheduling-case66_a2
+        - gemini-2.5-pro-scheduling-case67_a1
+      quality: clean
+      quality_note: Merged from 3 already-merged atoms (m1, m2, m3) covering 46 clean
+        atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case56_a1
+      - qwen3.5-plus-scheduling-case57_a1
+      - qwen3.5-plus-scheduling-case58_a1
+      - qwen3.5-plus-scheduling-case59_a1
+      - qwen3.5-plus-scheduling-case60_a1
+      - qwen3.5-plus-scheduling-case61_a1
+      - qwen3.5-plus-scheduling-case62_a1
+      - qwen3.5-plus-scheduling-case63_a1
+      - qwen3.5-plus-scheduling-case64_a1
+      - qwen3.5-plus-scheduling-case65_a1
+      - qwen3.5-plus-scheduling-case66_a1
+      - qwen3.5-plus-scheduling-case67_a1
+      - gpt-5-ca-scheduling-case56_a1
+      - gpt-5-ca-scheduling-case57_a1
+      - gpt-5-ca-scheduling-case58_a1
+      - gpt-5-ca-scheduling-case59_a1
+      - gpt-5-ca-scheduling-case60_a1
+      - gpt-5-ca-scheduling-case61_a1
+      - gpt-5-ca-scheduling-case62_a1
+      - gpt-5-ca-scheduling-case63_a1
+      - gpt-5-ca-scheduling-case66_a1
+      - gpt-5-ca-scheduling-case67_a1
+      - deepseek-v3.2-scheduling-case56_a2
+      - deepseek-v3.2-scheduling-case57_a2
+      - deepseek-v3.2-scheduling-case58_a1
+      - deepseek-v3.2-scheduling-case59_a1
+      - deepseek-v3.2-scheduling-case60_a1
+      - deepseek-v3.2-scheduling-case61_a1
+      - deepseek-v3.2-scheduling-case62_a2
+      - deepseek-v3.2-scheduling-case63_a1
+      - deepseek-v3.2-scheduling-case64_a2
+      - deepseek-v3.2-scheduling-case65_a1
+      - deepseek-v3.2-scheduling-case66_a1
+      - deepseek-v3.2-scheduling-case67_a2
+      - gemini-2.5-pro-scheduling-case56_a1
+      - gemini-2.5-pro-scheduling-case57_a2
+      - gemini-2.5-pro-scheduling-case58_a2
+      - gemini-2.5-pro-scheduling-case59_a2
+      - gemini-2.5-pro-scheduling-case60_a1
+      - gemini-2.5-pro-scheduling-case61_a1
+      - gemini-2.5-pro-scheduling-case62_a2
+      - gemini-2.5-pro-scheduling-case63_a1
+      - gemini-2.5-pro-scheduling-case64_a2
+      - gemini-2.5-pro-scheduling-case65_a2
+      - gemini-2.5-pro-scheduling-case66_a2
+      - gemini-2.5-pro-scheduling-case67_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect scheduler events of the pending pod to identify the
+        scheduling constraint that blocks placement.
+      merged_description: Describe the pending pod to retrieve scheduler failure events
+        and identify the scheduling constraint.
+      when_to_load:
+        hard:
+        - a pending pod has been localized
+        - pod is in Pending state
+        - scheduling failure reason is unknown
+        soft:
+        - one pod is Pending while others are Running
+        - pod not yet assigned to a node
+        - pod not becoming Ready
+        negative:
+        - scheduling failure reason already classified
+        - pod is Running and Ready
+      precondition: A pending pod is known and the reason for scheduling failure has
+        not yet been inspected.
+      primary_path: DescribeResource(resource_type=pod, name=adservice-5db445fc48-txrtd,
+        namespace=boutique)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=cartservice-6dc446b96c-bpxgc, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=currencyservice-6999d4d666-c4bs8,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=emailservice-df95f74cd-srzrm, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=frontend-6499cbd48d-5859c, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=recommendationservice-f498857d6-rv5bj,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=redis-cart-6b998586b5-mwkcl, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=emailservice-5b8845df78-rbs5x, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=frontend-77cf88bb6d-swpvk, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=cartservice-55b495c7ff-cwvgb, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=currencyservice-68dfd644cd-njq8p,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=productcatalogservice-799cc5ccb4-fnxqw,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=productcatalogservice-799cc5ccb4-fnxqw)
+      expected_evidence_output:
+      - scheduler_failure_reason
+      - suspected_scheduling_constraint
+      - node_affinity_mismatch_indicated
+      - unschedulable_node_indicated
+      candidate_decision_made:
+      - condition: Scheduler events show FailedScheduling with nodes not matching
+          Pod's node affinity/selector and at least one unschedulable node indicated.
+        decision: scheduler_failure_reason=node_affinity_selector_mismatch_with_unschedulable
+        evidence_output:
+        - node_affinity_mismatch_indicated
+        - unschedulable_node_indicated
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case56_a2
+        - qwen3.5-plus-scheduling-case57_a2
+        - qwen3.5-plus-scheduling-case58_a2
+        - qwen3.5-plus-scheduling-case59_a2
+        - qwen3.5-plus-scheduling-case60_a2
+        - qwen3.5-plus-scheduling-case61_a2
+        - qwen3.5-plus-scheduling-case62_a2
+        - qwen3.5-plus-scheduling-case63_a2
+        - qwen3.5-plus-scheduling-case64_a2
+        - qwen3.5-plus-scheduling-case65_a2
+        - qwen3.5-plus-scheduling-case66_a2
+        - qwen3.5-plus-scheduling-case67_a2
+        - gpt-5-ca-scheduling-case56_a2
+        - gpt-5-ca-scheduling-case57_a2
+        - gpt-5-ca-scheduling-case58_a2
+        - gpt-5-ca-scheduling-case59_a2
+        - gpt-5-ca-scheduling-case60_a2
+        - gpt-5-ca-scheduling-case62_a2
+        - gpt-5-ca-scheduling-case63_a2
+        - gpt-5-ca-scheduling-case66_a2
+        - gpt-5-ca-scheduling-case67_a2
+        - deepseek-v3.2-scheduling-case56_a3
+        - deepseek-v3.2-scheduling-case57_a3
+        - deepseek-v3.2-scheduling-case58_a2
+        - deepseek-v3.2-scheduling-case59_a2
+        - deepseek-v3.2-scheduling-case60_a2
+        - deepseek-v3.2-scheduling-case61_a2
+        - deepseek-v3.2-scheduling-case62_a3
+      - condition: Scheduler events show nodes didn't match Pod's node affinity/selector.
+        decision: scheduler_failure_reason=node_affinity_selector_mismatch
+        evidence_output:
+        - node_affinity_mismatch_indicated
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case63_a2
+        - deepseek-v3.2-scheduling-case64_a3
+        - deepseek-v3.2-scheduling-case65_a2
+        - deepseek-v3.2-scheduling-case66_a2
+        - deepseek-v3.2-scheduling-case67_a3
+        - gemini-2.5-pro-scheduling-case56_a2
+        - gemini-2.5-pro-scheduling-case57_a3
+        - gemini-2.5-pro-scheduling-case58_a3
+        - gemini-2.5-pro-scheduling-case59_a3
+        - gemini-2.5-pro-scheduling-case60_a2
+        - gemini-2.5-pro-scheduling-case61_a2
+        - gemini-2.5-pro-scheduling-case62_a3
+        - gemini-2.5-pro-scheduling-case63_a2
+        - gemini-2.5-pro-scheduling-case64_a3
+        - gemini-2.5-pro-scheduling-case65_a3
+        - gemini-2.5-pro-scheduling-case66_a3
+        - gemini-2.5-pro-scheduling-case67_a2
+      quality: clean
+      quality_note: Merged from 45 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case56_a2
+      - qwen3.5-plus-scheduling-case57_a2
+      - qwen3.5-plus-scheduling-case58_a2
+      - qwen3.5-plus-scheduling-case59_a2
+      - qwen3.5-plus-scheduling-case60_a2
+      - qwen3.5-plus-scheduling-case61_a2
+      - qwen3.5-plus-scheduling-case62_a2
+      - qwen3.5-plus-scheduling-case63_a2
+      - qwen3.5-plus-scheduling-case64_a2
+      - qwen3.5-plus-scheduling-case65_a2
+      - qwen3.5-plus-scheduling-case66_a2
+      - qwen3.5-plus-scheduling-case67_a2
+      - gpt-5-ca-scheduling-case56_a2
+      - gpt-5-ca-scheduling-case57_a2
+      - gpt-5-ca-scheduling-case58_a2
+      - gpt-5-ca-scheduling-case59_a2
+      - gpt-5-ca-scheduling-case60_a2
+      - gpt-5-ca-scheduling-case62_a2
+      - gpt-5-ca-scheduling-case63_a2
+      - gpt-5-ca-scheduling-case66_a2
+      - gpt-5-ca-scheduling-case67_a2
+      - deepseek-v3.2-scheduling-case56_a3
+      - deepseek-v3.2-scheduling-case57_a3
+      - deepseek-v3.2-scheduling-case58_a2
+      - deepseek-v3.2-scheduling-case59_a2
+      - deepseek-v3.2-scheduling-case60_a2
+      - deepseek-v3.2-scheduling-case61_a2
+      - deepseek-v3.2-scheduling-case62_a3
+      - deepseek-v3.2-scheduling-case63_a2
+      - deepseek-v3.2-scheduling-case64_a3
+      - deepseek-v3.2-scheduling-case65_a2
+      - deepseek-v3.2-scheduling-case66_a2
+      - deepseek-v3.2-scheduling-case67_a3
+      - gemini-2.5-pro-scheduling-case56_a2
+      - gemini-2.5-pro-scheduling-case57_a3
+      - gemini-2.5-pro-scheduling-case58_a3
+      - gemini-2.5-pro-scheduling-case59_a3
+      - gemini-2.5-pro-scheduling-case60_a2
+      - gemini-2.5-pro-scheduling-case61_a2
+      - gemini-2.5-pro-scheduling-case62_a3
+      - gemini-2.5-pro-scheduling-case63_a2
+      - gemini-2.5-pro-scheduling-case64_a3
+      - gemini-2.5-pro-scheduling-case65_a3
+      - gemini-2.5-pro-scheduling-case66_a3
+      - gemini-2.5-pro-scheduling-case67_a2
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect the pod's scheduling constraints (node affinity/selector)
+        from deployment spec to identify the exact rule.
+      merged_description: Retrieve deployment YAML to extract node affinity or selector
+        rules.
+      when_to_load:
+        hard:
+        - scheduler events indicate node affinity/selector mismatch
+        - pod's node affinity rules are unknown
+        soft:
+        - pod is pending with no assigned node
+        - deployment YAML not yet retrieved
+        negative:
+        - pod's node affinity rule already known
+        - pod is Running and Ready
+      precondition: Scheduler events indicate node affinity/selector mismatch and
+        the exact pod scheduling constraints are unknown.
+      primary_path: GetAppYAML(app_name=emailservice)
+      alternative_paths:
+      - GetAppYAML(app_name=frontend)
+      - GetAppYAML(app_name=currencyservice)
+      - GetAppYAML(app_name=adservice)
+      - GetAppYAML(app_name=productcatalogservice)
+      - GetAppYAML(app_name=recommendationservice)
+      - GetAppYAML(app_name=cartservice)
+      expected_evidence_output:
+      - node_affinity_rule
+      - required_label_key
+      - required_label_values
+      - affinity_requirement_identified
+      candidate_decision_made:
+      - condition: Deployment YAML shows required node affinity with key=env, values
+          in [prod, staging].
+        decision: affinity_rule=env_required_prod_staging
+        evidence_output:
+        - required_label_key=env
+        - required_label_values=prod,staging
+        - affinity_rule_identified
+        source_atom_ids:
+        - gpt-5-ca-scheduling-case58_a3
+        - gpt-5-ca-scheduling-case59_a3
+        - deepseek-v3.2-scheduling-case56_a5
+        - deepseek-v3.2-scheduling-case60_a3
+        - deepseek-v3.2-scheduling-case61_a3
+        - deepseek-v3.2-scheduling-case62_a5
+        - gemini-2.5-pro-scheduling-case56_a3
+        - gemini-2.5-pro-scheduling-case57_a4
+        - gemini-2.5-pro-scheduling-case58_a4
+        - gemini-2.5-pro-scheduling-case60_a3
+        - gemini-2.5-pro-scheduling-case61_a3
+      - condition: Deployment YAML shows required node affinity with key=state, operator=NotIn,
+          values=[maintenance].
+        decision: affinity_rule=state_notin_maintenance_required
+        evidence_output:
+        - required_label_key=state
+        - excluded_label_value=maintenance
+        - affinity_rule_identified
+        source_atom_ids:
+        - gpt-5-ca-scheduling-case66_a3
+        - gpt-5-ca-scheduling-case67_a3
+        - deepseek-v3.2-scheduling-case65_a3
+        - gemini-2.5-pro-scheduling-case64_a4
+        - gemini-2.5-pro-scheduling-case67_a3
+      - condition: Deployment YAML contains a required node affinity rule (details
+          not captured).
+        decision: affinity_rule=present_but_unspecified
+        evidence_output:
+        - affinity_rule_identified
+        source_atom_ids:
+        - gpt-5-ca-scheduling-case62_a3
+        - deepseek-v3.2-scheduling-case59_a3
+        - gemini-2.5-pro-scheduling-case59_a4
+      quality: clean
+      quality_note: Merged from 19 clean atoms.
+      source_atom_ids:
+      - gpt-5-ca-scheduling-case58_a3
+      - gpt-5-ca-scheduling-case59_a3
+      - deepseek-v3.2-scheduling-case56_a5
+      - deepseek-v3.2-scheduling-case60_a3
+      - deepseek-v3.2-scheduling-case61_a3
+      - deepseek-v3.2-scheduling-case62_a5
+      - gemini-2.5-pro-scheduling-case56_a3
+      - gemini-2.5-pro-scheduling-case57_a4
+      - gemini-2.5-pro-scheduling-case58_a4
+      - gemini-2.5-pro-scheduling-case60_a3
+      - gemini-2.5-pro-scheduling-case61_a3
+      - gpt-5-ca-scheduling-case66_a3
+      - gpt-5-ca-scheduling-case67_a3
+      - deepseek-v3.2-scheduling-case65_a3
+      - gemini-2.5-pro-scheduling-case64_a4
+      - gemini-2.5-pro-scheduling-case67_a3
+      - gpt-5-ca-scheduling-case62_a3
+      - deepseek-v3.2-scheduling-case59_a3
+      - gemini-2.5-pro-scheduling-case59_a4
+    - merged_id: m5
+      action_verb: compare
+      atom_type: confirmation
+      diagnostic_intent: Compare pod node affinity requirements with node labels to
+        confirm a node affinity mismatch.
+      merged_description: Retrieve node labels and pod affinity rules and compare
+        to verify mismatch.
+      when_to_load:
+        hard:
+        - failing pod is unscheduled
+        - scheduler events indicate node affinity/selector mismatch
+        - pod node affinity rules are available
+        - node labels not yet compared to pod's affinity rules
+        soft:
+        - pod requires specific label like env or state
+        - nodes may have conflicting labels
+        negative:
+        - node affinity mismatch already confirmed
+        - pod is running and ready
+      precondition: A pod is failing to schedule due to node affinity/selector mismatch;
+        its affinity rules and node labels require comparison.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - GetResources(resource_type=nodes, show_labels=true)
+      - GetClusterConfiguration() -> GetAppYAML(app_name=frontend)
+      - GetAppYAML(app_name=cartservice) -> GetResources(resource_type=nodes, show_labels=true)
+      - GetClusterConfiguration() -> GetAppYAML(app_name=cartservice)
+      - GetClusterConfiguration() -> GetAppYAML(app_name=productcatalogservice)
+      - GetClusterConfiguration() -> GetAppYAML(app_name=redis-cart)
+      - GetAppYAML(app_name=cartservice) -> GetClusterConfiguration()
+      - GetResources(resource_type=nodes, output_wide=true, show_labels=false) ->
+        GetResources(resource_type=nodes, show_labels=true)
+      - GetAppYAML(app_name=redis-cart) -> GetClusterConfiguration()
+      - GetClusterConfiguration() -> GetAppYAML(app_name=emailservice)
+      - GetAppYAML(app_name=frontend)
+      expected_evidence_output:
+      - node_labels
+      - pod_affinity_rules
+      - affinity_label_match
+      - affinity_mismatch_confirmed
+      - node_schedulability
+      - confirmed_root_cause
+      candidate_decision_made:
+      - condition: All worker nodes have a label value that is different from the
+          pod's required label values (e.g., env=dev vs required prod/staging); master
+          unschedulable.
+        decision: node_affinity_mismatch_confirmed
+        evidence_output:
+        - node_labels
+        - pod_affinity_rules
+        - affinity_mismatch_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case57_a3
+        - qwen3.5-plus-scheduling-case60_a3
+        - qwen3.5-plus-scheduling-case61_a3
+        - qwen3.5-plus-scheduling-case63_a3
+        - gpt-5-ca-scheduling-case57_a3
+        - gpt-5-ca-scheduling-case58_a4
+        - gpt-5-ca-scheduling-case59_a4
+        - deepseek-v3.2-scheduling-case56_a6
+        - deepseek-v3.2-scheduling-case57_a4
+        - deepseek-v3.2-scheduling-case59_a4
+        - deepseek-v3.2-scheduling-case60_a4
+        - deepseek-v3.2-scheduling-case63_a3
+        - gemini-2.5-pro-scheduling-case57_a5
+        - gemini-2.5-pro-scheduling-case58_a5
+        - gemini-2.5-pro-scheduling-case59_a5
+      - condition: Pod requires NotIn operator on a label key, and all worker nodes
+          have the excluded label value (e.g., state=maintenance); master unschedulable.
+        decision: node_affinity_mismatch_confirmed
+        evidence_output:
+        - node_labels
+        - pod_affinity_rules
+        - affinity_mismatch_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case67_a3
+        - gpt-5-ca-scheduling-case67_a4
+        - deepseek-v3.2-scheduling-case64_a5
+        - deepseek-v3.2-scheduling-case66_a3
+        - deepseek-v3.2-scheduling-case67_a4
+      - condition: All worker nodes have env=dev, which does not match the required
+          env=prod or staging; diagnosis complete.
+        decision: node_affinity_mismatch_confirmed
+        evidence_output:
+        - node_labels
+        - node_affinity_label_match
+        - confirmed_root_cause
+        source_atom_ids:
+        - gemini-2.5-pro-scheduling-case60_a4
+      quality: clean
+      quality_note: Merged from 21 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case57_a3
+      - qwen3.5-plus-scheduling-case60_a3
+      - qwen3.5-plus-scheduling-case61_a3
+      - qwen3.5-plus-scheduling-case63_a3
+      - qwen3.5-plus-scheduling-case67_a3
+      - gpt-5-ca-scheduling-case57_a3
+      - gpt-5-ca-scheduling-case58_a4
+      - gpt-5-ca-scheduling-case59_a4
+      - gpt-5-ca-scheduling-case67_a4
+      - deepseek-v3.2-scheduling-case56_a6
+      - deepseek-v3.2-scheduling-case57_a4
+      - deepseek-v3.2-scheduling-case59_a4
+      - deepseek-v3.2-scheduling-case60_a4
+      - deepseek-v3.2-scheduling-case63_a3
+      - deepseek-v3.2-scheduling-case64_a5
+      - deepseek-v3.2-scheduling-case66_a3
+      - deepseek-v3.2-scheduling-case67_a4
+      - gemini-2.5-pro-scheduling-case57_a5
+      - gemini-2.5-pro-scheduling-case58_a5
+      - gemini-2.5-pro-scheduling-case59_a5
+      - gemini-2.5-pro-scheduling-case60_a4
+    stats:
+      traces: 46
+      total_edges: 23
+      total_transitions: 126
+      unmapped_atoms: 862
+      skipped_candidate_files: 43
+      entry_nodes:
+        m1: 35
+        m10: 10
+        m11: 1
+      exit_nodes:
+        m5: 18
+        m9: 12
+        m2: 6
+        m13: 3
+        m7: 2
+        m8: 2
+        m4: 1
+        m1: 1
+        m3: 1
+      backbone_length: 4
+  node_cordon_mismatch:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    trace_count: 18
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 18
+      support: 1.0
+      on_backbone: true
+    - from: m2
+      to: m3
+      frequency: 17
+      support: 0.944
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate any Pending or Unschedulable pods in the namespace
+        and identify the affected workload.
+      merged_description: List pods in the affected namespace to find any in Pending
+        or Unschedulable state.
+      when_to_load:
+        hard:
+        - workload unavailable or partially unreachable
+        - pod health in affected namespace not yet checked
+        soft:
+        - service availability disruption
+        - partial service unreachability
+        - no active cluster alerts
+        negative:
+        - failing pod already identified
+        - all pods in namespace Running and Ready
+      precondition: Service disruption reported; pod health in namespace unchecked.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=services, namespace=<namespace>) -> GetResources(resource_type=pods,
+        namespace=<namespace>, output_wide=true)
+      expected_evidence_output:
+      - pending_pods
+      - pod_status_summary
+      - affected_workload
+      candidate_decision_made:
+      - condition: One or more pods in the namespace are in Pending or Unschedulable
+          state.
+        decision: pending_pods_identified; affected_workload=<workload>; redirect
+          to inspect scheduler events for blocking reason.
+        evidence_output:
+        - pending_pods
+        - affected_workload
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case1_a1
+        - qwen3.5-plus-scheduling-case2_a1
+        - qwen3.5-plus-scheduling-case3_a1
+        - qwen3.5-plus-scheduling-case4_a1
+        - qwen3.5-plus-scheduling-case5_a1
+        - qwen3.5-plus-scheduling-case6_a2
+        - gpt-5-ca-scheduling-case1_a1
+        - gpt-5-ca-scheduling-case2_a1
+        - gpt-5-ca-scheduling-case3_a1
+        - gpt-5-ca-scheduling-case4_a1
+        - gpt-5-ca-scheduling-case5_a1
+        - gpt-5-ca-scheduling-case6_a1
+        - gpt-5-ca-scheduling-case7_a1
+        - gpt-5-ca-scheduling-case8_a1
+        - deepseek-v3.2-scheduling-case1_a2
+        - deepseek-v3.2-scheduling-case2_a1
+        - deepseek-v3.2-scheduling-case4_a1
+        - deepseek-v3.2-scheduling-case7_a1
+      quality: clean
+      quality_note: Merged from 18 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case1_a1
+      - qwen3.5-plus-scheduling-case2_a1
+      - qwen3.5-plus-scheduling-case3_a1
+      - qwen3.5-plus-scheduling-case4_a1
+      - qwen3.5-plus-scheduling-case5_a1
+      - qwen3.5-plus-scheduling-case6_a2
+      - gpt-5-ca-scheduling-case1_a1
+      - gpt-5-ca-scheduling-case2_a1
+      - gpt-5-ca-scheduling-case3_a1
+      - gpt-5-ca-scheduling-case4_a1
+      - gpt-5-ca-scheduling-case5_a1
+      - gpt-5-ca-scheduling-case6_a1
+      - gpt-5-ca-scheduling-case7_a1
+      - gpt-5-ca-scheduling-case8_a1
+      - deepseek-v3.2-scheduling-case1_a2
+      - deepseek-v3.2-scheduling-case2_a1
+      - deepseek-v3.2-scheduling-case4_a1
+      - deepseek-v3.2-scheduling-case7_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify scheduling failure reason from pending pod events
+        and tolerations.
+      merged_description: Describe a pending pod to obtain scheduler events and pod
+        tolerations.
+      when_to_load:
+        hard:
+        - a pod is in Pending state
+        - the reason for Pending is unknown
+        soft:
+        - multiple pods from the same workload are Pending
+        negative:
+        - scheduling failure reason already classified
+        - pod is not Pending
+      precondition: A pending pod exists and the scheduling failure reason is unknown.
+      primary_path: DescribeResource(resource_type=pod, name=<pending-pod>, namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<another-pending-pod>, namespace=<namespace>)
+      expected_evidence_output:
+      - scheduler_failure_reason
+      - pod_tolerations
+      - unschedulable_nodes_event
+      - suspected_unschedulable_nodes
+      candidate_decision_made:
+      - condition: Scheduler events report all nodes unschedulable and pod lacks toleration
+          for unschedulable taint; no other constraints detected.
+        decision: suspected_node_unschedulable
+        evidence_output:
+        - scheduler_failure_reason
+        - unschedulable_nodes_event
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case1_a2
+        - qwen3.5-plus-scheduling-case2_a2
+        - qwen3.5-plus-scheduling-case3_a2
+        - qwen3.5-plus-scheduling-case4_a2
+        - qwen3.5-plus-scheduling-case5_a2
+        - qwen3.5-plus-scheduling-case6_a3
+        - gpt-5-ca-scheduling-case1_a2
+        - gpt-5-ca-scheduling-case2_a2
+        - gpt-5-ca-scheduling-case3_a2
+        - gpt-5-ca-scheduling-case4_a2
+        - gpt-5-ca-scheduling-case5_a2
+        - gpt-5-ca-scheduling-case6_a2
+        - gpt-5-ca-scheduling-case7_a2
+        - gpt-5-ca-scheduling-case8_a2
+        - deepseek-v3.2-scheduling-case1_a3
+        - deepseek-v3.2-scheduling-case2_a2
+        - deepseek-v3.2-scheduling-case4_a2
+        - deepseek-v3.2-scheduling-case7_a2
+      quality: clean
+      quality_note: Merged from 18 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case1_a2
+      - qwen3.5-plus-scheduling-case2_a2
+      - qwen3.5-plus-scheduling-case3_a2
+      - qwen3.5-plus-scheduling-case4_a2
+      - qwen3.5-plus-scheduling-case5_a2
+      - qwen3.5-plus-scheduling-case6_a3
+      - gpt-5-ca-scheduling-case1_a2
+      - gpt-5-ca-scheduling-case2_a2
+      - gpt-5-ca-scheduling-case3_a2
+      - gpt-5-ca-scheduling-case4_a2
+      - gpt-5-ca-scheduling-case5_a2
+      - gpt-5-ca-scheduling-case6_a2
+      - gpt-5-ca-scheduling-case7_a2
+      - gpt-5-ca-scheduling-case8_a2
+      - deepseek-v3.2-scheduling-case1_a3
+      - deepseek-v3.2-scheduling-case2_a2
+      - deepseek-v3.2-scheduling-case4_a2
+      - deepseek-v3.2-scheduling-case7_a2
+    - merged_id: m3
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm unschedulable taint/cordon on all nodes based on
+        scheduler report.
+      merged_description: Inspect node taints or scheduling status to verify unschedulable
+        condition.
+      when_to_load:
+        hard:
+        - scheduler events indicate all nodes are unschedulable
+        - node taints/cordon status not yet verified
+        - a pod is in Pending state
+        soft:
+        - running pods exist on some nodes
+        - pending pod lacks unschedulable toleration
+        - FailedScheduling event includes 'node(s) were unschedulable'
+        - running pod of same workload exists
+        negative:
+        - node unschedulable status already verified
+        - root cause already confirmed as node cordon mismatch
+        - all nodes are schedulable
+      precondition: A pending pod exists and scheduler events report all nodes unschedulable;
+        node cordon/taint needs verification.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - DescribeResource(resource_type=node, name=worker-01) -> DescribeResource(resource_type=node,
+        name=worker-02)
+      - GetResources(resource_type=nodes) -> GetClusterConfiguration()
+      - GetResources(resource_type=nodes)
+      expected_evidence_output:
+      - node_taints
+      - unschedulable_taint_present
+      - unschedulable_node_count
+      - node_cordon_confirmed
+      - node_unschedulable_status
+      candidate_decision_made:
+      - condition: All nodes have taint node.kubernetes.io/unschedulable:NoSchedule
+          and are Ready.
+        decision: confirmed_unschedulable_taint_on_nodes
+        evidence_output:
+        - node_taints
+        - unschedulable_taint_present
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case1_a4
+      - condition: All nodes carry 'node.kubernetes.io/unschedulable:NoSchedule' taint
+          or are SchedulingDisabled.
+        decision: root_cause=node_cordon_mismatch
+        evidence_output:
+        - unschedulable_taint_on_all_nodes
+        - cordon_mismatch_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case1_a3
+        - qwen3.5-plus-scheduling-case2_a3
+        - qwen3.5-plus-scheduling-case3_a3
+        - qwen3.5-plus-scheduling-case4_a3
+        - qwen3.5-plus-scheduling-case5_a3
+        - qwen3.5-plus-scheduling-case6_a4
+        - gpt-5-ca-scheduling-case2_a3
+        - gpt-5-ca-scheduling-case3_a3
+        - gpt-5-ca-scheduling-case4_a3
+        - gpt-5-ca-scheduling-case5_a3
+        - gpt-5-ca-scheduling-case7_a3
+        - gpt-5-ca-scheduling-case8_a3
+        - deepseek-v3.2-scheduling-case2_a3
+      - condition: All nodes carry node.kubernetes.io/unschedulable:NoSchedule taint
+          and pending pod lacks matching toleration
+        decision: NodeCordonMismatch confirmed as root cause
+        evidence_output:
+        - node_taints_unschedulable
+        - node_cordon_confirmed
+        source_atom_ids:
+        - gpt-5-ca-scheduling-case6_a3
+        - deepseek-v3.2-scheduling-case1_a12
+        - deepseek-v3.2-scheduling-case7_a3
+      - condition: All nodes have unschedulable taint but toleration mismatch not
+          fully resolved; suspect need to check running pod
+        decision: NodeCordonMismatch suspected; running pod tolerations need further
+          verification
+        evidence_output:
+        - node_taints_unschedulable
+        - unschedulable_taint_present
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case4_a3
+      quality: clean
+      quality_note: Merged from 18 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case1_a12
+      - deepseek-v3.2-scheduling-case1_a4
+      - deepseek-v3.2-scheduling-case2_a3
+      - deepseek-v3.2-scheduling-case4_a3
+      - deepseek-v3.2-scheduling-case7_a3
+      - gpt-5-ca-scheduling-case2_a3
+      - gpt-5-ca-scheduling-case3_a3
+      - gpt-5-ca-scheduling-case4_a3
+      - gpt-5-ca-scheduling-case5_a3
+      - gpt-5-ca-scheduling-case6_a3
+      - gpt-5-ca-scheduling-case7_a3
+      - gpt-5-ca-scheduling-case8_a3
+      - qwen3.5-plus-scheduling-case1_a3
+      - qwen3.5-plus-scheduling-case2_a3
+      - qwen3.5-plus-scheduling-case3_a3
+      - qwen3.5-plus-scheduling-case4_a3
+      - qwen3.5-plus-scheduling-case5_a3
+      - qwen3.5-plus-scheduling-case6_a4
+    stats:
+      traces: 18
+      total_edges: 10
+      total_transitions: 43
+      unmapped_atoms: 973
+      skipped_candidate_files: 43
+      entry_nodes:
+        m1: 17
+        m8: 1
+      exit_nodes:
+        m3: 15
+        m2: 1
+        m6: 1
+        m5: 1
+      backbone_length: 3
+  node_selector_mismatch:
+    backbone_path:
+    - m1
+    - m2
+    - m4
+    trace_count: 62
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 58
+      support: 0.935
+      on_backbone: true
+    - from: m2
+      to: m4
+      frequency: 46
+      support: 0.742
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate any Pending pod in the target namespace and identify
+        the affected workload.
+      merged_description: List all pods in the target namespace to find any pod not
+        in Running state.
+      when_to_load:
+        hard:
+        - service or workload unreachability reported
+        - failing pod not yet identified
+        - pod scheduling status not yet checked
+        soft:
+        - partial service unreachability
+        - service availability disruption
+        - no active alerts
+        - no active metric anomalies
+        negative:
+        - failing pod already identified
+        - pod scheduling status already checked
+      precondition: Workload unreachability reported and no pod scheduling status
+        inspected in the target namespace.
+      primary_path: GetResources(resource_type=pods, namespace=<target_namespace>,
+        output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<target_namespace>)
+      expected_evidence_output:
+      - pending_pod_identified
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: One pod is in Pending state while other pods are Running.
+        decision: pending_pod_identified; redirect to inspect scheduler events for
+          blocking reason.
+        evidence_output:
+        - pending_pod_identified
+        - pod_status_summary
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case80_a1
+        - qwen3.5-plus-scheduling-case81_a1
+        - qwen3.5-plus-scheduling-case82_a1
+        - qwen3.5-plus-scheduling-case83_a1
+        - qwen3.5-plus-scheduling-case84_a1
+        - qwen3.5-plus-scheduling-case85_a1
+        - qwen3.5-plus-scheduling-case86_a1
+        - qwen3.5-plus-scheduling-case87_a1
+        - qwen3.5-plus-scheduling-case88_a1
+        - qwen3.5-plus-scheduling-case89_a1
+        - qwen3.5-plus-scheduling-case90_a1
+        - qwen3.5-plus-scheduling-case91_a1
+        - qwen3.5-plus-scheduling-case93_a1
+        - qwen3.5-plus-scheduling-case94_a1
+        - qwen3.5-plus-scheduling-case95_a1
+        - gpt-5-ca-scheduling-case80_a1
+        - gpt-5-ca-scheduling-case81_a1
+        - gpt-5-ca-scheduling-case82_a1
+        - gpt-5-ca-scheduling-case83_a1
+        - gpt-5-ca-scheduling-case84_a1
+        - gpt-5-ca-scheduling-case85_a1
+        - gpt-5-ca-scheduling-case86_a1
+        - gpt-5-ca-scheduling-case87_a1
+        - gpt-5-ca-scheduling-case88_a1
+        - gpt-5-ca-scheduling-case89_a1
+        - gpt-5-ca-scheduling-case90_a1
+        - gpt-5-ca-scheduling-case91_a1
+        - gpt-5-ca-scheduling-case92_a1
+        - gpt-5-ca-scheduling-case93_a1
+        - gpt-5-ca-scheduling-case94_a1
+        - deepseek-v3.2-scheduling-case80_a2
+        - deepseek-v3.2-scheduling-case81_a2
+        - deepseek-v3.2-scheduling-case82_a2
+        - deepseek-v3.2-scheduling-case83_a2
+        - deepseek-v3.2-scheduling-case84_a1
+        - deepseek-v3.2-scheduling-case85_a1
+        - deepseek-v3.2-scheduling-case86_a2
+        - deepseek-v3.2-scheduling-case87_a1
+        - deepseek-v3.2-scheduling-case88_a2
+        - deepseek-v3.2-scheduling-case89_a2
+        - deepseek-v3.2-scheduling-case90_a1
+        - deepseek-v3.2-scheduling-case91_a2
+        - deepseek-v3.2-scheduling-case92_a1
+        - deepseek-v3.2-scheduling-case93_a2
+        - deepseek-v3.2-scheduling-case94_a1
+        - deepseek-v3.2-scheduling-case95_a1
+        - gemini-2.5-pro-scheduling-case80_a1
+        - gemini-2.5-pro-scheduling-case81_a1
+        - gemini-2.5-pro-scheduling-case82_a1
+        - gemini-2.5-pro-scheduling-case83_a1
+        - gemini-2.5-pro-scheduling-case84_a1
+        - gemini-2.5-pro-scheduling-case85_a1
+        - gemini-2.5-pro-scheduling-case86_a1
+        - gemini-2.5-pro-scheduling-case87_a1
+        - gemini-2.5-pro-scheduling-case88_a1
+        - gemini-2.5-pro-scheduling-case89_a1
+        - gemini-2.5-pro-scheduling-case90_a1
+        - gemini-2.5-pro-scheduling-case91_a1
+        - gemini-2.5-pro-scheduling-case92_a1
+        - gemini-2.5-pro-scheduling-case93_a1
+        - gemini-2.5-pro-scheduling-case94_a1
+        - gemini-2.5-pro-scheduling-case95_a1
+      quality: clean
+      quality_note: Merged from 62 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case80_a1
+      - qwen3.5-plus-scheduling-case81_a1
+      - qwen3.5-plus-scheduling-case82_a1
+      - qwen3.5-plus-scheduling-case83_a1
+      - qwen3.5-plus-scheduling-case84_a1
+      - qwen3.5-plus-scheduling-case85_a1
+      - qwen3.5-plus-scheduling-case86_a1
+      - qwen3.5-plus-scheduling-case87_a1
+      - qwen3.5-plus-scheduling-case88_a1
+      - qwen3.5-plus-scheduling-case89_a1
+      - qwen3.5-plus-scheduling-case90_a1
+      - qwen3.5-plus-scheduling-case91_a1
+      - qwen3.5-plus-scheduling-case93_a1
+      - qwen3.5-plus-scheduling-case94_a1
+      - qwen3.5-plus-scheduling-case95_a1
+      - gpt-5-ca-scheduling-case80_a1
+      - gpt-5-ca-scheduling-case81_a1
+      - gpt-5-ca-scheduling-case82_a1
+      - gpt-5-ca-scheduling-case83_a1
+      - gpt-5-ca-scheduling-case84_a1
+      - gpt-5-ca-scheduling-case85_a1
+      - gpt-5-ca-scheduling-case86_a1
+      - gpt-5-ca-scheduling-case87_a1
+      - gpt-5-ca-scheduling-case88_a1
+      - gpt-5-ca-scheduling-case89_a1
+      - gpt-5-ca-scheduling-case90_a1
+      - gpt-5-ca-scheduling-case91_a1
+      - gpt-5-ca-scheduling-case92_a1
+      - gpt-5-ca-scheduling-case93_a1
+      - gpt-5-ca-scheduling-case94_a1
+      - deepseek-v3.2-scheduling-case80_a2
+      - deepseek-v3.2-scheduling-case81_a2
+      - deepseek-v3.2-scheduling-case82_a2
+      - deepseek-v3.2-scheduling-case83_a2
+      - deepseek-v3.2-scheduling-case84_a1
+      - deepseek-v3.2-scheduling-case85_a1
+      - deepseek-v3.2-scheduling-case86_a2
+      - deepseek-v3.2-scheduling-case87_a1
+      - deepseek-v3.2-scheduling-case88_a2
+      - deepseek-v3.2-scheduling-case89_a2
+      - deepseek-v3.2-scheduling-case90_a1
+      - deepseek-v3.2-scheduling-case91_a2
+      - deepseek-v3.2-scheduling-case92_a1
+      - deepseek-v3.2-scheduling-case93_a2
+      - deepseek-v3.2-scheduling-case94_a1
+      - deepseek-v3.2-scheduling-case95_a1
+      - gemini-2.5-pro-scheduling-case80_a1
+      - gemini-2.5-pro-scheduling-case81_a1
+      - gemini-2.5-pro-scheduling-case82_a1
+      - gemini-2.5-pro-scheduling-case83_a1
+      - gemini-2.5-pro-scheduling-case84_a1
+      - gemini-2.5-pro-scheduling-case85_a1
+      - gemini-2.5-pro-scheduling-case86_a1
+      - gemini-2.5-pro-scheduling-case87_a1
+      - gemini-2.5-pro-scheduling-case88_a1
+      - gemini-2.5-pro-scheduling-case89_a1
+      - gemini-2.5-pro-scheduling-case90_a1
+      - gemini-2.5-pro-scheduling-case91_a1
+      - gemini-2.5-pro-scheduling-case92_a1
+      - gemini-2.5-pro-scheduling-case93_a1
+      - gemini-2.5-pro-scheduling-case94_a1
+      - gemini-2.5-pro-scheduling-case95_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect scheduler events and pod spec of the pending pod
+        to classify the scheduling failure reason.
+      merged_description: Describe the pending pod to retrieve scheduler events, node
+        selector, and scheduling constraints. The pod name is obtained from the previous
+        step's pending pod.
+      when_to_load:
+        hard:
+        - a pending pod has been identified
+        - scheduling failure reason is unknown
+        - scheduler events for the pending pod have not been inspected
+        soft:
+        - pod is in Pending status
+        - no node assigned
+        - some pods are Running while one is Pending
+        - service availability disruption
+        negative:
+        - scheduling failure reason already classified
+        - pod is Running and successfully scheduled
+      precondition: A pending pod has been identified in the target namespace and
+        its scheduling failure reason has not been inspected.
+      primary_path: DescribeResource(resource_type=pod, name=<pending_pod_name>, namespace=<target_namespace>)
+      alternative_paths:
+      - If the pending pod name is unknown, use the pod output from the previous step
+        to determine the name and then describe it.
+      expected_evidence_output:
+      - scheduler_failure_reason
+      - pod_node_selector
+      - suspected_node_selector_mismatch
+      - needs_counterpart_check
+      candidate_decision_made:
+      - condition: Scheduler events indicate nodes did not match and pod spec contains
+          a required nodeSelector.
+        decision: scheduling_failure_reason=node_selector_mismatch
+        evidence_output:
+        - scheduler_failure_reason
+        - pod_node_selector
+        - suspected_node_selector_mismatch
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case80_a2
+        - qwen3.5-plus-scheduling-case81_a2
+        - qwen3.5-plus-scheduling-case82_a2
+        - qwen3.5-plus-scheduling-case83_a2
+        - qwen3.5-plus-scheduling-case84_a2
+        - qwen3.5-plus-scheduling-case85_a2
+        - qwen3.5-plus-scheduling-case86_a2
+        - qwen3.5-plus-scheduling-case87_a2
+        - qwen3.5-plus-scheduling-case88_a2
+        - qwen3.5-plus-scheduling-case89_a2
+        - qwen3.5-plus-scheduling-case90_a2
+        - qwen3.5-plus-scheduling-case91_a2
+        - qwen3.5-plus-scheduling-case93_a2
+        - qwen3.5-plus-scheduling-case94_a2
+        - qwen3.5-plus-scheduling-case95_a2
+        - gpt-5-ca-scheduling-case80_a2
+        - gpt-5-ca-scheduling-case81_a2
+        - gpt-5-ca-scheduling-case82_a2
+        - gpt-5-ca-scheduling-case83_a2
+        - gpt-5-ca-scheduling-case85_a2
+        - deepseek-v3.2-scheduling-case92_a2
+        - deepseek-v3.2-scheduling-case93_a3
+        - deepseek-v3.2-scheduling-case94_a2
+        - deepseek-v3.2-scheduling-case95_a2
+        - gemini-2.5-pro-scheduling-case80_a2
+        - gemini-2.5-pro-scheduling-case81_a2
+        - gemini-2.5-pro-scheduling-case82_a2
+        - gemini-2.5-pro-scheduling-case83_a2
+        - gemini-2.5-pro-scheduling-case84_a2
+        - gemini-2.5-pro-scheduling-case85_a2
+        - gemini-2.5-pro-scheduling-case86_a2
+        - gemini-2.5-pro-scheduling-case88_a2
+        - gemini-2.5-pro-scheduling-case89_a2
+        - gemini-2.5-pro-scheduling-case90_a2
+        - gemini-2.5-pro-scheduling-case91_a2
+        - gemini-2.5-pro-scheduling-case92_a2
+        - gemini-2.5-pro-scheduling-case93_a2
+        - gemini-2.5-pro-scheduling-case94_a2
+        - gemini-2.5-pro-scheduling-case95_a2
+      - condition: Scheduler events show nodes didn't match and pod spec has a nodeSelector,
+          but need to verify node labels.
+        decision: suspected_node_selector_mismatch_needs_counterpart_check
+        evidence_output:
+        - scheduler_failure_reason
+        - pod_node_selector
+        - suspected_node_selector_mismatch
+        - needs_counterpart_check
+        source_atom_ids:
+        - gpt-5-ca-scheduling-case87_a2
+        - gpt-5-ca-scheduling-case89_a2
+        - gpt-5-ca-scheduling-case90_a2
+        - gpt-5-ca-scheduling-case91_a2
+        - gpt-5-ca-scheduling-case92_a2
+        - gpt-5-ca-scheduling-case93_a2
+        - gpt-5-ca-scheduling-case94_a2
+        - deepseek-v3.2-scheduling-case80_a3
+        - deepseek-v3.2-scheduling-case81_a3
+        - deepseek-v3.2-scheduling-case82_a3
+        - deepseek-v3.2-scheduling-case83_a3
+        - deepseek-v3.2-scheduling-case84_a3
+        - deepseek-v3.2-scheduling-case85_a2
+        - deepseek-v3.2-scheduling-case86_a3
+        - deepseek-v3.2-scheduling-case87_a2
+        - deepseek-v3.2-scheduling-case88_a3
+        - deepseek-v3.2-scheduling-case89_a3
+        - deepseek-v3.2-scheduling-case90_a2
+        - deepseek-v3.2-scheduling-case91_a3
+        - gemini-2.5-pro-scheduling-case87_a2
+      quality: clean
+      quality_note: Merged from 59 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case80_a2
+      - qwen3.5-plus-scheduling-case81_a2
+      - qwen3.5-plus-scheduling-case82_a2
+      - qwen3.5-plus-scheduling-case83_a2
+      - qwen3.5-plus-scheduling-case84_a2
+      - qwen3.5-plus-scheduling-case85_a2
+      - qwen3.5-plus-scheduling-case86_a2
+      - qwen3.5-plus-scheduling-case87_a2
+      - qwen3.5-plus-scheduling-case88_a2
+      - qwen3.5-plus-scheduling-case89_a2
+      - qwen3.5-plus-scheduling-case90_a2
+      - qwen3.5-plus-scheduling-case91_a2
+      - qwen3.5-plus-scheduling-case93_a2
+      - qwen3.5-plus-scheduling-case94_a2
+      - qwen3.5-plus-scheduling-case95_a2
+      - gpt-5-ca-scheduling-case80_a2
+      - gpt-5-ca-scheduling-case81_a2
+      - gpt-5-ca-scheduling-case82_a2
+      - gpt-5-ca-scheduling-case83_a2
+      - gpt-5-ca-scheduling-case85_a2
+      - gpt-5-ca-scheduling-case87_a2
+      - gpt-5-ca-scheduling-case89_a2
+      - gpt-5-ca-scheduling-case90_a2
+      - gpt-5-ca-scheduling-case91_a2
+      - gpt-5-ca-scheduling-case92_a2
+      - gpt-5-ca-scheduling-case93_a2
+      - gpt-5-ca-scheduling-case94_a2
+      - deepseek-v3.2-scheduling-case80_a3
+      - deepseek-v3.2-scheduling-case81_a3
+      - deepseek-v3.2-scheduling-case82_a3
+      - deepseek-v3.2-scheduling-case83_a3
+      - deepseek-v3.2-scheduling-case84_a3
+      - deepseek-v3.2-scheduling-case85_a2
+      - deepseek-v3.2-scheduling-case86_a3
+      - deepseek-v3.2-scheduling-case87_a2
+      - deepseek-v3.2-scheduling-case88_a3
+      - deepseek-v3.2-scheduling-case89_a3
+      - deepseek-v3.2-scheduling-case90_a2
+      - deepseek-v3.2-scheduling-case91_a3
+      - deepseek-v3.2-scheduling-case92_a2
+      - deepseek-v3.2-scheduling-case93_a3
+      - deepseek-v3.2-scheduling-case94_a2
+      - deepseek-v3.2-scheduling-case95_a2
+      - gemini-2.5-pro-scheduling-case80_a2
+      - gemini-2.5-pro-scheduling-case81_a2
+      - gemini-2.5-pro-scheduling-case82_a2
+      - gemini-2.5-pro-scheduling-case83_a2
+      - gemini-2.5-pro-scheduling-case84_a2
+      - gemini-2.5-pro-scheduling-case85_a2
+      - gemini-2.5-pro-scheduling-case86_a2
+      - gemini-2.5-pro-scheduling-case87_a2
+      - gemini-2.5-pro-scheduling-case88_a2
+      - gemini-2.5-pro-scheduling-case89_a2
+      - gemini-2.5-pro-scheduling-case90_a2
+      - gemini-2.5-pro-scheduling-case91_a2
+      - gemini-2.5-pro-scheduling-case92_a2
+      - gemini-2.5-pro-scheduling-case93_a2
+      - gemini-2.5-pro-scheduling-case94_a2
+      - gemini-2.5-pro-scheduling-case95_a2
+    - merged_id: m4
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm node selector mismatch by verifying that no node
+        carries the required nodeSelector label from the pending pod.
+      merged_description: Retrieve node labels, taints, and status for all nodes and
+        compare with the pod's required nodeSelector. Optionally, retrieve the deployment
+        YAML of the affected service to confirm the selector.
+      when_to_load:
+        hard:
+        - unschedulable pending pod identified
+        - pod spec contains required nodeSelector (or requirement known)
+        - scheduler events indicate node selector/affinity mismatch
+        - node labels for the required selector not yet verified
+        soft:
+        - scheduler events mention unschedulable or unmatched node count
+        - pod requires specific label like env=prod or region=cn-north
+        - pod is Pending
+        - scheduler message includes 'nodes didn't match node affinity/selector'
+        negative:
+        - node selector mismatch already confirmed
+        - node labels already checked and match required selector
+        - pod is scheduled and running
+        - node labels already match the required selector
+      precondition: Unschedulable pending pod has a required nodeSelector, scheduler
+        indicates mismatch, node labels unverified.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - GetResources(resource_type=nodes, show_labels=true)
+      - GetResources(resource_type=nodes, output_wide=true, show_labels=false) ->
+        GetResources(resource_type=nodes, show_labels=true)
+      - GetResources(resource_type=nodes, output_wide=true) -> GetResources(resource_type=nodes,
+        show_labels=true)
+      - GetClusterConfiguration() -> GetAppYAML(app_name=<affected_service_name>)
+      - GetAppYAML(app_name=<affected_service_name>) if the service name is known
+        from the pod description
+      expected_evidence_output:
+      - node_labels
+      - node_taints
+      - unschedulable_nodes
+      - node_schedulability
+      - node_selector_match_result
+      - node_selector_mismatch_confirmed
+      candidate_decision_made:
+      - condition: No node in the cluster carries the required label as defined by
+          the pod's nodeSelector (optionally confirmed via deployment YAML).
+        decision: 'Root cause confirmed: node_selector_mismatch'
+        evidence_output:
+        - node_labels
+        - node_selector_mismatch_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case80_a3
+        - qwen3.5-plus-scheduling-case81_a3
+        - qwen3.5-plus-scheduling-case85_a3
+        - qwen3.5-plus-scheduling-case88_a3
+        - qwen3.5-plus-scheduling-case89_a3
+        - qwen3.5-plus-scheduling-case90_a3
+        - qwen3.5-plus-scheduling-case91_a3
+        - qwen3.5-plus-scheduling-case93_a3
+        - qwen3.5-plus-scheduling-case94_a3
+        - qwen3.5-plus-scheduling-case95_a3
+        - gpt-5-ca-scheduling-case80_a3
+        - gpt-5-ca-scheduling-case82_a3
+        - gpt-5-ca-scheduling-case83_a3
+        - gpt-5-ca-scheduling-case89_a3
+        - gpt-5-ca-scheduling-case90_a3
+        - gpt-5-ca-scheduling-case91_a3
+        - deepseek-v3.2-scheduling-case80_a4
+        - deepseek-v3.2-scheduling-case82_a4
+        - deepseek-v3.2-scheduling-case83_a4
+        - deepseek-v3.2-scheduling-case85_a3
+        - deepseek-v3.2-scheduling-case89_a4
+        - deepseek-v3.2-scheduling-case94_a3
+        - gemini-2.5-pro-scheduling-case80_a3
+        - gemini-2.5-pro-scheduling-case81_a3
+        - gemini-2.5-pro-scheduling-case82_a3
+        - gemini-2.5-pro-scheduling-case83_a3
+        - gemini-2.5-pro-scheduling-case84_a3
+        - gemini-2.5-pro-scheduling-case85_a3
+        - gemini-2.5-pro-scheduling-case87_a3
+        - gemini-2.5-pro-scheduling-case88_a3
+        - gemini-2.5-pro-scheduling-case90_a3
+        - gemini-2.5-pro-scheduling-case91_a3
+        - gemini-2.5-pro-scheduling-case92_a3
+        - gemini-2.5-pro-scheduling-case93_a3
+        - gemini-2.5-pro-scheduling-case94_a3
+        - gemini-2.5-pro-scheduling-case95_a3
+        - qwen3.5-plus-scheduling-case82_a3
+        - qwen3.5-plus-scheduling-case83_a3
+        - qwen3.5-plus-scheduling-case84_a3
+        - qwen3.5-plus-scheduling-case86_a3
+        - qwen3.5-plus-scheduling-case87_a3
+        - gpt-5-ca-scheduling-case81_a3
+        - deepseek-v3.2-scheduling-case84_a4
+        - deepseek-v3.2-scheduling-case93_a4
+        - gemini-2.5-pro-scheduling-case86_a3
+        - gemini-2.5-pro-scheduling-case89_a3
+      quality: clean
+      quality_note: Merged from 46 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case80_a3
+      - qwen3.5-plus-scheduling-case81_a3
+      - qwen3.5-plus-scheduling-case85_a3
+      - qwen3.5-plus-scheduling-case88_a3
+      - qwen3.5-plus-scheduling-case89_a3
+      - qwen3.5-plus-scheduling-case90_a3
+      - qwen3.5-plus-scheduling-case91_a3
+      - qwen3.5-plus-scheduling-case93_a3
+      - qwen3.5-plus-scheduling-case94_a3
+      - qwen3.5-plus-scheduling-case95_a3
+      - gpt-5-ca-scheduling-case80_a3
+      - gpt-5-ca-scheduling-case82_a3
+      - gpt-5-ca-scheduling-case83_a3
+      - gpt-5-ca-scheduling-case89_a3
+      - gpt-5-ca-scheduling-case90_a3
+      - gpt-5-ca-scheduling-case91_a3
+      - deepseek-v3.2-scheduling-case80_a4
+      - deepseek-v3.2-scheduling-case82_a4
+      - deepseek-v3.2-scheduling-case83_a4
+      - deepseek-v3.2-scheduling-case85_a3
+      - deepseek-v3.2-scheduling-case89_a4
+      - deepseek-v3.2-scheduling-case94_a3
+      - gemini-2.5-pro-scheduling-case80_a3
+      - gemini-2.5-pro-scheduling-case81_a3
+      - gemini-2.5-pro-scheduling-case82_a3
+      - gemini-2.5-pro-scheduling-case83_a3
+      - gemini-2.5-pro-scheduling-case84_a3
+      - gemini-2.5-pro-scheduling-case85_a3
+      - gemini-2.5-pro-scheduling-case87_a3
+      - gemini-2.5-pro-scheduling-case88_a3
+      - gemini-2.5-pro-scheduling-case90_a3
+      - gemini-2.5-pro-scheduling-case91_a3
+      - gemini-2.5-pro-scheduling-case92_a3
+      - gemini-2.5-pro-scheduling-case93_a3
+      - gemini-2.5-pro-scheduling-case94_a3
+      - gemini-2.5-pro-scheduling-case95_a3
+      - qwen3.5-plus-scheduling-case82_a3
+      - qwen3.5-plus-scheduling-case83_a3
+      - qwen3.5-plus-scheduling-case84_a3
+      - qwen3.5-plus-scheduling-case86_a3
+      - qwen3.5-plus-scheduling-case87_a3
+      - gpt-5-ca-scheduling-case81_a3
+      - deepseek-v3.2-scheduling-case84_a4
+      - deepseek-v3.2-scheduling-case93_a4
+      - gemini-2.5-pro-scheduling-case86_a3
+      - gemini-2.5-pro-scheduling-case89_a3
+    stats:
+      traces: 62
+      total_edges: 11
+      total_transitions: 122
+      unmapped_atoms: 850
+      skipped_candidate_files: 43
+      entry_nodes:
+        m1: 53
+        m5: 9
+      exit_nodes:
+        m4: 42
+        m2: 12
+        m1: 3
+        m9: 3
+        m8: 1
+        m7: 1
+      backbone_length: 3
+  pod_anti_affinity_conflict:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    - m5
+    trace_count: 31
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 25
+      support: 0.806
+      on_backbone: true
+    - from: m2
+      to: m3
+      frequency: 15
+      support: 0.484
+      on_backbone: true
+    - from: m3
+      to: m5
+      frequency: 5
+      support: 0.161
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate any Pending pods in the namespace and identify the
+        affected workload.
+      merged_description: List all pods in the namespace to find non‑Running pods
+        and identify the failing workload.
+      when_to_load:
+        hard:
+        - service availability disruption is reported
+        - pod scheduling status has not been checked
+        - failing pod has not been identified
+        soft:
+        - partial service unreachability
+        - no active metric anomalies
+        - service listing found no configuration anomaly
+        negative:
+        - failing pod already identified
+        - pod scheduling status already known
+        - all pods are Running
+        - cluster-level issues already investigated
+      precondition: A service disruption is reported and pod health in the namespace
+        is unknown.
+      primary_path: GetResources(resource_type=pods, namespace=boutique)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      expected_evidence_output:
+      - pending_pods
+      - pod_status_summary
+      - affected_workload
+      candidate_decision_made:
+      - condition: Some pods of a workload are Pending while others are Running.
+        decision: Localized to pending pods of the affected workload; redirect to
+          inspect scheduler events.
+        evidence_output:
+        - pending_pods
+        - affected_workload
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case112_a1
+        - qwen3.5-plus-scheduling-case113_a1
+        - qwen3.5-plus-scheduling-case114_a1
+        - qwen3.5-plus-scheduling-case115_a1
+        - qwen3.5-plus-scheduling-case116_a2
+        - qwen3.5-plus-scheduling-case117_a2
+        - qwen3.5-plus-scheduling-case118_a1
+        - qwen3.5-plus-scheduling-case119_a1
+        - gpt-5-ca-scheduling-case112_a1
+        - gpt-5-ca-scheduling-case113_a1
+        - gpt-5-ca-scheduling-case114_a1
+        - gpt-5-ca-scheduling-case115_a2
+        - gpt-5-ca-scheduling-case116_a1
+        - gpt-5-ca-scheduling-case117_a1
+        - gpt-5-ca-scheduling-case118_a1
+        - gpt-5-ca-scheduling-case119_a1
+        - deepseek-v3.2-scheduling-case113_a2
+        - deepseek-v3.2-scheduling-case114_a1
+        - deepseek-v3.2-scheduling-case115_a1
+        - deepseek-v3.2-scheduling-case116_a2
+      - condition: Some pods of a downstream service are Pending while others are
+          Running.
+        decision: failing_workload=the suspected downstream service
+        evidence_output:
+        - pending_pods
+        - failing_workload
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case117_a2
+        - gemini-2.5-pro-scheduling-case117_a1
+        - deepseek-v3.2-scheduling-case118_a2
+        - gemini-2.5-pro-scheduling-case118_a1
+        - gemini-2.5-pro-scheduling-case112_a1
+        - gemini-2.5-pro-scheduling-case113_a1
+        - gemini-2.5-pro-scheduling-case114_a1
+        - gemini-2.5-pro-scheduling-case115_a1
+        - gemini-2.5-pro-scheduling-case116_a1
+        - gemini-2.5-pro-scheduling-case119_a1
+      quality: clean
+      quality_note: Merged from 30 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case112_a1
+      - qwen3.5-plus-scheduling-case113_a1
+      - qwen3.5-plus-scheduling-case114_a1
+      - qwen3.5-plus-scheduling-case115_a1
+      - qwen3.5-plus-scheduling-case116_a2
+      - qwen3.5-plus-scheduling-case117_a2
+      - qwen3.5-plus-scheduling-case118_a1
+      - qwen3.5-plus-scheduling-case119_a1
+      - gpt-5-ca-scheduling-case112_a1
+      - gpt-5-ca-scheduling-case113_a1
+      - gpt-5-ca-scheduling-case114_a1
+      - gpt-5-ca-scheduling-case115_a2
+      - gpt-5-ca-scheduling-case116_a1
+      - gpt-5-ca-scheduling-case117_a1
+      - gpt-5-ca-scheduling-case118_a1
+      - gpt-5-ca-scheduling-case119_a1
+      - deepseek-v3.2-scheduling-case113_a2
+      - deepseek-v3.2-scheduling-case114_a1
+      - deepseek-v3.2-scheduling-case115_a1
+      - deepseek-v3.2-scheduling-case116_a2
+      - deepseek-v3.2-scheduling-case117_a2
+      - deepseek-v3.2-scheduling-case118_a2
+      - gemini-2.5-pro-scheduling-case112_a1
+      - gemini-2.5-pro-scheduling-case113_a1
+      - gemini-2.5-pro-scheduling-case114_a1
+      - gemini-2.5-pro-scheduling-case115_a1
+      - gemini-2.5-pro-scheduling-case116_a1
+      - gemini-2.5-pro-scheduling-case117_a1
+      - gemini-2.5-pro-scheduling-case118_a1
+      - gemini-2.5-pro-scheduling-case119_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the scheduling failure reason from pending pod scheduler
+        events.
+      merged_description: Describe a pending pod to retrieve scheduler events and
+        failure messages to identify the scheduling constraint.
+      when_to_load:
+        hard:
+        - a pending pod has been identified
+        - scheduling failure reason is unknown
+        soft:
+        - multiple pods from the same workload are pending
+        - node health is normal
+        - service experiencing deployment failures
+        negative:
+        - scheduling failure reason already known
+        - pod is not pending
+      precondition: A pending pod is known and its scheduler events have not been
+        inspected.
+      primary_path: DescribeResource(resource_type=pod, name=<pending_pod_name>, namespace=boutique)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=<another_pending_pod_name>)
+      expected_evidence_output:
+      - scheduler_failure_reason
+      - suspected_scheduling_constraint
+      - unschedulable_node_indicator
+      candidate_decision_made:
+      - condition: Pod events show 'node(s) didn't match pod anti-affinity rules'
+        decision: Suspect pod anti-affinity conflict; scheduler evidence indicates
+          anti-affinity rules prevent scheduling.
+        evidence_output:
+        - pod_anti_affinity_conflict_suspected
+        - scheduler_failure_reason
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case112_a2
+        - qwen3.5-plus-scheduling-case113_a2
+        - qwen3.5-plus-scheduling-case114_a2
+        - qwen3.5-plus-scheduling-case115_a2
+        - qwen3.5-plus-scheduling-case119_a2
+        - gpt-5-ca-scheduling-case112_a2
+        - gpt-5-ca-scheduling-case113_a2
+        - gpt-5-ca-scheduling-case114_a2
+        - gpt-5-ca-scheduling-case115_a3
+        - gpt-5-ca-scheduling-case116_a2
+        - gpt-5-ca-scheduling-case118_a2
+        - gpt-5-ca-scheduling-case119_a2
+        - deepseek-v3.2-scheduling-case113_a5
+        - deepseek-v3.2-scheduling-case114_a2
+        - deepseek-v3.2-scheduling-case115_a2
+        - deepseek-v3.2-scheduling-case116_a3
+        - deepseek-v3.2-scheduling-case117_a3
+      - condition: Scheduler events show nodes didn't match pod anti-affinity rules
+          with unschedulable node count mentioned
+        decision: Suspect pod anti-affinity conflict; possible unschedulable nodes
+          present.
+        evidence_output:
+        - scheduler_failure_reason
+        - suspected_pod_anti_affinity_conflict
+        - unschedulable_node_indicator
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case118_a3
+        - deepseek-v3.2-scheduling-case119_a2
+        - gemini-2.5-pro-scheduling-case112_a2
+        - gemini-2.5-pro-scheduling-case113_a2
+        - gemini-2.5-pro-scheduling-case114_a2
+        - gemini-2.5-pro-scheduling-case115_a2
+        - gemini-2.5-pro-scheduling-case116_a2
+        - gemini-2.5-pro-scheduling-case117_a2
+        - gemini-2.5-pro-scheduling-case118_a2
+        - gemini-2.5-pro-scheduling-case119_a2
+      quality: clean
+      quality_note: Merged from 27 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case112_a2
+      - qwen3.5-plus-scheduling-case113_a2
+      - qwen3.5-plus-scheduling-case114_a2
+      - qwen3.5-plus-scheduling-case115_a2
+      - qwen3.5-plus-scheduling-case119_a2
+      - gpt-5-ca-scheduling-case112_a2
+      - gpt-5-ca-scheduling-case113_a2
+      - gpt-5-ca-scheduling-case114_a2
+      - gpt-5-ca-scheduling-case115_a3
+      - gpt-5-ca-scheduling-case116_a2
+      - gpt-5-ca-scheduling-case118_a2
+      - gpt-5-ca-scheduling-case119_a2
+      - deepseek-v3.2-scheduling-case113_a5
+      - deepseek-v3.2-scheduling-case114_a2
+      - deepseek-v3.2-scheduling-case115_a2
+      - deepseek-v3.2-scheduling-case116_a3
+      - deepseek-v3.2-scheduling-case117_a3
+      - deepseek-v3.2-scheduling-case118_a3
+      - deepseek-v3.2-scheduling-case119_a2
+      - gemini-2.5-pro-scheduling-case112_a2
+      - gemini-2.5-pro-scheduling-case113_a2
+      - gemini-2.5-pro-scheduling-case114_a2
+      - gemini-2.5-pro-scheduling-case115_a2
+      - gemini-2.5-pro-scheduling-case116_a2
+      - gemini-2.5-pro-scheduling-case117_a2
+      - gemini-2.5-pro-scheduling-case118_a2
+      - gemini-2.5-pro-scheduling-case119_a2
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Confirm pod anti-affinity rule details in the deployment
+        specification after scheduler events indicate anti-affinity conflict.
+      merged_description: Retrieve the deployment YAML for the affected workload and
+        inspect pod anti-affinity specification, topology key, and replica count.
+      when_to_load:
+        hard:
+        - scheduler events indicate pod anti-affinity conflict
+        - deployment anti-affinity specification not yet inspected
+        - pod anti-affinity rule details not yet known
+        soft:
+        - pending pods exist
+        - unschedulable node identified
+        - specific service name identified
+        negative:
+        - pod anti-affinity rule already confirmed
+        - no scheduling constraint suspicion
+      precondition: Scheduler events indicate anti-affinity conflict and the deployment's
+        anti-affinity specification needs verification.
+      primary_path: GetAppYAML(app_name=suspected_downstream_deployment)
+      alternative_paths:
+      - GetAppYAML(app_name=suspected_downstream_deployment)
+      - GetAppYAML(app_name=suspected_downstream_deployment)
+      - GetAppYAML(app_name=suspected_downstream_deployment)
+      - GetAppYAML(app_name=suspected_downstream_deployment)
+      - GetAppYAML(app_name=suspected_downstream_deployment)
+      - GetAppYAML(app_name=suspected_downstream_deployment)
+      - GetAppYAML(app_name=suspected_downstream_deployment)
+      - GetAppYAML(app_name=suspected_downstream_deployment) -> GetResources(resource_type=nodes)
+        -> GetResources(resource_type=pods, namespace=boutique, label_selector=app=suspected_downstream_service,
+        output_wide=true)
+      expected_evidence_output:
+      - pod_anti_affinity_rule
+      - topology_key
+      - label_selector
+      - replica_count
+      candidate_decision_made:
+      - condition: Deployment YAML contains requiredDuringScheduling podAntiAffinity
+          with topologyKey kubernetes.io/hostname and labelSelector matching the workload.
+        decision: Pod anti-affinity rule confirmed; each node can host at most one
+          such pod due to required anti-affinity with hostname topology.
+        evidence_output:
+        - pod_anti_affinity_rule_confirmed
+        - topology_key_hostname
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case113_a6
+        - deepseek-v3.2-scheduling-case114_a4
+      - condition: Deployment YAML contains required podAntiAffinity rule with topologyKey
+          kubernetes.io/hostname and specific replica count.
+        decision: Pod anti-affinity rule confirmed; replica count information available.
+        evidence_output:
+        - pod_anti_affinity_rule
+        - topology_key
+        - replica_count
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case117_a4
+        - deepseek-v3.2-scheduling-case118_a4
+        - deepseek-v3.2-scheduling-case119_a3
+        - gemini-2.5-pro-scheduling-case114_a3
+        - gemini-2.5-pro-scheduling-case116_a3
+        - gemini-2.5-pro-scheduling-case118_a3
+      - condition: Deployment YAML contains required podAntiAffinity with topologyKey=kubernetes.io/hostname
+          and replicas > available nodes (inferred from scheduler events).
+        decision: root_cause=pod_anti_affinity_conflict
+        evidence_output:
+        - pod_anti_affinity_rule
+        - replica_count
+        - topology_key
+        source_atom_ids:
+        - gpt-5-ca-scheduling-case113_a3
+        - gpt-5-ca-scheduling-case115_a4
+        - gpt-5-ca-scheduling-case119_a3
+        - gemini-2.5-pro-scheduling-case112_a3
+        - gemini-2.5-pro-scheduling-case113_a3
+        - gemini-2.5-pro-scheduling-case115_a3
+        - gemini-2.5-pro-scheduling-case117_a3
+        - gemini-2.5-pro-scheduling-case119_a4
+      - condition: Deployment YAML shows required anti‑affinity rule; cluster node
+          list and pod distribution confirm no schedulable node for extra replicas.
+        decision: root_cause=pod_anti_affinity_conflict
+        evidence_output:
+        - pod_anti_affinity_rule
+        - replica_count
+        - topology_key
+        - schedulable_node_count
+        - pod_node_distribution
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case116_a4
+      - condition: Deployment YAML shows required podAntiAffinity with topologyKey
+          kubernetes.io/hostname and labelSelector matching app; replicas defined.
+        decision: Confirmed anti-affinity configuration present.
+        evidence_output:
+        - pod_anti_affinity_rules
+        - topology_key
+        - deployment_replicas
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case115_a4
+      quality: clean
+      quality_note: Merged from 18 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case113_a6
+      - deepseek-v3.2-scheduling-case114_a4
+      - deepseek-v3.2-scheduling-case117_a4
+      - deepseek-v3.2-scheduling-case118_a4
+      - deepseek-v3.2-scheduling-case119_a3
+      - gemini-2.5-pro-scheduling-case114_a3
+      - gemini-2.5-pro-scheduling-case116_a3
+      - gemini-2.5-pro-scheduling-case118_a3
+      - gpt-5-ca-scheduling-case113_a3
+      - gpt-5-ca-scheduling-case115_a4
+      - gpt-5-ca-scheduling-case119_a3
+      - gemini-2.5-pro-scheduling-case112_a3
+      - gemini-2.5-pro-scheduling-case113_a3
+      - gemini-2.5-pro-scheduling-case115_a3
+      - gemini-2.5-pro-scheduling-case117_a3
+      - gemini-2.5-pro-scheduling-case119_a4
+      - deepseek-v3.2-scheduling-case116_a4
+      - deepseek-v3.2-scheduling-case115_a4
+    - merged_id: m5
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the pod anti-affinity rule causes scheduling
+        failure due to insufficient schedulable nodes given replica count.
+      merged_description: Verify node count, pod distribution, and the anti‑affinity
+        rule to confirm that the scheduler limit equals available nodes, which are
+        fewer than desired replicas.
+      when_to_load:
+        hard:
+        - pod anti-affinity rule confirmed
+        - replica count known
+        - node availability and pod distribution not yet verified
+        - pending or unschedulable pods exist
+        - pod anti-affinity conflict not yet confirmed
+        soft:
+        - running pods occupy one per available worker node
+        - replica count exceeds node count
+        - scheduler events mentioned limited nodes
+        negative:
+        - pod anti-affinity conflict already confirmed
+        - node count already verified and shown sufficient
+      precondition: Anti-affinity rule and replicas are known; node capacity and pod
+        placement must be checked to confirm scheduling impossibility.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=boutique,
+        label_selector=app=suspected_downstream_label, output_wide=true)
+      - GetResources(resource_type=nodes)
+      - GetResources(resource_type=deployments, namespace=boutique, label_selector=app=suspected_downstream_label)
+      expected_evidence_output:
+      - schedulable_node_count
+      - pod_node_distribution
+      - node_taints
+      - root_cause_confirmed
+      candidate_decision_made:
+      - condition: Node taints show one unschedulable master node, workers are schedulable;
+          pod distribution shows each node already has a pod, anti-affinity capacity
+          limit reached.
+        decision: Suspected pod anti-affinity conflict, requires counterpart confirmation.
+        evidence_output:
+        - node_taints
+        - schedulable_node_count
+        - pod_node_distribution
+        - suspected_pod_anti_affinity_conflict
+        - needs_counterpart_check
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case118_a5
+      - condition: Node list shows only X schedulable workers each running a pod from
+          the same deployment; extra replicas cannot be scheduled.
+        decision: root_cause=pod_anti_affinity_conflict
+        evidence_output:
+        - schedulable_node_count
+        - node_taints
+        - pod_distribution
+        - conflict_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case119_a4
+        - gemini-2.5-pro-scheduling-case116_a4
+      - condition: Deployment shows available replicas fewer than desired; number
+          of schedulable worker nodes equals max allowed pods per node; anti-affinity
+          conflict confirmed.
+        decision: root_cause=pod_anti_affinity_conflict
+        evidence_output:
+        - root_cause_confirmed
+        - pod_anti_affinity_conflict
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case114_a5
+        - gemini-2.5-pro-scheduling-case114_a4
+      quality: clean
+      quality_note: Merged from 5 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case118_a5
+      - deepseek-v3.2-scheduling-case119_a4
+      - gemini-2.5-pro-scheduling-case116_a4
+      - deepseek-v3.2-scheduling-case114_a5
+      - gemini-2.5-pro-scheduling-case114_a4
+    stats:
+      traces: 31
+      total_edges: 10
+      total_transitions: 62
+      unmapped_atoms: 941
+      skipped_candidate_files: 43
+      entry_nodes:
+        m1: 24
+        m6: 6
+        m2: 1
+      exit_nodes:
+        m3: 10
+        m2: 9
+        m5: 5
+        m1: 4
+        m8: 2
+        m4: 1
+      backbone_length: 4
+  pv_binding_occupied:
+    backbone_path:
+    - m1
+    - m4
+    - m5
+    - m7
+    trace_count: 4
+    backbone_edges:
+    - from: m1
+      to: m4
+      frequency: 3
+      support: 0.75
+      on_backbone: true
+    - from: m4
+      to: m5
+      frequency: 2
+      support: 0.5
+      on_backbone: true
+    - from: m5
+      to: m7
+      frequency: 1
+      support: 0.25
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate any pending or failing pod to identify the source
+        of partial service unreachability.
+      merged_description: List all pods in the target namespace to find the one not
+        running.
+      when_to_load:
+        hard:
+        - partial service unreachability reported
+        - failing pod not yet identified
+        - pod scheduling status is unknown
+        soft: []
+        negative:
+        - failing pod already localized
+      precondition: Partial service unreachability reported, no pods checked yet.
+      primary_path: GetResources(resource_type=pods, namespace=target_namespace, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=target_namespace)
+      - GetResources(namespace=target_namespace, resource_type=pods, output_wide=true)
+      expected_evidence_output:
+      - pending_pod_identified
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: One pod is Pending (0/1 Ready) while all other pods are Running.
+        decision: pending_pod_identified=<pod_name>; redirect to inspect scheduling
+          failure
+        evidence_output:
+        - pending_pod_identified
+        - pod_status_summary
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case138_a1
+        - deepseek-v3.2-scheduling-case137_a1
+        - gemini-2.5-pro-scheduling-case137_a1
+      quality: clean
+      quality_note: Merged from 3 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case138_a1
+      - deepseek-v3.2-scheduling-case137_a1
+      - gemini-2.5-pro-scheduling-case137_a1
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the scheduling failure reason for a pending pod.
+      merged_description: Describe the pending pod to inspect scheduler events and
+        identify what blocks placement.
+      when_to_load:
+        hard:
+        - failing pod identified and in Pending state
+        - scheduling failure reason is unknown
+        soft:
+        - pod events are available for inspection
+        negative:
+        - scheduling failure reason already classified
+        - pod is Running and Ready
+      precondition: A pod is Pending and its scheduling failure reason has not been
+        inspected.
+      primary_path: DescribeResource(resource_type=pod, name=<pending_pod>, namespace=target_namespace)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<pending_pod>, namespace=target_namespace)
+      expected_evidence_output:
+      - scheduling_failure_reason
+      - unbound_pvc_reference
+      candidate_decision_made:
+      - condition: Pod events show FailedScheduling with unbound immediate PersistentVolumeClaims.
+        decision: scheduling_failure_reason=unbound_pvc; redirect to inspect PVC binding
+          status
+        evidence_output:
+        - unbound_pvc_reference
+        - scheduling_failure_reason=unbound_pvc
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case138_a2
+        - deepseek-v3.2-scheduling-case137_a2
+        - deepseek-v3.2-scheduling-case138_a3
+        - gemini-2.5-pro-scheduling-case137_a2
+      quality: clean
+      quality_note: Merged from 4 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case138_a2
+      - deepseek-v3.2-scheduling-case137_a2
+      - deepseek-v3.2-scheduling-case138_a3
+      - gemini-2.5-pro-scheduling-case137_a2
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify why a referenced PersistentVolumeClaim cannot bind.
+      merged_description: Describe the PVC and list available PVs to determine the
+        PVC binding failure reason.
+      when_to_load:
+        hard:
+        - failing pod identified and in Pending state
+        - scheduling failure reason is unbound PersistentVolumeClaim
+        - PVC binding failure reason is unknown
+        soft: []
+        negative:
+        - PVC binding failure reason already classified
+      precondition: A pod is Pending due to an unbound PVC; the PVC binding failure
+        reason has not been inspected.
+      primary_path: DescribeResource(resource_type=pvc, name=<target_pvc>, namespace=target_namespace)
+      alternative_paths:
+      - DescribeResource(resource_type=pvc, name=<target_pvc>, namespace=target_namespace)
+        -> GetResources(resource_type=persistentvolumes, namespace=null)
+      expected_evidence_output:
+      - pvc_binding_failure_reason
+      - pvc_status
+      - bound_pvc_reference
+      - available_pvs
+      candidate_decision_made:
+      - condition: PVC status is Pending and events show no persistent volumes available
+          for this claim.
+        decision: pvc_binding_failure_reason=no_suitable_pv_available
+        evidence_output:
+        - pvc_binding_failure_reason=no_suitable_pv
+        - pvc_status=Pending
+        source_atom_ids:
+        - gemini-2.5-pro-scheduling-case137_a3
+      - condition: PVC is Pending with no storage class, and the only existing PV
+          is already Bound to another PVC.
+        decision: pvc_binding_failure_reason=pv_already_bound
+        evidence_output:
+        - pvc_binding_failure_reason=pv_already_bound
+        - bound_pvc_reference
+        - available_pvs_info
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case137_a3
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - gemini-2.5-pro-scheduling-case137_a3
+      - deepseek-v3.2-scheduling-case137_a3
+    - merged_id: m7
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the PersistentVolume is already bound to another
+        PVC, preventing the pending PVC from binding.
+      merged_description: Inspect persistent volumes and bound PVCs to verify the
+        PV is occupied.
+      when_to_load:
+        hard:
+        - PVC binding failure reason indicates that the required PV is already bound
+          to another PVC
+        - existing PV bindings or bound PVC usage not yet verified
+        soft: []
+        negative:
+        - PV binding status already verified
+      precondition: PVC binding is failing because a suitable PV is already bound;
+        existing PV bindings need verification.
+      primary_path: GetAppYAML(app_name=backing_datastore_service) -> DescribeResource(resource_type=pvc,
+        name=<bound_pvc>, namespace=target_namespace)
+      alternative_paths:
+      - GetResources(resource_type=persistentvolumes)
+      expected_evidence_output:
+      - pv_list
+      - pv_bound_claim
+      - pv_binding_occupied_confirmation
+      - bound_pvc_usage_status
+      - confirmed_pv_occupied
+      - pvc_spec_details
+      candidate_decision_made:
+      - condition: 'App YAML shows matching PVC spec, bound PVC has Used By: <none>.'
+        decision: confirmed_pv_occupied; root_cause=pv_binding_occupied
+        evidence_output:
+        - bound_pvc_usage_unused
+        - pvc_spec_match
+        - confirmed_pv_occupied
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case138_a5
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: Confirmed pv_binding_occupied; the single available PersistentVolume
+          is already Bound to a different PVC.
+        evidence_output:
+        - pv_list
+        - pv_bound_claim
+        - pv_binding_occupied_confirmation
+        source_atom_ids:
+        - gemini-2.5-pro-scheduling-case137_a4
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case138_a5
+      - gemini-2.5-pro-scheduling-case137_a4
+    stats:
+      traces: 4
+      total_edges: 7
+      total_transitions: 10
+      unmapped_atoms: 1020
+      skipped_candidate_files: 43
+      entry_nodes:
+        m1: 3
+        m3: 1
+      exit_nodes:
+        m7: 2
+        m6: 1
+        m5: 1
+      backbone_length: 4
+  pvc_access_mode_mismatch:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    - m5
+    trace_count: 2
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 2
+      support: 1.0
+      on_backbone: true
+    - from: m2
+      to: m3
+      frequency: 2
+      support: 1.0
+      on_backbone: true
+    - from: m3
+      to: m5
+      frequency: 1
+      support: 0.5
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate any pod in the target namespace that is not Running,
+        identifying the source of partial unavailability.
+      merged_description: List all pods in the target namespace with wide output to
+        find any non-Running pods.
+      when_to_load:
+        hard:
+        - partial service unreachability in the target namespace
+        - pod scheduling status has not been checked
+        soft:
+        - no active metric alerts
+        negative:
+        - pending pod already identified
+      precondition: Partial service unreachability in the target namespace; pod scheduling
+        status unknown.
+      primary_path: GetResources(resource_type=pods, namespace=<target_namespace>,
+        output_wide=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - pending_pod_name
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: A pod in Pending state is found (name not predetermined).
+        decision: 'Localized to a pending pod; next step: inspect pod events.'
+        evidence_output:
+        - pending_pod_name
+        - pod_status_summary
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case128_a1
+      - condition: A pod known to require persistent storage is found in Pending state.
+        decision: 'Localized to a pending pod that may require persistent storage;
+          next step: inspect pod events.'
+        evidence_output:
+        - pending_pod_name
+        - pod_status_summary
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case129_a2
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case128_a1
+      - deepseek-v3.2-scheduling-case129_a2
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Determine the scheduling failure reason from pending pod
+        events.
+      merged_description: Describe the pending pod to retrieve events and identify
+        the failure reason.
+      when_to_load:
+        hard:
+        - a pod is Pending
+        - scheduling failure reason is unknown
+        soft:
+        - service availability disruption
+        - startup failure
+        negative:
+        - scheduling failure reason already identified
+      precondition: A pod is Pending and the reason for the Pending state has not
+        been determined.
+      primary_path: DescribeResource(resource_type=pod, name=<pending_pod_name>, namespace=<target_namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<pending_pod_name_alt>, namespace=<target_namespace>)
+      expected_evidence_output:
+      - scheduling_failure_reason
+      - pvc_name
+      candidate_decision_made:
+      - condition: Pod events show unbound immediate PersistentVolumeClaim.
+        decision: scheduling_failure_reason=unbound_pvc
+        evidence_output:
+        - unbound_pvc
+        - pvc_name
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case128_a2
+        - deepseek-v3.2-scheduling-case129_a3
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case128_a2
+      - deepseek-v3.2-scheduling-case129_a3
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Diagnose the PersistentVolumeClaim binding failure reason.
+      merged_description: Describe the unbound PVC to check status, events, and binding
+        failure message.
+      when_to_load:
+        hard:
+        - an unbound PersistentVolumeClaim is identified
+        - PVC binding failure reason is unknown
+        soft:
+        - pod events indicate unbound PVC
+        negative:
+        - PVC binding failure reason already determined
+      precondition: An unbound PVC exists and the cause of its binding failure needs
+        investigation.
+      primary_path: DescribeResource(resource_type=pvc, name=<pvc_name>, namespace=<target_namespace>)
+      alternative_paths:
+      - GetResources(resource_type=persistentvolumeclaims, namespace=<target_namespace>)
+        -> DescribeResource(resource_type=pvc, name=<pvc_name>, namespace=<target_namespace>)
+      expected_evidence_output:
+      - pvc_status
+      - pvc_binding_failure_reason
+      candidate_decision_made:
+      - condition: PVC status is Pending with events showing no persistent volumes
+          available and no storage class set.
+        decision: pvc_binding_failure_reason=no_available_pv_no_storage_class
+        evidence_output:
+        - no_available_pv
+        - no_storage_class_set
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case128_a3
+        - deepseek-v3.2-scheduling-case129_a4
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case128_a3
+      - deepseek-v3.2-scheduling-case129_a4
+    - merged_id: m5
+      action_verb: compare
+      atom_type: confirmation
+      diagnostic_intent: Compare the PVC's requested access mode and capacity with
+        available PersistentVolumes to verify the binding mismatch.
+      merged_description: List PersistentVolumes to identify available ones, then
+        retrieve the PVC and PV specifications from the application YAML to compare
+        access modes and storage settings, and check whether a dynamic storage class
+        could provision a matching volume.
+      when_to_load:
+        hard:
+        - PVC binding failure has been localized
+        - a candidate PersistentVolume exists
+        - PV access mode or capacity compatibility has not been verified
+        soft: []
+        negative: []
+      precondition: A PVC is Pending because no PV is bound, and events indicate no
+        available PVs. The PVC's requirements are known, and the existing PV properties
+        need verification.
+      primary_path: GetResources(resource_type=persistentvolumes) -> GetAppYAML(app_name=<target_app>)
+        -> GetResources(resource_type=storageclasses)
+      alternative_paths: []
+      expected_evidence_output:
+      - pv_access_mode
+      - pvc_access_mode
+      - access_mode_mismatch_confirmed
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: Confirmed PVCAccessModeMismatch; the PVC requests ReadWriteMany
+          but the only available PV provides ReadOnlyMany, preventing binding; diagnosis
+          complete.
+        evidence_output:
+        - pv_access_mode
+        - pvc_access_mode
+        - access_mode_mismatch_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case128_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case128_a4
+    stats:
+      traces: 2
+      total_edges: 5
+      total_transitions: 7
+      unmapped_atoms: 1025
+      skipped_candidate_files: 43
+      entry_nodes:
+        m1: 1
+        m6: 1
+      exit_nodes:
+        m5: 1
+        m4: 1
+      backbone_length: 4
+  pvc_capacity_mismatch:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    - m4
+    - m5
+    - m6
+    trace_count: 4
+    backbone_edges:
+    - from: m2
+      to: m3
+      frequency: 4
+      support: 1.0
+      on_backbone: true
+    - from: m3
+      to: m4
+      frequency: 4
+      support: 1.0
+      on_backbone: true
+    - from: m4
+      to: m5
+      frequency: 4
+      support: 1.0
+      on_backbone: true
+    - from: m5
+      to: m6
+      frequency: 4
+      support: 1.0
+      on_backbone: true
+    - from: m1
+      to: m2
+      frequency: 2
+      support: 0.5
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Check for active alerts to detect node-level or infrastructure
+        anomalies.
+      merged_description: Retrieve current active alerts to see if there are node-level
+        or infrastructure issues.
+      when_to_load:
+        hard:
+        - partial service unreachability reported
+        - alerts have not been checked
+        soft: []
+        negative:
+        - alerts already checked
+      precondition: Partial service unreachability reported, and no alert check has
+        been performed.
+      primary_path: GetAlerts()
+      alternative_paths: []
+      expected_evidence_output:
+      - alert_status
+      - no_alert_anomaly
+      candidate_decision_made:
+      - condition: No active metric anomalies.
+        decision: No infrastructure anomalies; redirect to workload-level inspection.
+        evidence_output:
+        - alert_status
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case53_a1
+      - condition: No anomaly found; no actionable alerts.
+        decision: No actionable alerts; redirect to pod-level investigation.
+        evidence_output:
+        - alert_status
+        - no_alert_anomaly
+        source_atom_ids:
+        - gemini-2.5-pro-scheduling-case53_a1
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case53_a1
+      - gemini-2.5-pro-scheduling-case53_a1
+    - merged_id: m2
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the failing pod explaining partial service unreachability.
+      merged_description: List all pods in the namespace and identify any that are
+        not running.
+      when_to_load:
+        hard:
+        - partial service unreachability reported
+        - failing pod has not been localized
+        soft:
+        - no active alerts
+        negative:
+        - failing pod already identified
+      precondition: Partial service unreachability reported and failing pod not yet
+        localized.
+      primary_path: GetResources(resource_type=pods, namespace=target-namespace, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=target-namespace)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=target-namespace)
+      expected_evidence_output:
+      - pending_pod_identified
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: One pod is in Pending state, all others are Running.
+        decision: Localized to a pending pod; redirect to inspect scheduler events.
+        evidence_output:
+        - pending_pod_identified
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case53_a2
+        - deepseek-v3.2-scheduling-case54_a1
+        - gemini-2.5-pro-scheduling-case53_a2
+        - gemini-2.5-pro-scheduling-case54_a1
+      quality: clean
+      quality_note: Merged from 4 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case53_a2
+      - deepseek-v3.2-scheduling-case54_a1
+      - gemini-2.5-pro-scheduling-case53_a2
+      - gemini-2.5-pro-scheduling-case54_a1
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Determine the reason why a pending pod cannot be scheduled.
+      merged_description: Describe the pending pod to inspect scheduler events and
+        failure messages.
+      when_to_load:
+        hard:
+        - a pod in Pending status has been identified
+        - reason for pending status is unknown
+        soft: []
+        negative:
+        - pod scheduling failure reason already identified
+      precondition: A pending pod is localized, and its scheduling failure reason
+        is unknown.
+      primary_path: DescribeResource(resource_type=pod, name=the-pending-pod, namespace=target-namespace)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, namespace=target-namespace, name=the-pending-pod)
+      - DescribeResource(resource_type=pod, name=the-pending-pod, namespace=target-namespace)
+      expected_evidence_output:
+      - scheduling_failure_reason
+      - unbound_pvc_identified
+      candidate_decision_made:
+      - condition: 'Pod events show ''FailedScheduling: pod has unbound immediate
+          PersistentVolumeClaims''.'
+        decision: scheduling_failure_reason=unbound_persistent_volume_claim
+        evidence_output:
+        - unbound_pvc_identified
+        - pvc_name
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case53_a3
+        - deepseek-v3.2-scheduling-case54_a2
+        - gemini-2.5-pro-scheduling-case53_a3
+        - gemini-2.5-pro-scheduling-case54_a2
+      quality: clean
+      quality_note: Merged from 4 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case53_a3
+      - deepseek-v3.2-scheduling-case54_a2
+      - gemini-2.5-pro-scheduling-case53_a3
+      - gemini-2.5-pro-scheduling-case54_a2
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify why the unbound PersistentVolumeClaim cannot bind
+        to a PersistentVolume.
+      merged_description: Describe the unbound PVC to retrieve its status and binding
+        failure events.
+      when_to_load:
+        hard:
+        - scheduling failure reason is unbound PVC
+        - the name of the unbound PVC is known
+        - PVC binding failure reason is unknown
+        soft: []
+        negative:
+        - PVC binding failure reason already classified
+        - PVC is already bound
+      precondition: A pod is pending due to an unbound PVC, and the reason for binding
+        failure is unknown.
+      primary_path: DescribeResource(resource_type=pvc, name=the-unbound-pvc, namespace=target-namespace)
+      alternative_paths:
+      - DescribeResource(resource_type=pvc, namespace=target-namespace, name=the-unbound-pvc)
+      expected_evidence_output:
+      - pvc_status
+      - pvc_binding_failure_reason
+      candidate_decision_made:
+      - condition: PVC status is Pending, and events contain 'FailedBinding ... no
+          persistent volumes available for this claim and no storage class is set'.
+        decision: pvc_binding_failure_reason=no_persistent_volume_available
+        evidence_output:
+        - no_pv_available
+        - pvc_pending_status
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case53_a4
+        - deepseek-v3.2-scheduling-case54_a3
+        - gemini-2.5-pro-scheduling-case53_a4
+        - gemini-2.5-pro-scheduling-case54_a3
+      quality: clean
+      quality_note: Merged from 4 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case53_a4
+      - deepseek-v3.2-scheduling-case54_a3
+      - gemini-2.5-pro-scheduling-case53_a4
+      - gemini-2.5-pro-scheduling-case54_a3
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: List and examine available PersistentVolumes to determine
+        if any can satisfy the pending PVC.
+      merged_description: List all PersistentVolumes and describe the available ones
+        to obtain capacity, access modes, and labels.
+      when_to_load:
+        hard:
+        - PVC binding failure reason is 'no persistent volumes available'
+        - available PersistentVolumes have not yet been inspected
+        soft: []
+        negative:
+        - available PVs have already been inspected
+        - PVC is already bound
+      precondition: PVC is pending with binding failure (no available PVs) and the
+        PV landscape has not been examined.
+      primary_path: GetResources(resource_type=persistentvolumes) -> DescribeResource(resource_type=persistentvolume,
+        name=the-available-pv)
+      alternative_paths:
+      - GetResources(resource_type=persistentvolumes) -> DescribeResource(resource_type=pv,
+        name=the-available-pv)
+      expected_evidence_output:
+      - available_pv_count
+      - pv_capacity
+      - pv_access_modes
+      - pv_storage_class
+      - pv_labels
+      candidate_decision_made:
+      - condition: One PersistentVolume exists in Available state with capacity 1Gi,
+          access mode ReadWriteOnce, no storage class, label disktype=hdd.
+        decision: PersistentVolume found with capacity 1Gi, access mode RWO, no storage
+          class, label disktype=hdd.
+        evidence_output:
+        - available_pv_capacity_1Gi
+        - available_pv_access_mode_RWO
+        - available_pv_storage_class_none
+        - available_pv_label_disktype_hdd
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case53_a5
+        - gemini-2.5-pro-scheduling-case53_a5
+        - gemini-2.5-pro-scheduling-case54_a4
+      - condition: Only one PV exists with 1Gi capacity; PVC requirements unknown.
+        decision: Suspected capacity mismatch; redirect to compare PVC requested storage
+          with PV capacity.
+        evidence_output:
+        - pv_capacity_1Gi
+        - pv_no_storageclass
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case54_a4
+      quality: clean
+      quality_note: Merged from 4 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case53_a5
+      - gemini-2.5-pro-scheduling-case53_a5
+      - gemini-2.5-pro-scheduling-case54_a4
+      - deepseek-v3.2-scheduling-case54_a4
+    - merged_id: m6
+      action_verb: compare
+      atom_type: confirmation
+      diagnostic_intent: Retrieve PVC specification and compare storage request, access
+        modes, and selector with the available PV to confirm the binding failure root
+        cause.
+      merged_description: Fetch the application YAML to obtain PVC specification,
+        then compare requested storage, access mode, and selector with PV attributes
+        to confirm mismatch.
+      when_to_load:
+        hard:
+        - available PV attributes are known
+        - PVC is unbound due to binding failure
+        - PVC specification has not yet been compared
+        soft: []
+        negative:
+        - PVC capacity mismatch already confirmed
+        - PVC is already bound
+      precondition: PV details known and PVC remains unbound; need to verify if PVC
+        request exceeds available capacity.
+      primary_path: GetAppYAML(app_name=the-application-using-the-unbound-pvc)
+      alternative_paths:
+      - GetAppYAML(app_name=the-application-using-the-unbound-pvc) -> GetResources(resource_type=storageclasses)
+      expected_evidence_output:
+      - pvc_storage_request
+      - pv_capacity
+      - capacity_mismatch_confirmed
+      - dynamic_provisioning_available
+      - pvc_pv_comparison
+      candidate_decision_made:
+      - condition: PVC requests 3Gi storage, PV only 1Gi, selector and access modes
+          match, all other attributes compatible.
+        decision: Confirmed pvc_capacity_mismatch; PVC 3Gi vs PV 1Gi.
+        evidence_output:
+        - pvc_storage_request
+        - pv_capacity
+        - pvc_capacity_mismatch_confirmed
+        - pvc_pv_comparison
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case53_a6
+      - condition: PVC storage request exceeds PV capacity, selector matches.
+        decision: Confirmed PVC capacity mismatch; diagnosis complete.
+        evidence_output:
+        - pvc_storage_request
+        - pv_capacity
+        - capacity_mismatch_confirmed
+        source_atom_ids:
+        - gemini-2.5-pro-scheduling-case53_a6
+      - condition: PVC requests 10Gi, PV offers 1Gi, no storage class supports dynamic
+          provisioning.
+        decision: Confirmed PVC capacity mismatch; PVC 10Gi vs PV 1Gi, no dynamic
+          provisioning possible.
+        evidence_output:
+        - pvc_storage_request_10Gi
+        - pv_capacity_1Gi
+        - no_dynamic_provisioning
+        - capacity_mismatch_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case54_a5
+      - condition: PVC requests 10Gi, available PV capacity is 1Gi.
+        decision: Confirmed PVCCapacityMismatch; root cause pvc_capacity_mismatch.
+        evidence_output:
+        - pvc_requested_capacity
+        - pv_capacity
+        - capacity_mismatch
+        source_atom_ids:
+        - gemini-2.5-pro-scheduling-case54_a5
+      quality: clean
+      quality_note: Merged from 4 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case53_a6
+      - gemini-2.5-pro-scheduling-case53_a6
+      - deepseek-v3.2-scheduling-case54_a5
+      - gemini-2.5-pro-scheduling-case54_a5
+    stats:
+      traces: 4
+      total_edges: 5
+      total_transitions: 18
+      unmapped_atoms: 1012
+      skipped_candidate_files: 43
+      entry_nodes:
+        m1: 2
+        m2: 2
+      exit_nodes:
+        m6: 4
+      backbone_length: 6
+  pvc_selector_mismatch:
+    backbone_path:
+    - m1
+    - m3
+    - m5
+    - m4
+    - m6
+    - m7
+    - m8
+    trace_count: 2
+    backbone_edges:
+    - from: m1
+      to: m3
+      frequency: 2
+      support: 1.0
+      on_backbone: true
+    - from: m3
+      to: m5
+      frequency: 2
+      support: 1.0
+      on_backbone: true
+    - from: m4
+      to: m6
+      frequency: 1
+      support: 0.5
+      on_backbone: true
+    - from: m5
+      to: m4
+      frequency: 1
+      support: 0.5
+      on_backbone: true
+    - from: m6
+      to: m7
+      frequency: 1
+      support: 0.5
+      on_backbone: true
+    - from: m7
+      to: m8
+      frequency: 1
+      support: 0.5
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Assess cluster nodes, taints, and active alerts to exclude
+        broad infrastructure issues.
+      merged_description: Retrieve node status, taints, and active alerts.
+      when_to_load:
+        hard:
+        - a workload or service is unreachable
+        - cluster health has not been checked yet
+        soft:
+        - partial service unreachability
+        negative:
+        - cluster health already verified
+      precondition: Workload unreachable and no prior cluster health check performed.
+      primary_path: GetClusterConfiguration() -> GetAlerts()
+      alternative_paths:
+      - GetClusterConfiguration()
+      - GetAlerts()
+      expected_evidence_output:
+      - node_status_summary
+      - active_alerts_summary
+      candidate_decision_made:
+      - condition: All nodes Ready, no abnormal taints, no active alerts
+        decision: cluster_health_check_passed
+        evidence_output:
+        - cluster_health_normal
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case131_a1
+        - deepseek-v3.2-scheduling-case132_a1
+        - deepseek-v3.2-scheduling-case132_a2
+      quality: clean
+      quality_note: Merged from 3 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case131_a1
+      - deepseek-v3.2-scheduling-case132_a1
+      - deepseek-v3.2-scheduling-case132_a2
+    - merged_id: m3
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify any pod in the target namespace that is not running.
+      merged_description: List pods in the target namespace and identify a pending
+        or non-running pod.
+      when_to_load:
+        hard:
+        - 'initial cluster health checks: nodes Ready, no abnormal taints, no active
+          alerts'
+        - service availability issue reported
+        - failing pod not yet identified
+        soft:
+        - partial unreachability
+        - HTTP 5xx errors
+        negative:
+        - failing pod already identified
+        - all pods observed Running
+      precondition: Cluster and node health normal, no pod status inspected yet, service
+        disruption reported.
+      primary_path: GetResources(resource_type=pods, namespace=target_namespace)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=target_namespace, output_wide=true)
+      expected_evidence_output:
+      - pending_pod_identified
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: One or more pods are in Pending state while others are Running.
+        decision: pending_pod_identified
+        evidence_output:
+        - pending_pod_identified
+        - pod_status_summary
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case131_a2
+        - deepseek-v3.2-scheduling-case132_a3
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case131_a2
+      - deepseek-v3.2-scheduling-case132_a3
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the scheduling failure reason from pending pod events.
+      merged_description: Describe the pending pod to retrieve scheduler events and
+        identify the blocking reason.
+      when_to_load:
+        hard:
+        - pending pod has been localized
+        - scheduling failure reason is unknown
+        soft:
+        - pod is not scheduled for some time
+        negative:
+        - scheduling failure reason already identified
+        - pod is Running
+      precondition: Pending pod is known and its scheduling blocking reason has not
+        been inspected.
+      primary_path: DescribeResource(resource_type=pod, name=pending-pod, namespace=target_namespace)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, namespace=target_namespace, name=pending-pod)
+      expected_evidence_output:
+      - scheduler_failure_reason
+      - unbound_pvc_reference
+      candidate_decision_made:
+      - condition: Pod events show FailedScheduling with 'pod has unbound immediate
+          PersistentVolumeClaims'
+        decision: scheduling_failure_reason=unbound_pvc
+        evidence_output:
+        - unbound_pvc_reference
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case131_a3
+        - deepseek-v3.2-scheduling-case132_a4
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case131_a3
+      - deepseek-v3.2-scheduling-case132_a4
+    - merged_id: m4
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the PersistentVolumeClaim that is not bound, causing
+        pod scheduling failure.
+      merged_description: List PVCs in the target namespace and find the one that
+        is pending.
+      when_to_load:
+        hard:
+        - failing pod identified and its events indicate an unbound PVC
+        - specific pending PVC not yet located
+        soft: []
+        negative:
+        - PVC binding issue already identified
+      precondition: Pod events indicate failure to bind a PVC; specific pending PVC
+        location needed.
+      primary_path: GetResources(resource_type=persistentvolumeclaims, namespace=target_namespace)
+      alternative_paths: []
+      expected_evidence_output:
+      - pending_pvc
+      - pvc_status_summary
+      candidate_decision_made:
+      - condition: PVC in Pending status matching the volume claim referenced by the
+          pending pod.
+        decision: pending_pvc_identified
+        evidence_output:
+        - pending_pvc
+        - pvc_status_summary
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case131_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case131_a4
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the PersistentVolumeClaim binding failure reason.
+      merged_description: Describe the unbound PVC to obtain its events and configuration
+        details.
+      when_to_load:
+        hard:
+        - unbound PersistentVolumeClaim is identified
+        - PVC binding failure reason is unknown
+        soft:
+        - scheduler events indicate unbound PVC
+        - pod is pending due to unbound PVC
+        negative:
+        - PVC is Bound
+      precondition: An unbound PVC is known and its binding failure reason has not
+        been inspected.
+      primary_path: DescribeResource(resource_type=pvc, name=unbound-pvc, namespace=target_namespace)
+      alternative_paths:
+      - GetResources(resource_type=persistentvolumeclaims, namespace=target_namespace)
+        -> DescribeResource(resource_type=pvc, namespace=target_namespace, name=unbound-pvc)
+      expected_evidence_output:
+      - pvc_binding_failure_reason
+      - pvc_status
+      candidate_decision_made:
+      - condition: PVC events show 'no persistent volumes available for this claim
+          and no storage class is set'
+        decision: pvc_binding_failure_reason=no_matching_pv
+        evidence_output:
+        - pvc_binding_failure_reason
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case131_a5
+        - deepseek-v3.2-scheduling-case132_a5
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case131_a5
+      - deepseek-v3.2-scheduling-case132_a5
+    - merged_id: m7
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Discover available PersistentVolumes and inspect properties
+        to compare with PVC requirements.
+      merged_description: List all PersistentVolumes, then describe a relevant one
+        to get labels, capacity, access modes, and storage class.
+      when_to_load:
+        hard:
+        - PVC binding failure reason indicates no matching PersistentVolume
+        - available PVs have not been inspected yet
+        soft:
+        - no storage class is set
+        negative:
+        - matching PV already identified
+      precondition: It is known that no PV matched the PVC, and available PVs need
+        to be examined.
+      primary_path: GetResources(resource_type=persistentvolumes) -> DescribeResource(resource_type=persistentvolume,
+        name=available-pv)
+      alternative_paths: []
+      expected_evidence_output:
+      - available_pv_list
+      - pv_properties_summary
+      candidate_decision_made:
+      - condition: A single PV exists in Available state with label disktype=hdd,
+          access mode RWO, capacity 1Gi, no storage class
+        decision: pv_candidate_found
+        evidence_output:
+        - available_pv_list
+        - pv_properties_summary
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case131_a6
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case131_a6
+    - merged_id: m8
+      action_verb: compare
+      atom_type: confirmation
+      diagnostic_intent: Compare the PVC label selector requirements with the available
+        PV labels to confirm a selector mismatch preventing binding.
+      merged_description: Retrieve the application YAML for the datastore service,
+        inspect PVC selector, then compare with the PV labels.
+      when_to_load:
+        hard:
+        - available PV labels are known
+        - PVC selector requirements are not yet inspected
+        soft: []
+        negative:
+        - PVC is Bound
+        - selector mismatch already confirmed
+      precondition: An available PV with known labels exists, but the PVC selector
+        definition has not been compared.
+      primary_path: GetAppYAML(app_name=backing-datastore)
+      alternative_paths: []
+      expected_evidence_output:
+      - pvc_selector_labels
+      - pv_labels
+      - selector_mismatch_confirmation
+      candidate_decision_made:
+      - condition: PVC selector requires matchLabels disktype=ssd but the available
+          PV has label disktype=hdd
+        decision: 'Confirmed PVC selector mismatch: PVC requires disktype=ssd, PV
+          has disktype=hdd; root cause confirmed.'
+        evidence_output:
+        - pvc_selector_labels
+        - pv_labels
+        - selector_mismatch_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case131_a7
+      - condition: PVC selector requires matchLabels env=test but the PV has labels
+          env=product
+        decision: 'Confirmed PVC selector mismatch: PVC requires env=test, PV has
+          env=product; root cause confirmed.'
+        evidence_output:
+        - pvc_selector_labels
+        - pv_labels
+        - selector_mismatch_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case132_a7
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case131_a7
+      - deepseek-v3.2-scheduling-case132_a7
+    stats:
+      traces: 2
+      total_edges: 9
+      total_transitions: 11
+      unmapped_atoms: 1020
+      skipped_candidate_files: 43
+      entry_nodes:
+        m1: 2
+      exit_nodes:
+        m8: 2
+      backbone_length: 7
+  pvc_storage_class_mismatch:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    - m4
+    trace_count: 8
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 8
+      support: 1.0
+      on_backbone: true
+    - from: m2
+      to: m3
+      frequency: 6
+      support: 0.75
+      on_backbone: true
+    - from: m3
+      to: m4
+      frequency: 1
+      support: 0.125
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate any pod that is Pending or not Running to identify
+        the workload causing partial service unreachability.
+      merged_description: List all pods in the namespace and identify any pod that
+        is not in Running state.
+      when_to_load:
+        hard:
+        - partial service unreachability reported
+        - pod scheduling status has not been checked
+        soft:
+        - cluster nodes are healthy (from prior check)
+        - startup failure or timeout
+        negative:
+        - failing pod already identified
+        - pod scheduling status already known
+      precondition: Partial service unreachability exists and no pod scheduling status
+        has been checked yet.
+      primary_path: GetResources(resource_type=pods, namespace=application-namespace,
+        output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=application-namespace)
+      - GetResources(namespace=application-namespace, resource_type=pods, output_wide=true)
+      expected_evidence_output:
+      - pending_pod_identified
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: One pod is found in Pending state while all other pods are Running.
+        decision: Scheduling issue suspected; pending_pod_identified=true; redirect
+          to inspect scheduling events.
+        evidence_output:
+        - pending_pod_identified
+        - pod_status_summary
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case134_a1
+        - qwen3.5-plus-scheduling-case135_a1
+        - gpt-5-ca-scheduling-case134_a1
+        - gpt-5-ca-scheduling-case135_a1
+        - deepseek-v3.2-scheduling-case134_a2
+        - deepseek-v3.2-scheduling-case135_a1
+        - gemini-2.5-pro-scheduling-case134_a1
+        - gemini-2.5-pro-scheduling-case135_a1
+      quality: clean
+      quality_note: Merged from 8 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case134_a1
+      - qwen3.5-plus-scheduling-case135_a1
+      - gpt-5-ca-scheduling-case134_a1
+      - gpt-5-ca-scheduling-case135_a1
+      - deepseek-v3.2-scheduling-case134_a2
+      - deepseek-v3.2-scheduling-case135_a1
+      - gemini-2.5-pro-scheduling-case134_a1
+      - gemini-2.5-pro-scheduling-case135_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the scheduling constraint that blocks placement
+        from pending pod events.
+      merged_description: Describe the pending pod to retrieve scheduler events and
+        identify the scheduling constraint.
+      when_to_load:
+        hard:
+        - a pod is Pending and its scheduling reason is unknown
+        soft:
+        - pod has no node assigned
+        - pod is part of a service disruption
+        negative:
+        - scheduling reason already identified
+        - pod is not pending
+      precondition: A pending pod is known but the scheduling failure reason has not
+        been determined.
+      primary_path: DescribeResource(resource_type=pod, name=pending-pod, namespace=application-namespace)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=pending-pod, namespace=application-namespace)
+      - DescribeResource(resource_type=pod, name=pending-pod, namespace=application-namespace)
+      expected_evidence_output:
+      - scheduler_failure_reason
+      - unbound_pvc_reference
+      candidate_decision_made:
+      - condition: 'Pod events contain ''FailedScheduling: pod has unbound immediate
+          PersistentVolumeClaims'' and the pod spec references a PVC name.'
+        decision: scheduler_failure_reason=unbound_pvc
+        evidence_output:
+        - unbound_pvc_reference
+        - scheduler_failure_reason
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case134_a2
+        - qwen3.5-plus-scheduling-case135_a2
+        - gpt-5-ca-scheduling-case134_a2
+        - gpt-5-ca-scheduling-case135_a2
+        - deepseek-v3.2-scheduling-case134_a3
+        - deepseek-v3.2-scheduling-case135_a2
+        - gemini-2.5-pro-scheduling-case134_a2
+        - gemini-2.5-pro-scheduling-case135_a2
+      quality: clean
+      quality_note: Merged from 8 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case134_a2
+      - qwen3.5-plus-scheduling-case135_a2
+      - gpt-5-ca-scheduling-case134_a2
+      - gpt-5-ca-scheduling-case135_a2
+      - deepseek-v3.2-scheduling-case134_a3
+      - deepseek-v3.2-scheduling-case135_a2
+      - gemini-2.5-pro-scheduling-case134_a2
+      - gemini-2.5-pro-scheduling-case135_a2
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the PVC binding failure reason, specifically to
+        check for a storage class mismatch.
+      merged_description: Describe the unbound PVC to obtain its status, storage class,
+        and provisioning failure events.
+      when_to_load:
+        hard:
+        - scheduling failure reason identified as unbound PVC
+        - PVC binding failure reason is unknown
+        soft:
+        - pod is pending
+        - pod event shows FailedScheduling with unbound immediate PVC
+        negative:
+        - PVC binding failure reason already classified
+      precondition: An unbound PersistentVolumeClaim has been identified and its binding
+        failure reason is unknown.
+      primary_path: DescribeResource(resource_type=pvc, name=unbound-pvc-name, namespace=application-namespace)
+      alternative_paths:
+      - GetResources(resource_type=pvc, namespace=application-namespace, output_wide=true)
+      - GetResources(resource_type=pvc, namespace=application-namespace)
+      - GetResources(resource_type=persistentvolumeclaims, namespace=application-namespace)
+        -> DescribeResource(resource_type=persistentvolumeclaim, name=unbound-pvc-name,
+        namespace=application-namespace)
+      expected_evidence_output:
+      - pvc_pending_status
+      - pvc_storage_class
+      - provisioning_failure_event
+      - suspected_pvc_storage_class_mismatch
+      - needs_counterpart_check
+      candidate_decision_made:
+      - condition: PVC events show ProvisioningFailed with 'storageclass.storage.k8s.io
+          <name> not found'.
+        decision: suspected_pvc_storage_class_mismatch=confirmed_by_event
+        evidence_output:
+        - provisioning_failure_event
+        - missing_storage_class
+        - suspected_pvc_storage_class_mismatch
+        - needs_counterpart_check
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case134_a4
+        - qwen3.5-plus-scheduling-case135_a4
+        - deepseek-v3.2-scheduling-case134_a4
+        - deepseek-v3.2-scheduling-case135_a3
+        - gemini-2.5-pro-scheduling-case135_a3
+      - condition: PVC is Pending with no bound volume and references a storage class
+          that may be missing.
+        decision: suspected_pvc_storage_class_mismatch=needs_verification
+        evidence_output:
+        - pvc_pending_status
+        - pvc_storage_class
+        - suspected_pvc_storage_class_mismatch
+        - needs_counterpart_check
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case134_a3
+        - qwen3.5-plus-scheduling-case135_a3
+        - gpt-5-ca-scheduling-case134_a3
+      quality: clean
+      quality_note: Merged from 8 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case134_a3
+      - qwen3.5-plus-scheduling-case134_a4
+      - qwen3.5-plus-scheduling-case135_a3
+      - qwen3.5-plus-scheduling-case135_a4
+      - gpt-5-ca-scheduling-case134_a3
+      - deepseek-v3.2-scheduling-case134_a4
+      - deepseek-v3.2-scheduling-case135_a3
+      - gemini-2.5-pro-scheduling-case135_a3
+    - merged_id: m4
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Verify why the PVC is unbound, focusing on storage class
+        mismatch.
+      merged_description: Inspect PVC storage class, list PV and cluster storage classes
+        to confirm mismatch.
+      when_to_load:
+        hard:
+        - an unbound PVC associated with a failing pod has been identified
+        - PVC binding failure reason is not yet determined
+        soft:
+        - pod is pending
+        - PVC events contain 'storageclass not found'
+        - PVC status is Pending
+        negative:
+        - PVC is already bound
+        - storage class mismatch already confirmed
+      precondition: Unbound PVC known, binding failure reason unknown.
+      primary_path: GetResources(resource_type=pvc, namespace=application-namespace)
+        -> GetResources(resource_type=persistentvolumes)
+      alternative_paths:
+      - GetResources(resource_type=storageclasses)
+      - DescribeResource(resource_type=pvc, name=unbound-pvc-name, namespace=application-namespace)
+      expected_evidence_output:
+      - pvc_storage_class
+      - available_pv_storage_classes
+      - available_cluster_storage_classes
+      - storage_class_match
+      - storage_class_mismatch_reason
+      candidate_decision_made:
+      - condition: PVC events show required storage class does not exist in cluster.
+        decision: storage_class_mismatch=storage_class_missing
+        evidence_output:
+        - storage_class_missing
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case134_a5
+        - gemini-2.5-pro-scheduling-case134_a3
+      - condition: PVC storage class does not match any available PersistentVolume.
+        decision: storage_class_mismatch=pvc_pv_storage_class_mismatch
+        evidence_output:
+        - pvc_pv_storage_class_mismatch
+        source_atom_ids:
+        - gpt-5-ca-scheduling-case135_a3
+      quality: clean
+      quality_note: Merged from 3 clean atoms.
+      source_atom_ids:
+      - gpt-5-ca-scheduling-case135_a3
+      - deepseek-v3.2-scheduling-case134_a5
+      - gemini-2.5-pro-scheduling-case134_a3
+    stats:
+      traces: 8
+      total_edges: 6
+      total_transitions: 19
+      unmapped_atoms: 1005
+      skipped_candidate_files: 43
+      entry_nodes:
+        m1: 7
+        m5: 1
+      exit_nodes:
+        m3: 4
+        m4: 3
+        m6: 1
+      backbone_length: 4
+  taint_toleration_mismatch:
+    backbone_path:
+    - m2
+    - m3
+    - m6
+    trace_count: 45
+    backbone_edges:
+    - from: m2
+      to: m3
+      frequency: 42
+      support: 0.933
+      on_backbone: true
+    - from: m3
+      to: m6
+      frequency: 21
+      support: 0.467
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m2
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the pending or unschedulable pod that identifies the
+        affected workload.
+      merged_description: List pods in the namespace and identify the non-running
+        workload pod.
+      when_to_load:
+        hard:
+        - service availability disruption or unreachability is reported
+        - failing pod has not yet been identified
+        soft: []
+        negative: []
+      precondition: A service disruption is reported and the affected workload is
+        unknown.
+      primary_path: GetResources(resource_type=pods, namespace=boutique)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetResources(namespace=boutique, resource_type=pods, output_wide=true)
+      expected_evidence_output:
+      - failing_pod_identified
+      - pod_status_summary
+      candidate_decision_made:
+      - condition: A pod is Pending or unschedulable while unrelated pods are Running.
+        decision: failing_pod_identified=<pending_pod_name>; redirect to inspect scheduling
+          events.
+        evidence_output:
+        - failing_pod_identified
+        - pod_status_summary
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case141_a1
+        - qwen3.5-plus-scheduling-case142_a1
+        - qwen3.5-plus-scheduling-case143_a1
+        - qwen3.5-plus-scheduling-case144_a1
+        - qwen3.5-plus-scheduling-case145_a1
+        - qwen3.5-plus-scheduling-case146_a1
+        - qwen3.5-plus-scheduling-case147_a2
+        - qwen3.5-plus-scheduling-case148_a1
+        - qwen3.5-plus-scheduling-case149_a1
+        - qwen3.5-plus-scheduling-case150_a2
+        - gpt-5-ca-scheduling-case141_a1
+        - gpt-5-ca-scheduling-case142_a1
+        - gpt-5-ca-scheduling-case143_a1
+        - gpt-5-ca-scheduling-case144_a1
+        - gpt-5-ca-scheduling-case145_a1
+        - gpt-5-ca-scheduling-case146_a1
+        - gpt-5-ca-scheduling-case147_a1
+        - gpt-5-ca-scheduling-case148_a1
+        - gpt-5-ca-scheduling-case149_a1
+        - gpt-5-ca-scheduling-case150_a1
+        - gpt-5-ca-scheduling-case152_a1
+        - deepseek-v3.2-scheduling-case141_a1
+        - deepseek-v3.2-scheduling-case142_a2
+        - deepseek-v3.2-scheduling-case143_a2
+        - deepseek-v3.2-scheduling-case144_a1
+        - deepseek-v3.2-scheduling-case145_a1
+        - deepseek-v3.2-scheduling-case146_a1
+        - deepseek-v3.2-scheduling-case147_a2
+        - deepseek-v3.2-scheduling-case148_a2
+        - deepseek-v3.2-scheduling-case149_a1
+        - deepseek-v3.2-scheduling-case150_a2
+        - deepseek-v3.2-scheduling-case151_a3
+        - deepseek-v3.2-scheduling-case152_a2
+        - gemini-2.5-pro-scheduling-case141_a2
+        - gemini-2.5-pro-scheduling-case142_a1
+        - gemini-2.5-pro-scheduling-case143_a1
+        - gemini-2.5-pro-scheduling-case144_a1
+        - gemini-2.5-pro-scheduling-case145_a2
+        - gemini-2.5-pro-scheduling-case146_a1
+        - gemini-2.5-pro-scheduling-case147_a1
+        - gemini-2.5-pro-scheduling-case148_a1
+        - gemini-2.5-pro-scheduling-case149_a2
+        - gemini-2.5-pro-scheduling-case150_a1
+        - gemini-2.5-pro-scheduling-case151_a2
+        - gemini-2.5-pro-scheduling-case152_a1
+      quality: clean
+      quality_note: Manual cross-verb merge from m1, covering 45 source atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case141_a1
+      - qwen3.5-plus-scheduling-case142_a1
+      - qwen3.5-plus-scheduling-case143_a1
+      - qwen3.5-plus-scheduling-case144_a1
+      - qwen3.5-plus-scheduling-case145_a1
+      - qwen3.5-plus-scheduling-case146_a1
+      - qwen3.5-plus-scheduling-case147_a2
+      - qwen3.5-plus-scheduling-case148_a1
+      - qwen3.5-plus-scheduling-case149_a1
+      - qwen3.5-plus-scheduling-case150_a2
+      - gpt-5-ca-scheduling-case141_a1
+      - gpt-5-ca-scheduling-case142_a1
+      - gpt-5-ca-scheduling-case143_a1
+      - gpt-5-ca-scheduling-case144_a1
+      - gpt-5-ca-scheduling-case145_a1
+      - gpt-5-ca-scheduling-case146_a1
+      - gpt-5-ca-scheduling-case147_a1
+      - gpt-5-ca-scheduling-case148_a1
+      - gpt-5-ca-scheduling-case149_a1
+      - gpt-5-ca-scheduling-case150_a1
+      - gpt-5-ca-scheduling-case152_a1
+      - deepseek-v3.2-scheduling-case141_a1
+      - deepseek-v3.2-scheduling-case142_a2
+      - deepseek-v3.2-scheduling-case143_a2
+      - deepseek-v3.2-scheduling-case144_a1
+      - deepseek-v3.2-scheduling-case145_a1
+      - deepseek-v3.2-scheduling-case146_a1
+      - deepseek-v3.2-scheduling-case147_a2
+      - deepseek-v3.2-scheduling-case148_a2
+      - deepseek-v3.2-scheduling-case149_a1
+      - deepseek-v3.2-scheduling-case150_a2
+      - deepseek-v3.2-scheduling-case151_a3
+      - deepseek-v3.2-scheduling-case152_a2
+      - gemini-2.5-pro-scheduling-case141_a2
+      - gemini-2.5-pro-scheduling-case142_a1
+      - gemini-2.5-pro-scheduling-case143_a1
+      - gemini-2.5-pro-scheduling-case144_a1
+      - gemini-2.5-pro-scheduling-case145_a2
+      - gemini-2.5-pro-scheduling-case146_a1
+      - gemini-2.5-pro-scheduling-case147_a1
+      - gemini-2.5-pro-scheduling-case148_a1
+      - gemini-2.5-pro-scheduling-case149_a2
+      - gemini-2.5-pro-scheduling-case150_a1
+      - gemini-2.5-pro-scheduling-case151_a2
+      - gemini-2.5-pro-scheduling-case152_a1
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect pending pod events and pod-side constraints to classify
+        a suspected taint/toleration scheduling failure.
+      merged_description: Describe the pending pod to collect scheduler events, tolerations,
+        node selector, and untolerated taint signals.
+      when_to_load:
+        hard:
+        - a pending or unschedulable pod has been localized
+        - scheduling failure reason is unknown
+        soft:
+        - load before checking node taints or deployment tolerations
+        negative: []
+      precondition: The failing pod is pending or unschedulable; the scheduling blockage
+        reason has not been classified.
+      primary_path: DescribeResource(resource_type=pod, name=cartservice-79b49f5555-pzjnb,
+        namespace=boutique)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=currencyservice-75686c9564-x92gx,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=shippingservice-7cbfcb6d68-mzdls,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=adservice-676bb5bd5c-gbh7w, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=paymentservice-78c5996648-qdrgb,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=productcatalogservice-ddb46fc86-hw4ft,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=redis-cart-68db7b6f97-2s5j9, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=checkoutservice-59664766bc-xvrbg,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=adservice-84dbdf99d-rhfrm, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=emailservice-b78fc569b-htzsw, namespace=boutique)
+      - DescribeResource(resource_type=pod, name=paymentservice-67f996f49d-hfg6c,
+        namespace=boutique)
+      - DescribeResource(resource_type=pod, name=emailservice-5dc98cf79d-sjbdt, namespace=boutique)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=paymentservice-78c5996648-qdrgb)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=productcatalogservice-ddb46fc86-hw4ft)
+      - DescribeResource(resource_type=pod, namespace=boutique, name=checkoutservice-59664766bc-xvrbg)
+      - GetAppYAML(app_name=adservice) -> DescribeResource(resource_type=pod, name=adservice-84dbdf99d-gb9pt,
+        namespace=boutique)
+      expected_evidence_output:
+      - scheduler_failure_reason
+      - pod_tolerations
+      - pod_node_selector
+      - suspected_taint_toleration_mismatch
+      candidate_decision_made:
+      - condition: Scheduler events report untolerated taints and pod tolerations
+          do not cover the reported taint.
+        decision: suspected_taint_toleration_mismatch; node-side taint evidence still
+          needs verification.
+        evidence_output:
+        - untolerated_taint_event
+        - pod_tolerations
+        - needs_counterpart_check
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case142_a2
+        - qwen3.5-plus-scheduling-case143_a2
+        - qwen3.5-plus-scheduling-case145_a2
+        - qwen3.5-plus-scheduling-case146_a2
+        - qwen3.5-plus-scheduling-case147_a3
+        - qwen3.5-plus-scheduling-case148_a2
+        - gpt-5-ca-scheduling-case141_a2
+        - gpt-5-ca-scheduling-case142_a2
+        - gpt-5-ca-scheduling-case143_a2
+        - gpt-5-ca-scheduling-case144_a2
+        - gpt-5-ca-scheduling-case148_a2
+        - deepseek-v3.2-scheduling-case141_a2
+        - deepseek-v3.2-scheduling-case142_a3
+        - deepseek-v3.2-scheduling-case143_a3
+        - deepseek-v3.2-scheduling-case144_a2
+        - deepseek-v3.2-scheduling-case145_a2
+        - deepseek-v3.2-scheduling-case146_a2
+        - deepseek-v3.2-scheduling-case147_a3
+        - deepseek-v3.2-scheduling-case148_a3
+        - gemini-2.5-pro-scheduling-case141_a3
+        - gemini-2.5-pro-scheduling-case142_a2
+        - gemini-2.5-pro-scheduling-case143_a2
+        - gemini-2.5-pro-scheduling-case144_a2
+        - gemini-2.5-pro-scheduling-case145_a3
+        - gemini-2.5-pro-scheduling-case146_a2
+        - gemini-2.5-pro-scheduling-case147_a2
+        - gemini-2.5-pro-scheduling-case148_a2
+        - gpt-5-ca-scheduling-case146_a2
+        - deepseek-v3.2-scheduling-case142_a6
+        - gpt-5-ca-scheduling-case145_a2
+      - condition: Scheduler events mention both untolerated taints and node selector
+          or affinity mismatch.
+        decision: suspected_mixed_scheduling_constraints; verify node labels and taints
+          before final confirmation.
+        evidence_output:
+        - untolerated_taint_event
+        - pod_node_selector
+        - node_selector_mismatch_suspected
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case149_a2
+        - qwen3.5-plus-scheduling-case150_a3
+        - gpt-5-ca-scheduling-case149_a2
+        - gpt-5-ca-scheduling-case150_a2
+        - gpt-5-ca-scheduling-case152_a2
+        - deepseek-v3.2-scheduling-case149_a2
+        - deepseek-v3.2-scheduling-case150_a3
+        - deepseek-v3.2-scheduling-case151_a4
+        - deepseek-v3.2-scheduling-case152_a3
+        - gemini-2.5-pro-scheduling-case149_a3
+        - gemini-2.5-pro-scheduling-case150_a2
+        - gemini-2.5-pro-scheduling-case151_a3
+        - gemini-2.5-pro-scheduling-case152_a2
+      quality: clean
+      quality_note: Manual cross-verb merge from m2, m4, m10, m13, covering 43 source
+        atoms.
+      source_atom_ids:
+      - qwen3.5-plus-scheduling-case142_a2
+      - qwen3.5-plus-scheduling-case143_a2
+      - qwen3.5-plus-scheduling-case145_a2
+      - qwen3.5-plus-scheduling-case146_a2
+      - qwen3.5-plus-scheduling-case147_a3
+      - qwen3.5-plus-scheduling-case148_a2
+      - qwen3.5-plus-scheduling-case149_a2
+      - qwen3.5-plus-scheduling-case150_a3
+      - gpt-5-ca-scheduling-case141_a2
+      - gpt-5-ca-scheduling-case142_a2
+      - gpt-5-ca-scheduling-case143_a2
+      - gpt-5-ca-scheduling-case144_a2
+      - gpt-5-ca-scheduling-case148_a2
+      - gpt-5-ca-scheduling-case149_a2
+      - gpt-5-ca-scheduling-case150_a2
+      - gpt-5-ca-scheduling-case152_a2
+      - deepseek-v3.2-scheduling-case141_a2
+      - deepseek-v3.2-scheduling-case142_a3
+      - deepseek-v3.2-scheduling-case143_a3
+      - deepseek-v3.2-scheduling-case144_a2
+      - deepseek-v3.2-scheduling-case145_a2
+      - deepseek-v3.2-scheduling-case146_a2
+      - deepseek-v3.2-scheduling-case147_a3
+      - deepseek-v3.2-scheduling-case148_a3
+      - deepseek-v3.2-scheduling-case149_a2
+      - deepseek-v3.2-scheduling-case150_a3
+      - deepseek-v3.2-scheduling-case151_a4
+      - deepseek-v3.2-scheduling-case152_a3
+      - gemini-2.5-pro-scheduling-case141_a3
+      - gemini-2.5-pro-scheduling-case142_a2
+      - gemini-2.5-pro-scheduling-case143_a2
+      - gemini-2.5-pro-scheduling-case144_a2
+      - gemini-2.5-pro-scheduling-case145_a3
+      - gemini-2.5-pro-scheduling-case146_a2
+      - gemini-2.5-pro-scheduling-case147_a2
+      - gemini-2.5-pro-scheduling-case148_a2
+      - gemini-2.5-pro-scheduling-case149_a3
+      - gemini-2.5-pro-scheduling-case150_a2
+      - gemini-2.5-pro-scheduling-case151_a3
+      - gemini-2.5-pro-scheduling-case152_a2
+      - gpt-5-ca-scheduling-case146_a2
+      - deepseek-v3.2-scheduling-case142_a6
+      - gpt-5-ca-scheduling-case145_a2
+    - merged_id: m6
+      action_verb: compare
+      atom_type: confirmation
+      diagnostic_intent: Verify node taints and labels against pod tolerations and
+        selectors to confirm the scheduling blocker.
+      merged_description: Inspect node-side taints, labels, and schedulable state,
+        then compare them with pod tolerations and selector constraints.
+      when_to_load:
+        hard:
+        - taint/toleration mismatch is suspected from pod events or pod tolerations
+        - node taints or labels have not yet been verified
+        soft:
+        - also useful when scheduler events include both untolerated taints and selector
+          mismatch
+        negative: []
+      precondition: Pod-side evidence suggests untolerated taints or mixed taint/selector
+        constraints; node-side counterpart evidence is needed.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - GetResources(resource_type=nodes) -> DescribeResource(resource_type=node,
+        name=worker-01)
+      - DescribeResource(resource_type=node, name=worker-01) -> DescribeResource(resource_type=node,
+        name=worker-02)
+      - GetClusterConfiguration() -> GetAppYAML(app_name=adservice)
+      - GetClusterConfiguration() -> GetAppYAML(app_name=currencyservice)
+      - GetClusterConfiguration() -> GetAppYAML(app_name=cartservice)
+      - GetResources(resource_type=nodes, output_wide=true, show_labels=true) -> GetResources(resource_type=nodes,
+        show_labels=true)
+      expected_evidence_output:
+      - node_taints
+      - node_labels
+      - node_schedulable_status
+      - taint_toleration_mismatch_confirmed
+      candidate_decision_made:
+      - condition: Eligible or selector-matching nodes carry taints that the pod does
+          not tolerate.
+        decision: root_cause=taint_toleration_mismatch; node-side taint evidence confirms
+          the blocker.
+        evidence_output:
+        - node_taints
+        - taint_toleration_mismatch_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-scheduling-case146_a3
+        - gpt-5-ca-scheduling-case152_a3
+        - deepseek-v3.2-scheduling-case144_a5
+        - gemini-2.5-pro-scheduling-case141_a4
+        - gemini-2.5-pro-scheduling-case143_a3
+        - gemini-2.5-pro-scheduling-case144_a3
+        - gemini-2.5-pro-scheduling-case145_a4
+        - gemini-2.5-pro-scheduling-case147_a3
+        - gemini-2.5-pro-scheduling-case148_a3
+        - gemini-2.5-pro-scheduling-case149_a4
+        - gemini-2.5-pro-scheduling-case151_a5
+        - gemini-2.5-pro-scheduling-case152_a3
+        - deepseek-v3.2-scheduling-case141_a3
+        - deepseek-v3.2-scheduling-case143_a4
+        - gemini-2.5-pro-scheduling-case142_a3
+        - gemini-2.5-pro-scheduling-case146_a3
+      - condition: Node labels and taints show the selector branch is not the primary
+          blocker, or the selector-matching node has an incompatible taint.
+        decision: mixed_selector_taint_evidence_resolved; taint/toleration mismatch
+          remains the root-cause candidate.
+        evidence_output:
+        - node_labels
+        - node_taints
+        - node_selector_match
+        - taint_toleration_mismatch_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case149_a3
+        - qwen3.5-plus-scheduling-case149_a3
+        - gpt-5-ca-scheduling-case150_a3
+        - gemini-2.5-pro-scheduling-case150_a3
+        - deepseek-v3.2-scheduling-case152_a4
+      - condition: Node taints are verified but pod toleration evidence is still needed
+          for final confirmation.
+        decision: node_taints_confirmed; requires_pod_toleration_verification.
+        evidence_output:
+        - node_taints
+        - node_schedulable_status
+        source_atom_ids:
+        - deepseek-v3.2-scheduling-case142_a4
+        - deepseek-v3.2-scheduling-case146_a3
+      quality: clean
+      quality_note: Manual cross-verb merge from m6, m7, m11, m14, covering 23 source
+        atoms.
+      source_atom_ids:
+      - deepseek-v3.2-scheduling-case149_a3
+      - qwen3.5-plus-scheduling-case146_a3
+      - gpt-5-ca-scheduling-case152_a3
+      - deepseek-v3.2-scheduling-case144_a5
+      - gemini-2.5-pro-scheduling-case141_a4
+      - gemini-2.5-pro-scheduling-case143_a3
+      - gemini-2.5-pro-scheduling-case144_a3
+      - gemini-2.5-pro-scheduling-case145_a4
+      - gemini-2.5-pro-scheduling-case147_a3
+      - gemini-2.5-pro-scheduling-case148_a3
+      - gemini-2.5-pro-scheduling-case149_a4
+      - gemini-2.5-pro-scheduling-case151_a5
+      - gemini-2.5-pro-scheduling-case152_a3
+      - qwen3.5-plus-scheduling-case149_a3
+      - gpt-5-ca-scheduling-case150_a3
+      - deepseek-v3.2-scheduling-case141_a3
+      - deepseek-v3.2-scheduling-case143_a4
+      - gemini-2.5-pro-scheduling-case142_a3
+      - gemini-2.5-pro-scheduling-case146_a3
+      - gemini-2.5-pro-scheduling-case150_a3
+      - deepseek-v3.2-scheduling-case142_a4
+      - deepseek-v3.2-scheduling-case146_a3
+      - deepseek-v3.2-scheduling-case152_a4
+    stats:
+      traces: 45
+      total_edges: 21
+      total_transitions: 96
+      unmapped_atoms: 892
+      skipped_candidate_files: 43
+      entry_nodes:
+        m2: 32
+        m1: 9
+        m4: 4
+      exit_nodes:
+        m6: 21
+        m3: 14
+        m2: 3
+        m7: 3
+        m10: 2
+        m9: 2
+      backbone_length: 3

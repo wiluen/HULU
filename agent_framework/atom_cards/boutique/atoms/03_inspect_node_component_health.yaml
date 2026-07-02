@@ -1,0 +1,20 @@
+atom_id: shared.inspect_node_component_health
+name: inspect_node_component_health
+intent: 'Check containerd and kubelet service health once on the affected node to distinguish container-runtime
+  failure from node-agent failure.
+
+  '
+core_action: 'CheckNodeServiceStatus(node_name=<affected_node>, service_name=containerd) -> CheckNodeServiceStatus(node_name=<affected_node>,
+  service_name=kubelet)
+
+  '
+optional_actions:
+- GetClusterConfiguration() -> CheckNodeServiceStatus(node_name=<affected_node>, service_name=containerd)
+- GetResources(resource_type=nodes) -> CheckNodeServiceStatus(node_name=<affected_node>, service_name=kubelet)
+expected_evidence:
+- containerd_health_status
+- kubelet_health_status
+- node_readiness_status
+- runtime_log_errors
+- containerd_unavailable_supported
+- kubelet_unavailable_supported

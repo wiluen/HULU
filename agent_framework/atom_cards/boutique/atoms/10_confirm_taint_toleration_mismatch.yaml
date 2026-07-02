@@ -1,0 +1,15 @@
+atom_id: scheduling.confirm_taint_toleration_mismatch
+name: confirm_taint_toleration_mismatch
+intent: 'Confirm taint_toleration_mismatch only when a placement-matching schedulable node carries a non-cordon
+  taint that the Pod does not tolerate. Never classify node.kubernetes.io/unschedulable:NoSchedule or
+  SchedulingDisabled as this root cause; those are node cordon.
+
+  '
+core_action: GetClusterConfiguration() -> GetAppYAML(app_name=<failing_service>)
+optional_actions:
+- DescribeResource(resource_type=node, name=<candidate_node>) -> GetAppYAML(app_name=<failing_service>)
+expected_evidence:
+- placement_matching_node
+- non_cordon_node_taint
+- pod_tolerations
+- taint_toleration_mismatch_confirmed

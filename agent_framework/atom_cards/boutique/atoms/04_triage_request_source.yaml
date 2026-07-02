@@ -1,0 +1,22 @@
+atom_id: shared.triage_request_source
+name: triage_request_source
+intent: 'Locate and inspect the likely code owner''s relevant request-handling source files once before
+  selecting missing-parameter, wrong-argument-order, or wrong-return confirmation.
+
+  '
+core_action: 'ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=<candidate_source_file>)
+
+  '
+optional_actions:
+- ListCodeFiles(app_name=<service_name>)
+- GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+- GetSourceCode(app_name=<service_name>, file_path=rpc.go)
+- GetSourceCode(app_name=<service_name>, file_path=main.go)
+expected_evidence:
+- source_file_list
+- primary_source_file
+- request_construction_site
+- missing_parameter_candidate
+- wrong_argument_order_candidate
+- wrong_return_candidate
+- no_supported_request_code_defect

@@ -1,0 +1,25 @@
+atom_id: service.confirm_service_selector_mapping
+name: confirm_service_selector_mapping
+intent: Confirm service selector mismatch by proving the Service selector does not match backend pod labels.
+core_action: DescribeResource(resource_type=service, name=<suspected_downstream_service>, namespace=<application_namespace>)
+  -> GetResources(resource_type=pods, namespace=<application_namespace>, show_labels=true) -> GetResources(resource_type=endpoints,
+  namespace=<application_namespace>)
+optional_actions:
+- DescribeResource(resource_type=service, name=<failing_service>, namespace=<application_namespace>) then
+  GetResources(resource_type=pod, label_selector=<expected_label>, namespace=<application_namespace>)
+- DescribeResource(resource_type=service, name=<failing_service>, namespace=<application_namespace>) to
+  get selector; then GetResources(resource_type=pods, label_selector=<expected_label>) with labels shown
+  to compare.
+- GetAppYAML of the deployment to view the service selector and pod template labels side by side.
+- GetResources(selector=<service_selector>, namespace=<application_namespace>)
+- GetResources(resource_type=pods, label_selector=<suspected_selector>, namespace=<application_namespace>)
+- GetResources(resource_type=endpoints, name=<suspected_downstream_service>, namespace=<application_namespace>)
+- GetErrorLogs(namespace=<application_namespace>, service_name=suspected_downstream_service) -> GetResources(resource_type=pods,
+  namespace=<application_namespace>, label_selector=app=suspected_downstream_service, show_labels=true)
+  -> DescribeResource(resource_type=service, namespace=<application_namespace>, name=suspected_downstream_service)
+expected_evidence:
+- selector_value
+- pod_label_value
+- selector_label_mismatch
+- empty_or_wrong_endpoints
+- root_cause_confirmed

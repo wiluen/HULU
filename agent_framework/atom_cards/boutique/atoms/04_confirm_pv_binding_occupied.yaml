@@ -1,0 +1,18 @@
+atom_id: scheduling.confirm_pv_binding_occupied
+name: confirm_pv_binding_occupied
+intent: 'Confirm pv_binding_occupied when a PV that otherwise satisfies the pending PVC''s capacity, access
+  mode, selector, and storage-class requirements is already Bound to a different PVC. The generic event
+  "no persistent volumes available and no storage class is set" does not imply storage-class mismatch;
+  inspect existing PV claimRef/binding first.
+
+  '
+core_action: GetResources(resource_type=persistentvolumes) -> DescribeResource(resource_type=pvc, name=<bound_pvc>,
+  namespace=<namespace>)
+optional_actions:
+- GetAppYAML(app_name=<failing_service>) -> GetResources(resource_type=persistentvolumes)
+expected_evidence:
+- pending_pvc_requirements
+- compatible_pv_name
+- pv_phase_bound
+- pv_bound_claim
+- pv_binding_occupied_confirmed

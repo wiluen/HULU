@@ -1,0 +1,18 @@
+atom_id: scheduling.confirm_pvc_storage_class_mismatch
+name: confirm_pvc_storage_class_mismatch
+intent: 'Confirm pvc_storage_class_mismatch only when the PVC explicitly requests a nonexistent StorageClass
+  or its non-empty storageClassName is incompatible with otherwise suitable PVs. A PVC with no storage
+  class and a generic "no persistent volumes available" event is not enough; first evaluate occupied binding,
+  capacity, access mode, and selector.
+
+  '
+core_action: DescribeResource(resource_type=pvc, name=<pvc_name>, namespace=<namespace>) -> GetResources(resource_type=storageclasses)
+  -> GetResources(resource_type=persistentvolumes)
+optional_actions:
+- GetResources(resource_type=storageclasses)
+expected_evidence:
+- pvc_storage_class
+- available_storage_classes
+- candidate_pv_storage_classes
+- explicit_storage_class_incompatibility
+- pvc_storage_class_mismatch_confirmed

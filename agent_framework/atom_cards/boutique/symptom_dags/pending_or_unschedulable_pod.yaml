@@ -1,0 +1,73 @@
+system: boutique
+symptom_id: pending_or_unschedulable_pod
+name: pending or unschedulable pod
+description: Compiled symptom DAG for Pending, Unschedulable, Init, ContainerCreating, and pre-startup
+  stalled pods. Shared atoms localize the workload and inspect pod events once before routing to scheduling
+  constraints, scheduler availability, or node-component failure. PVC/PV evidence redirects to the storage
+  symptom.
+surface_signals:
+- pod is Pending
+- pod is Unschedulable
+- scheduler reports no suitable nodes
+- workload cannot place a pod on any node
+- pod is Pending, Init, or ContainerCreating
+- pod is stuck before normal container startup
+- pod has no node assignment or is assigned to an unhealthy node
+entry_atoms:
+- shared.locate_pending_workload_context
+nodes:
+  shared.locate_pending_workload_context:
+    atom_file: ../atoms/01_locate_pending_workload_context.yaml
+    next:
+    - shared.classify_pending_blocker
+  shared.classify_pending_blocker:
+    atom_file: ../atoms/02_classify_pending_blocker.yaml
+    next:
+    - scheduling.confirm_pod_resource_capacity_mismatch
+    - shared.inspect_node_placement_constraints
+    - scheduling.inspect_pod_anti_affinity_rule
+    - shared.inspect_node_component_health
+    - infrastructure.confirm_scheduler_availability
+  scheduling.confirm_pod_resource_capacity_mismatch:
+    atom_file: ../atoms/11_confirm_pod_resource_capacity_mismatch.yaml
+    next: []
+  shared.inspect_node_placement_constraints:
+    atom_file: ../atoms/06_inspect_node_placement_constraints.yaml
+    next:
+    - scheduling.confirm_node_selector_mismatch
+    - scheduling.confirm_node_affinity_mismatch
+    - scheduling.confirm_node_cordon_status
+    - scheduling.confirm_taint_toleration_mismatch
+  scheduling.confirm_node_selector_mismatch:
+    atom_file: ../atoms/07_confirm_node_selector_mismatch.yaml
+    next: []
+  scheduling.confirm_node_affinity_mismatch:
+    atom_file: ../atoms/08_confirm_node_affinity_mismatch.yaml
+    next: []
+  scheduling.confirm_node_cordon_status:
+    atom_file: ../atoms/09_confirm_node_cordon_status.yaml
+    next: []
+  scheduling.inspect_pod_anti_affinity_rule:
+    atom_file: ../atoms/12_inspect_pod_anti_affinity_rule.yaml
+    next:
+    - scheduling.confirm_pod_anti_affinity_capacity
+  scheduling.confirm_pod_anti_affinity_capacity:
+    atom_file: ../atoms/13_confirm_pod_anti_affinity_capacity.yaml
+    next: []
+  scheduling.confirm_taint_toleration_mismatch:
+    atom_file: ../atoms/10_confirm_taint_toleration_mismatch.yaml
+    next: []
+  shared.inspect_node_component_health:
+    atom_file: ../atoms/03_inspect_node_component_health.yaml
+    next:
+    - shared.confirm_container_runtime_unavailable
+    - shared.confirm_kubelet_unavailable
+  shared.confirm_container_runtime_unavailable:
+    atom_file: ../atoms/04_confirm_container_runtime_unavailable.yaml
+    next: []
+  infrastructure.confirm_scheduler_availability:
+    atom_file: ../atoms/08_confirm_scheduler_availability.yaml
+    next: []
+  shared.confirm_kubelet_unavailable:
+    atom_file: ../atoms/05_confirm_kubelet_unavailable.yaml
+    next: []

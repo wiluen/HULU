@@ -1,0 +1,28 @@
+system: boutique
+symptom_id: pod_running_but_not_ready
+name: pod running but not ready
+description: Compiled symptom DAG for a pod that is Running but NotReady. The affected pod is localized,
+  readiness probe events/configuration are classified once, and only the evidence-supported port or protocol
+  confirmation branch is exposed.
+surface_signals:
+- pod is Running but NotReady
+- pod readiness is 0/1
+- workload exists but readiness gate never becomes healthy
+entry_atoms:
+- runtime.locate_runtime_affected_pod
+nodes:
+  runtime.locate_runtime_affected_pod:
+    atom_file: ../atoms/01_locate_runtime_affected_pod.yaml
+    next:
+    - runtime.classify_readiness_probe_failure
+  runtime.classify_readiness_probe_failure:
+    atom_file: ../atoms/03_classify_readiness_probe_failure.yaml
+    next:
+    - runtime.confirm_probe_port_mismatch
+    - runtime.confirm_probe_protocol_mismatch
+  runtime.confirm_probe_port_mismatch:
+    atom_file: ../atoms/05_confirm_probe_port_mismatch.yaml
+    next: []
+  runtime.confirm_probe_protocol_mismatch:
+    atom_file: ../atoms/06_confirm_probe_protocol_mismatch.yaml
+    next: []

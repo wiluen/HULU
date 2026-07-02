@@ -1,0 +1,33 @@
+system: boutique
+symptom_id: image_pull_startup_failure
+name: image pull startup failure
+description: Compiled symptom DAG for ErrImagePull and ImagePullBackOff. Pod events are inspected once
+  to classify registry DNS failure, incorrect image reference, or registry authorization failure. The
+  three root-cause confirmations remain independent and mutually evidence-gated.
+surface_signals:
+- pod status is ErrImagePull
+- pod status is ImagePullBackOff
+- pod cannot pull container image
+- failing pod is non-Running because of image pull
+entry_atoms:
+- startup.locate_failing_startup_pod
+nodes:
+  startup.locate_failing_startup_pod:
+    atom_file: ../atoms/01_locate_failing_startup_pod.yaml
+    next:
+    - startup.classify_image_pull_failure
+  startup.classify_image_pull_failure:
+    atom_file: ../atoms/02_classify_image_pull_failure.yaml
+    next:
+    - startup.confirm_registry_dns_failure
+    - startup.confirm_incorrect_image_reference
+    - startup.confirm_missing_image_pull_secret
+  startup.confirm_registry_dns_failure:
+    atom_file: ../atoms/04_confirm_registry_dns_failure.yaml
+    next: []
+  startup.confirm_incorrect_image_reference:
+    atom_file: ../atoms/05_confirm_incorrect_image_reference.yaml
+    next: []
+  startup.confirm_missing_image_pull_secret:
+    atom_file: ../atoms/06_confirm_missing_image_pull_secret.yaml
+    next: []

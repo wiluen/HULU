@@ -1,0 +1,13 @@
+atom_id: scheduling.confirm_pvc_capacity_mismatch
+name: confirm_pvc_capacity_mismatch
+intent: Retrieve PVC specification and compare storage request, access modes, and selector with the available
+  PV to confirm the binding failure root cause.
+core_action: GetAppYAML(app_name=the-application-using-the-unbound-pvc)
+optional_actions:
+- GetAppYAML(app_name=the-application-using-the-unbound-pvc) -> GetResources(resource_type=storageclasses)
+expected_evidence:
+- pvc_storage_request
+- pv_capacity
+- capacity_mismatch_confirmed
+- dynamic_provisioning_available
+- pvc_pv_comparison

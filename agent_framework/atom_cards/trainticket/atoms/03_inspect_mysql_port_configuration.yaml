@@ -1,0 +1,19 @@
+atom_id: runtime.inspect_mysql_port_configuration
+name: inspect_mysql_port_configuration
+intent: 'Inspect the affected application YAML or referenced Secret to retrieve the configured
+  MySQL host and port after logs show connection refused or communications failure.
+
+  '
+core_action: GetAppYAML(app_name=<affected_service>)
+optional_actions:
+- GetResources(resource_type=deployments, namespace=<namespace>, name=<affected_workload>, output_yaml=true)
+- GetResources(resource_type=secrets, namespace=<namespace>, name=<referenced_secret>, output_yaml=true)
+- GetAppYAML(app_name=<affected_service>) -> GetResources(resource_type=services, namespace=<namespace>,
+  name=<mysql_service>, output_yaml=true)
+expected_evidence:
+- configured_mysql_host
+- configured_mysql_port
+- secret_configuration
+- database_configuration
+- database_port_misconfiguration_suspected
+- referenced_secret

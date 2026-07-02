@@ -1,0 +1,16 @@
+atom_id: runtime.verify_mysql_backend_for_connection_exhaustion
+name: verify_mysql_backend_for_connection_exhaustion
+intent: 'Check MySQL pod health and database logs after many services crash with connection pool
+  failures, confirming that the symptom is caused by connection exhaustion rather than a missing database.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>, name=<mysql_workload>)
+optional_actions:
+- GetErrorLogs(namespace=<namespace>, service_name=<mysql_service>)
+- GetResources(resource_type=statefulsets, namespace=<namespace>, name=<mysql_workload>, output_yaml=true)
+expected_evidence:
+- database_pod_status
+- database_log_status
+- database_operational
+- connection_limit_exceeded
+- root_cause_confirmation

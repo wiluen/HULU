@@ -1,0 +1,21 @@
+atom_id: shared.locate_service_latency_io_scope
+name: locate_service_latency_io_scope
+intent: 'Identify the service and pods affected by observable latency degradation or filesystem-I/O anomaly
+  without assigning network or code ownership.
+
+  '
+core_action: 'GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>,
+  output_wide=true)
+
+  '
+optional_actions:
+- GetAlerts()
+- GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+expected_evidence:
+- performance_alert_summary
+- affected_services
+- anomalous_service
+- pod_health_summary
+- pod_node_mapping
+- latency_degradation_evidence
+- filesystem_io_evidence

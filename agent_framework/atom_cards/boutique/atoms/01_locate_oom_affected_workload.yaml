@@ -1,0 +1,18 @@
+atom_id: shared.locate_oom_affected_workload
+name: locate_oom_affected_workload
+intent: 'Locate the pod, workload, and service affected by an observed OOM or memory-exhaustion restart
+  without assigning configuration or code ownership.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>)
+- GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+expected_evidence:
+- failing_pod_identified
+- failing_pod_name
+- affected_workload
+- failing_service
+- symptom_service
+- pod_status_summary
+- pod_restart_counts

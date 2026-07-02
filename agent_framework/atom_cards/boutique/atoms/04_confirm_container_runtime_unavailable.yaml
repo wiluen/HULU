@@ -1,0 +1,11 @@
+atom_id: shared.confirm_container_runtime_unavailable
+name: confirm_container_runtime_unavailable
+intent: 'Confirm from existing node-service and pod-event evidence that containerd is unavailable on the
+  affected node.
+
+  '
+core_action: Confirm from existing node-service and pod-event evidence without another tool call.
+optional_actions: []
+expected_evidence:
+- root_cause_confirmation
+- container_runtime_status

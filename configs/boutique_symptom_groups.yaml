@@ -1,0 +1,253 @@
+system: boutique
+description: >
+  Symptom groups used to compose symptom-level atom DAGs from root-cause
+  backbone paths. Each group lists the observable symptom surface and the
+  root-cause backbones that should be prefix-merged under that symptom.
+
+symptoms:
+  kubernetes_object_creation_failure:
+    name: kubernetes object creation failure
+    description: >
+      Workload, Service, PVC, or other Kubernetes object creation is rejected
+      or missing after admission/resource creation.
+    surface_signals:
+    - expected workload pod is absent or deployment has 0 ready replicas
+    - deployment or ReplicaSet reports FailedCreate / ReplicaFailure
+    - expected Service or PVC is absent after applying the workload
+    root_causes:
+    - category: admission
+      root_cause: missing_service_account
+    - category: admission
+      root_cause: namespace_cpu_quota_exceeded
+    - category: admission
+      root_cause: namespace_memory_quota_exceeded
+    - category: admission
+      root_cause: namespace_pod_quota_exceeded
+    - category: admission
+      root_cause: namespace_service_quota_exceeded
+    - category: admission
+      root_cause: namespace_storage_quota_exceeded
+
+  image_pull_startup_failure:
+    name: image pull startup failure
+    description: >
+      Pod is blocked during image pulling or container startup before the
+      application process runs.
+    surface_signals:
+    - pod is ImagePullBackOff or ErrImagePull
+    - pod events mention image pull failure, registry DNS, or pull secret issue
+    - container cannot start because the image cannot be retrieved
+    root_causes:
+    - category: startup
+      root_cause: image_registry_dns_failure
+    - category: startup
+      root_cause: incorrect_image_reference
+    - category: startup
+      root_cause: missing_image_pull_secret
+
+  pending_or_unschedulable_pod:
+    name: pending or unschedulable pod
+    description: >
+      Pod remains Pending or Unschedulable due to scheduling, node placement,
+      capacity, or node-side runtime/component constraints.
+    surface_signals:
+    - pod is Pending or Unschedulable
+    - scheduler events mention node selector, affinity, taint, capacity, or node availability
+    - pod cannot be assigned to a suitable node
+    root_causes:
+    - category: scheduling
+      root_cause: node_selector_mismatch
+    - category: scheduling
+      root_cause: node_affinity_mismatch
+    - category: scheduling
+      root_cause: node_cordon_mismatch
+    - category: scheduling
+      root_cause: taint_toleration_mismatch
+    - category: scheduling
+      root_cause: pod_anti_affinity_conflict
+    - category: scheduling
+      root_cause: cpu_capacity_mismatch
+    - category: scheduling
+      root_cause: memory_capacity_mismatch
+    - category: infrastructure
+      root_cause: containerd_unavailable
+    - category: infrastructure
+      root_cause: kubelet_unavailable
+    - category: infrastructure
+      root_cause: kube_scheduler_unavailable
+
+  pending_pod_storage_dependency:
+    name: pending pod storage dependency
+    description: >
+      Pod remains Pending because its PVC/PV/storage dependency cannot be
+      bound or provisioned.
+    surface_signals:
+    - pending pod references PVC or volume dependency
+    - PVC is Pending or cannot bind to a PV
+    - events mention storage class, selector, capacity, access mode, or occupied PV
+    root_causes:
+    - category: scheduling
+      root_cause: pv_binding_occupied
+    - category: scheduling
+      root_cause: pvc_access_mode_mismatch
+    - category: scheduling
+      root_cause: pvc_capacity_mismatch
+    - category: scheduling
+      root_cause: pvc_selector_mismatch
+    - category: scheduling
+      root_cause: pvc_storage_class_mismatch
+    - category: admission
+      root_cause: namespace_storage_quota_exceeded
+
+  pod_running_but_not_ready:
+    name: pod running but not ready
+    description: >
+      Pod is Running but readiness or liveness checks prevent it from becoming
+      healthy or keep restarting it.
+    surface_signals:
+    - pod is Running but not Ready
+    - readiness or liveness probe events fail
+    - probe protocol, port, or timing appears suspicious
+    root_causes:
+    - category: runtime
+      root_cause: readiness_probe_incorrect_port
+    - category: runtime
+      root_cause: readiness_probe_incorrect_protocol
+    - category: runtime
+      root_cause: liveness_probe_incorrect_port
+    - category: runtime
+      root_cause: liveness_probe_incorrect_protocol
+    - category: runtime
+      root_cause: liveness_probe_incorrect_timing
+
+  oom_or_memory_exhaustion:
+    name: oom or memory exhaustion
+    description: >
+      Pod or container restarts due to OOMKilled, exit code 137, or visible
+      memory exhaustion.
+    surface_signals:
+    - container is OOMKilled or exits with code 137
+    - pod restarts after memory pressure
+    - memory exhaustion appears in pod status, events, or alerts
+    root_causes:
+    - category: runtime
+      root_cause: oom_killed
+    - category: codedefect
+      root_cause: code_memory_leak
+    - category: codedefect
+      root_cause: code_excessive_file_reads
+
+  pod_crash_or_restart:
+    name: pod crash or restart
+    description: >
+      Application container crashes or restarts repeatedly after the pod has
+      started.
+    surface_signals:
+    - pod is CrashLoopBackOff or has high restart count
+    - recent logs or error logs show runtime exceptions
+    - application process exits after startup
+    root_causes:
+    - category: runtime
+      root_cause: oom_killed
+    - category: startup
+      root_cause: volume_mount_permission_denied
+    - category: codedefect
+      root_cause: code_excessive_file_reads
+    - category: codedefect
+      root_cause: code_missing_parameter
+    - category: codedefect
+      root_cause: code_wrong_argument_order
+    - category: codedefect
+      root_cause: code_memory_leak
+
+  service_connectivity_or_routing_failure:
+    name: service connectivity or routing failure
+    description: >
+      Service request fails due to missing endpoints, selector/port/protocol
+      mismatch, address configuration, or request-handling code defect.
+    surface_signals:
+    - service has no ready endpoints or connectivity fails
+    - HTTP/RPC request fails with 4xx/5xx or connection errors
+    - logs point to an unreachable downstream service
+    root_causes:
+    - category: service
+      root_cause: service_selector_mismatch
+    - category: service
+      root_cause: service_port_mapping_mismatch
+    - category: service
+      root_cause: service_protocol_mismatch
+    - category: service
+      root_cause: service_env_var_address_mismatch
+
+  service_cpu_or_resource_saturation:
+    name: service cpu or resource saturation
+    description: >
+      Service performance degradation is dominated by CPU pressure or pod
+      resource saturation.
+    surface_signals:
+    - CPU saturation or throttling alert
+    - service latency degradation is dominated by CPU usage
+    - pod resource usage is abnormally high
+    root_causes:
+    - category: performance
+      root_cause: pod_cpu_overload
+    - category: codedefect
+      root_cause: code_busy_loop
+    - category: codedefect
+      root_cause: code_excessive_file_reads
+    - category: codedefect
+      root_cause: code_excessive_file_writes
+
+  service_latency_or_io_degradation:
+    name: service latency or io degradation
+    description: >
+      Service latency, slow response, timeout, or filesystem-I/O degradation.
+    surface_signals:
+    - service latency degradation is reported
+    - downstream timeout or slow response appears in logs or alerts
+    - filesystem write surge or abnormal fs_write_bytes is reported
+    root_causes:
+    - category: performance
+      root_cause: pod_network_delay
+    - category: codedefect
+      root_cause: code_artificial_delay
+    - category: codedefect
+      root_cause: code_excessive_file_writes
+
+  node_network_degradation:
+    name: node network degradation
+    description: >
+      Multiple workloads show node-correlated network delay, packet loss, or
+      data-plane degradation.
+    surface_signals:
+    - alerts indicate node network delay or packet loss
+    - affected pods are concentrated on one node
+    - kube-proxy or node data-plane health is suspicious
+    root_causes:
+    - category: infrastructure
+      root_cause: node_network_delay
+    - category: infrastructure
+      root_cause: node_network_packet_loss
+    - category: performance
+      root_cause: node_network_delay
+    - category: performance
+      root_cause: node_network_packet_loss
+    - category: infrastructure
+      root_cause: kube_proxy_unavailable
+
+  application_request_or_response_failure:
+    name: application request or response failure
+    description: >
+      Business request or response is semantically wrong while Kubernetes
+      surface health may look normal.
+    surface_signals:
+    - HTTP 400/500/503 or RPC error occurs
+    - request output is wrong or missing required fields
+    - logs point to request parameter, argument order, or return-value bug
+    root_causes:
+    - category: codedefect
+      root_cause: code_missing_parameter
+    - category: codedefect
+      root_cause: code_wrong_argument_order
+    - category: codedefect
+      root_cause: code_wrong_return

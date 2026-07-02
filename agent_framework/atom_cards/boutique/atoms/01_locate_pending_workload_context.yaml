@@ -1,0 +1,20 @@
+atom_id: shared.locate_pending_workload_context
+name: locate_pending_workload_context
+intent: 'Locate the Pending, Unschedulable, Init, or ContainerCreating pod and collect the minimum node/alert
+  context needed to distinguish scheduler constraints from platform-component failure.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>) -> GetClusterConfiguration()
+- GetResources(resource_type=pods, namespace=<namespace>, output_wide=true) -> GetAlerts()
+- GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+expected_evidence:
+- pending_pod_identified
+- pending_pod_name
+- affected_workload
+- failing_service
+- pod_status_summary
+- pod_node_assignment
+- node_status_summary
+- active_alerts_summary

@@ -1,0 +1,24 @@
+system: trainticket
+symptom_id: multi_pod_crashloop
+name: multi pod crashloop
+description: Multiple TrainTicket service pods show crash, error, or repeated restart states at the same time.
+surface_signals:
+- multiple TrainTicket service pods are in CrashLoopBackOff, Error, or repeated startup failure
+- many pods have elevated restart counts
+- alerts affect several unrelated business services at once
+- abnormal pods belong to more than one TrainTicket service
+- the issue is visible from pod listings before inspecting service-specific configuration
+entry_atoms:
+- runtime.locate_multi_service_crashloop_scope
+nodes:
+  runtime.locate_multi_service_crashloop_scope:
+    atom_file: ../atoms/01_locate_multi_service_crashloop_scope.yaml
+    next:
+    - runtime.inspect_representative_db_connection_crash
+  runtime.inspect_representative_db_connection_crash:
+    atom_file: ../atoms/02_inspect_representative_db_connection_crash.yaml
+    next:
+    - runtime.verify_mysql_backend_for_connection_exhaustion
+  runtime.verify_mysql_backend_for_connection_exhaustion:
+    atom_file: ../atoms/03_verify_mysql_backend_for_connection_exhaustion.yaml
+    next: []

@@ -1,0 +1,1977 @@
+candidate_atoms:
+- anchor_id: a1
+  anchor_name: locate_unhealthy_node
+  diagnostic_intent: Check cluster node health to locate any NotReady node that could be causing service disruption.
+  precondition_summary: Service availability disruption reported; no prior diagnostic evidence about node health.
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports service availability disruption in namespace boutique.
+  action_summary: Fetch cluster configuration and node list to identify nodes that are not Ready or have scheduling taints.
+  decision_made: Localized to a NotReady node with not-ready taints; redirect to inspect node component health for root cause.
+  decision_evidence:
+  - step_id: 1
+    evidence: One worker node is NotReady with taints node.kubernetes.io/not-ready:NoSchedule and NoExecute. Other nodes are
+      Ready.
+  load_condition_seed: Load when service disruption is reported and cluster node health is unknown.
+  expected_evidence_output:
+  - node_health_status
+  quality: clean
+  quality_reason: The single step clearly identifies the unhealthy node, provides unambiguous evidence of NotReady status,
+    and correctly sets the investigation direction.
+  source_action:
+  - step_id: 1
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: qwen3.5-plus-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: confirm_container_runtime_unavailable
+  diagnostic_intent: Inspect node component health to determine whether container runtime failure is causing the node to be
+    NotReady.
+  precondition_summary: A node is NotReady with not-ready taints, indicating a likely infrastructure component failure.
+  precondition_evidence:
+  - step_id: 1
+    evidence: A worker node is NotReady; other nodes are healthy.
+  action_summary: Check kubelet service status and logs on the NotReady node to assess component-level health and identify
+    any runtime errors.
+  decision_made: Confirmed container runtime (containerd) is unavailable; the kubelet cannot communicate with the container
+    runtime, causing the node to be NotReady and disrupting service availability.
+  decision_evidence:
+  - step_id: 2
+    evidence: 'kubelet logs contain repeated errors: ''dial unix /run/containerd/containerd.sock: connect: no such file or
+      directory'', indicating the containerd socket is missing and the runtime is unavailable.'
+  load_condition_seed: Load when a node is NotReady and component-level confirmation (e.g., container runtime health) is needed.
+  expected_evidence_output:
+  - container_runtime_health_status
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: The step directly inspects the node's kubelet service, and the logs provide decisive evidence of containerd
+    unavailability, confirming the root cause with clear, unambiguous observations.
+  source_action:
+  - step_id: 2
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: kubelet
+  source_case: qwen3.5-plus-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_pod_status_and_locality
+  diagnostic_intent: Verify whether pod status reveals a localized node-level symptom.
+  precondition_summary: 'Symptom: service availability disruption in workload namespace; no diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reports service disruption.
+  action_summary: List pods to identify any abnormal states that point to a specific node.
+  decision_made: Localized to a specific node as multiple pods on that node are stuck in Init state; redirect to investigate
+    node health.
+  decision_evidence:
+  - step_id: 1
+    evidence: Pods on one node in Init:0/1, while pods on other nodes are Running.
+  load_condition_seed: Load when a service disruption is reported and no baseline pod evidence has been collected.
+  expected_evidence_output:
+  - pod_health_status
+  - node_localization
+  quality: clean
+  quality_reason: Single step with clear observation directly localizes the symptom to a specific node.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: qwen3.5-plus-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_node_conditions
+  diagnostic_intent: Inspect node conditions and taints to determine whether node-level infrastructure issues explain the
+    pod symptom.
+  precondition_summary: Multiple pods on a specific node are stuck in Init state; the node is suspected to be problematic.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Pods on one node are stuck in Init:0/1, while other nodes have Running pods.
+  action_summary: Get cluster configuration to inspect the suspected node's status and taints.
+  decision_made: Confirmed the node is NotReady with not-ready taints, indicating node-level infrastructure failure.
+  decision_evidence:
+  - step_id: 2
+    evidence: The node's status is 'NotReady' and it carries 'not-ready' taints.
+  load_condition_seed: Load after a specific node is suspected of being problematic and node status inspection is needed.
+  expected_evidence_output:
+  - node_status
+  - node_taints
+  quality: clean
+  quality_reason: Directly confirms the node's NotReady state, explaining why pods cannot start there.
+  source_action:
+  - step_id: 2
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: qwen3.5-plus-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_container_runtime_unavailable
+  diagnostic_intent: Confirm that the container runtime (containerd) is unavailable on the affected node, explaining pod init
+    failures.
+  precondition_summary: The node is NotReady; a node-level infrastructure component is likely failing.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Node is NotReady with not-ready taints.
+  action_summary: Check kubelet service logs on the affected node to identify the failing component.
+  decision_made: Confirmed container runtime (containerd) is unavailable, explaining the symptom; diagnosis complete.
+  decision_evidence:
+  - step_id: 3
+    evidence: Kubelet logs contain 'container runtime is down' and repeated containerd socket connection errors.
+  load_condition_seed: Load after a node is identified as NotReady and the specific failing infrastructure component needs
+    to be confirmed.
+  expected_evidence_output:
+  - kubelet_log_evidence
+  - container_runtime_status
+  quality: clean
+  quality_reason: Definitive log evidence directly confirms containerd unavailability, matching the root cause.
+  source_action:
+  - step_id: 3
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: kubelet
+  source_case: qwen3.5-plus-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_pod_health_and_locate_faulty_node
+  diagnostic_intent: Check pod health in the namespace to determine whether the reported service disruption is reflected in
+    pod status and to locate the affected node.
+  precondition_summary: 'Symptom: Service Availability Disruption; no prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports a service availability disruption.
+  action_summary: GetResources for pods in the the target namespace namespace to see their status and node assignment, in
+    order to identify any pods not running properly and to pinpoint the node where failures occur.
+  decision_made: Localized the issue to the affected worker node, where multiple pods are stuck in Init:0/1, while pods on
+    the affected worker node are Running normally. Redirect to inspect node-level health on the affected worker node.
+  decision_evidence:
+  - step_id: 1
+    evidence: Multiple pods on worker-01 are stuck in Init:0/1 state, while pods on worker-02 are Running normally.
+  load_condition_seed: Load when service disruption is reported and pod health status has not yet been checked.
+  expected_evidence_output:
+  - pod_health_status
+  - node_assignment
+  quality: clean
+  quality_reason: The action is contiguous and directly identifies the affected node with clear evidence from pod statuses.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: qwen3.5-plus-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_node_conditions
+  diagnostic_intent: Inspect the conditions and status of node the affected worker node to understand why pods on that node
+    are failing to start.
+  precondition_summary: Previous atom localized the fault to the affected worker node, with multiple pods stuck in Init:0/1.
+    Node-level health needs inspection.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Multiple pods on worker-01 are stuck in Init:0/1 state, while pods on worker-02 run normally.
+  action_summary: Get the overall cluster configuration, focusing on node status, conditions, and taints, to check if the
+    affected worker node is NotReady or has other issues that explain the pod failures.
+  decision_made: Confirmed the affected worker node is NotReady with not-ready taints, which explains why pods cannot initialize
+    on that node. Redirect to inspect which system component on the affected worker node is failing.
+  decision_evidence:
+  - step_id: 2
+    evidence: worker-01 status is NotReady, with taints node.kubernetes.io/not-ready:NoSchedule and node.kubernetes.io/not-ready:NoExecute;
+      other worker nodes are Ready.
+  load_condition_seed: Load after a specific node has been identified as the likely source of pod failures and node-level
+    health evidence is needed.
+  expected_evidence_output:
+  - node_status
+  - node_conditions
+  - node_taints
+  quality: clean
+  quality_reason: The action directly inspects node status, confirms the affected worker node is NotReady, and provides clear
+    evidence for the node-level issue. The decision correctly localizes to node health and redirects to component investigation.
+  source_action:
+  - step_id: 2
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: qwen3.5-plus-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: inspect_kubelet_and_confirm_containerd_unavailable
+  diagnostic_intent: Check the kubelet service on the affected worker node to determine the root cause of the node's NotReady
+    status and pod initialization failures, specifically confirming whether the container runtime is unavailable.
+  precondition_summary: the affected worker node is NotReady with not-ready taints, causing pods to be stuck in Init state.
+    The specific failing component on the affected worker node needs to be identified.
+  precondition_evidence:
+  - step_id: 2
+    evidence: worker-01 status is NotReady with not-ready taints; node conditions show MemoryPressure/DiskPressure/PIDPressure
+      False.
+  action_summary: Check the kubelet service status and logs on the affected worker node to see if kubelet is running properly
+    and to detect any errors that explain the node's inability to start pods.
+  decision_made: Confirmed containerd is unavailable on the affected worker node as the root cause, because kubelet logs show
+    persistent socket connection errors indicating the containerd runtime is unreachable. This explains the node's NotReady
+    status and the stuck pods.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'kubelet logs on worker-01 repeatedly show errors: ''dial unix /run/containerd/containerd.sock: connect: no
+      such file or directory'', indicating containerd is unavailable.'
+  load_condition_seed: Load after a node is identified as NotReady and the specific system component needs investigation to
+    determine the root cause.
+  expected_evidence_output:
+  - component_service_status
+  - container_runtime_health
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: The action uses kubelet service status and logs to provide decisive evidence of containerd unavailability,
+    confirming the root cause without unnecessary steps.
+  source_action:
+  - step_id: 3
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: kubelet
+  source_case: qwen3.5-plus-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_pod_health_baseline
+  diagnostic_intent: Verify the status of pods in the namespace to identify whether there are any failing or stuck pods that
+    could cause the reported symptom.
+  precondition_summary: User reports 'Partial Service Unreachability', no diagnostic evidence yet.
+  precondition_evidence:
+  - step_id: question
+    evidence: The user asked to diagnose Partial Service Unreachability in namespace boutique.
+  action_summary: List all pods in the namespace to assess their health and readiness, looking for any pods in non-Running
+    states.
+  decision_made: Detected multiple pods stuck in Init:0/1 state, indicating init container failures; redirect to inspect individual
+    pod details to determine cause.
+  decision_evidence:
+  - step_id: 1
+    evidence: Pod list shows several pods in Init:0/1 status, while others are Running.
+  load_condition_seed: Load when initial symptom suggests service or pod-level issues and no pod status has been checked yet.
+  expected_evidence_output:
+  - pod_health_summary
+  - init_container_status
+  quality: clean
+  quality_reason: Compact baseline check with clear evidence directly leading to next diagnostic step.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: qwen3.5-plus-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_pod_events_for_init_failure
+  diagnostic_intent: Inspect a specific pod stuck in Init to identify the underlying reason why init containers are failing,
+    and to localize the fault to a node or infrastructure component.
+  precondition_summary: Multiple pods in namespace the target namespace are stuck in Init:0/1 state.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Pod list shows several pods in Init:0/1 state, including checkoutservice pod.
+  action_summary: Describe the pod to retrieve detailed status, conditions, events, and init container information, looking
+    for the root cause of init failure.
+  decision_made: Suspected containerd is unavailable on the affected node; init container failure is due to containerd socket
+    connection error, indicating infrastructure fault on the affected worker node.
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Pod events show Warning FailedCreatePodSandBox with error: ''Failed to create pod sandbox: rpc error: code
+      = Unavailable desc = connection error: dial unix /run/containerd/containerd.sock: connect: no such file or directory''.
+      This implicates containerd on node worker-02.'
+  load_condition_seed: Load when pods are stuck in Init or other pending states and node or container runtime issues need
+    investigation.
+  expected_evidence_output:
+  - pod_event_messages
+  - node_identification
+  - infrastructure_component_suspicion
+  quality: clean
+  quality_reason: Directly addresses the cause of init failure, extracting decisive evidence of containerd connection error
+    and node location, leading to a clear suspect.
+  source_action:
+  - step_id: 2
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: checkoutservice-dbcdcb5fb-hgk6l
+      namespace: boutique
+  source_case: qwen3.5-plus-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_unavailable
+  diagnostic_intent: Confirm whether the suspected containerd unavailability on the target node is indeed the root cause of
+    the pod init failures.
+  precondition_summary: Pod events indicate containerd socket connection error on node the affected worker node, suggesting
+    containerd is down.
+  precondition_evidence:
+  - step_id: 2
+    evidence: 'Pod events show a containerd connection error on node worker-02, specifically ''dial unix /run/containerd/containerd.sock:
+      connect: no such file or directory''.'
+  action_summary: Check the containerd service status on the suspect node to verify whether the service is inactive or failed.
+  decision_made: Confirmed containerd is unavailable on node the affected worker node, explaining the pod init failures; root
+    cause identified as containerd_unavailable.
+  decision_evidence:
+  - step_id: 3
+    evidence: Service status shows containerd.service on node worker-02 is inactive (dead) since a specific time, confirming
+      the service is stopped.
+  load_condition_seed: Load after containerd unavailability is suspected from pod events and verification of node service
+    status is needed for confirmation.
+  expected_evidence_output:
+  - node_service_status
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: Direct confirmation step with clear evidence that matches the suspicion, no redundancy.
+  source_action:
+  - step_id: 3
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: containerd
+  source_case: qwen3.5-plus-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: locate_unhealthy_node_and_confirm_status
+  diagnostic_intent: Verify whether pod and node status localizes the symptom to a specific unhealthy node.
+  precondition_summary: 'Symptom: partial service unreachability; no prior diagnostic evidence collected.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports partial service unreachability in the boutique namespace.
+  action_summary: Check pod status across the namespace to identify which node has failing pods, then inspect cluster node
+    conditions and taints to confirm that node's health state.
+  decision_made: Localized the symptom to a specific worker node that is NotReady with not-ready taints; all pods scheduled
+    to that node are stuck in Init state, while other nodes are healthy. Redirect to inspect node component status.
+  decision_evidence:
+  - step_id: 1
+    evidence: Pods scheduled to one node are stuck in Init:0/1 status, while pods on the other node are Running.
+  - step_id: 2
+    evidence: Cluster configuration shows one node is NotReady with not-ready:NoSchedule and not-ready:NoExecute taints, while
+      the other worker nodes are Ready without such taints.
+  load_condition_seed: Load when partial service unreachability is reported and no node-level evidence has been collected
+    yet.
+  expected_evidence_output:
+  - pod_health_status
+  - node_health_status
+  quality: clean
+  quality_reason: Steps are contiguous and directly answer the localization question; evidence clearly shows the symptom is
+    node‑specific.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  - step_id: 2
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: qwen3.5-plus-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_kubelet_to_suspect_containerd_failure
+  diagnostic_intent: Verify which infrastructure component on the unhealthy node is failing, targeting kubelet to check if
+    it is the root cause or can reveal the root cause.
+  precondition_summary: A specific worker node is confirmed NotReady with not-ready taints, and all pods on it are stuck in
+    Init state; the root cause within the node is yet to be determined.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Pods scheduled to one node are stuck in Init state.
+  - step_id: 2
+    evidence: One node is NotReady with not-ready taints.
+  action_summary: Inspect the kubelet service status on the affected node, examining its logs for errors that indicate why
+    it cannot manage pods, to identify the failing component.
+  decision_made: Suspected containerd_unavailable as the root cause; kubelet logs repeatedly show failure to connect to containerd.sock
+    (no such file or directory), indicating the container runtime is not running on that node.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Kubelet logs show repeated errors: ''dial unix /run/containerd/containerd.sock: connect: no such file or directory'',
+      meaning containerd socket is missing. Kubelet is active but cannot manage pods due to container runtime unavailability.'
+  load_condition_seed: Load after a node has been identified as NotReady and the need to determine which node-level component
+    (kubelet or container runtime) is failing.
+  expected_evidence_output:
+  - kubelet_log_evidence
+  - component_failure_hint
+  quality: clean
+  quality_reason: The step is focused and yields decisive logs pointing to containerd unavailability, making subsequent confirmation
+    straightforward.
+  source_action:
+  - step_id: 3
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: kubelet
+  source_case: qwen3.5-plus-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_unavailable
+  diagnostic_intent: Confirm whether containerd is indeed unavailable on the affected node, providing decisive evidence for
+    the root cause.
+  precondition_summary: Kubelet logs indicate containerd.sock missing, suggesting containerd is inactive on the affected node.
+    The suspicion is containerd_unavailable, but direct confirmation is needed.
+  precondition_evidence:
+  - step_id: 3
+    evidence: Kubelet logs show repeated connection failures to containerd.sock ('no such file or directory'), strongly indicating
+      containerd is not running.
+  action_summary: Directly check the containerd service status on the affected node to verify whether it is indeed inactive/dead
+    as suspected.
+  decision_made: Confirmed containerd_unavailable is the root cause; containerd service on the affected node is inactive (dead),
+    explaining why the node is NotReady and pods cannot start.
+  decision_evidence:
+  - step_id: 4
+    evidence: 'containerd service status shows Active: inactive (dead), stopped a few minutes ago; the container runtime is
+      no longer running.'
+  load_condition_seed: Load after kubelet logs point to containerd unavailability and direct verification of container runtime
+    service status is needed for final confirmation.
+  expected_evidence_output:
+  - containerd_service_status
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: Final confirmation step directly checks containerd status, providing decisive evidence that matches the
+    root-cause family.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: containerd
+  source_case: qwen3.5-plus-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_pod_health_baseline
+  diagnostic_intent: Identify which pods are unhealthy and what state they are in to localize the service disruption.
+  precondition_summary: The user reports a service availability disruption in the the target namespace namespace; no prior
+    pod or node evidence has been collected.
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports a service availability disruption.
+  action_summary: List all pods in the the target namespace namespace to observe their readiness and status, revealing which
+    services are affected and if they share a common failure pattern.
+  decision_made: 'Localized symptom: multiple pods are stuck in Init:0/1 state, indicating an infrastructure-level init container
+    failure that prevents pod startup. Redirect to inspect individual pod events for the root cause.'
+  decision_evidence:
+  - step_id: 1
+    evidence: adservice, cartservice, emailservice, productcatalogservice, and shippingservice are all 0/2 Ready and Init:0/1,
+      while several other pods are Running 2/2. The failed pods share a consistent init container hang.
+  load_condition_seed: Load when service availability disruption is reported and no pod-level health evidence has been collected
+    yet.
+  expected_evidence_output:
+  - pod_health_summary
+  - init_container_failure_pattern
+  quality: clean
+  quality_reason: A single pod listing clearly reveals the symptom pattern (multiple pods stuck in Init) and correctly redirects
+    to deeper inspection. The action is minimal, focused, and the evidence supports the localization decision.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: gpt-5-ca-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: confirm_container_runtime_unavailable
+  diagnostic_intent: Confirm whether a container runtime (containerd) unavailability on the affected node is the root cause
+    for the init container failures.
+  precondition_summary: Multiple pods in the the target namespace namespace are stuck in Init:0/1, suggesting a shared infrastructure
+    failure. No node assignment details or pod events have been inspected yet.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Pod listing showed adservice, cartservice, emailservice, productcatalogservice, and shippingservice all stuck
+      in Init:0/1 state.
+  action_summary: Describe a representative stuck pod to examine its events and node assignment, looking for errors that explain
+    why init containers cannot start.
+  decision_made: Confirmed containerd is unavailable on node the affected worker node due to a missing container runtime socket,
+    which prevents pod sandbox creation and causes the init container failures. Diagnosis complete.
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Pod events show ''Warning FailedCreatePodSandBox ... dial unix /run/containerd/containerd.sock: connect: no
+      such file or directory'', directly indicating containerd is not running on the assigned node.'
+  load_condition_seed: Load after multiple pods are found stuck in Init state and a node-level container runtime failure is
+    suspected.
+  expected_evidence_output:
+  - pod_event_error_message
+  - node_container_runtime_status
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: A single pod describe efficiently captures the decisive event that directly confirms containerd unavailability.
+    No redundant steps or digressions; evidence clearly supports the confirmation decision.
+  source_action:
+  - step_id: 2
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: productcatalogservice-6fb89f98f8-ptjsz
+      namespace: boutique
+  source_case: gpt-5-ca-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_pod_health_baseline
+  diagnostic_intent: Determine whether pods in the the target namespace namespace are healthy or show symptom signals that
+    guide further investigation.
+  precondition_summary: 'Symptom: service availability disruption; no prior diagnostic evidence has been collected.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports a service availability disruption.
+  action_summary: List all pods in the affected namespace to observe their readiness and status, identifying whether any pods
+    are stuck in initialization, crash-loops, or pending states.
+  decision_made: Localized multiple pods stuck in Init state, indicating a possible node-level or container runtime issue;
+    redirect to inspect pod events and details.
+  decision_evidence:
+  - step_id: 1
+    evidence: Observations show several pods with status Init:0/1 (init containers not ready), while other pods are Running,
+      pointing to a clustering of initialization failures.
+  load_condition_seed: Load when service or workload disruption is reported and no baseline pod status has been collected
+    yet.
+  expected_evidence_output:
+  - pod_status_summary
+  - init_stuck_pods_detected
+  quality: clean
+  quality_reason: The single action efficiently collects pod status and clearly identifies the symptom pattern; no redundancy
+    or detour.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: gpt-5-ca-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: confirm_containerd_unavailable_via_event
+  diagnostic_intent: Confirm whether containerd is unavailable on the node where the stuck pod is scheduled and explains the
+    pod initialization failure.
+  precondition_summary: Multiple pods are stuck in Init status after successful scheduling; a container runtime or kubelet
+    issue is suspected.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Several pods are stuck in Init state, indicating that pod initialization fails after scheduling, while some
+      pods are healthy, suggesting a node-specific container runtime or kubelet problem.
+  action_summary: Describe one of the stuck pods to inspect its node assignment, conditions, and events, looking for container
+    runtime failure evidence such as pod sandbox creation errors.
+  decision_made: 'Confirmed containerd_unavailable on the affected node: the pod event shows FailedCreatePodSandBox with an
+    error indicating the containerd socket is missing, directly explaining the Init failures.'
+  decision_evidence:
+  - step_id: 2
+    evidence: 'The pod event shows a FailedCreatePodSandBox warning with the error ''dial unix /run/containerd/containerd.sock:
+      connect: no such file or directory'', confirming containerd is not running on that node.'
+  load_condition_seed: Load after pods are stuck in Init state and a node-level container runtime issue is suspected, when
+    pod-level event evidence is needed to confirm containerd unavailability.
+  expected_evidence_output:
+  - containerd_unavailable_evidence
+  - pod_event_failure_reason
+  quality: clean
+  quality_reason: The atom directly inspects the pod event and obtains decisive evidence of containerd unavailability; the
+    confirmation is unambiguous and well-supported.
+  source_action:
+  - step_id: 2
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: currencyservice-5cd6467fc4-5snk4
+      namespace: boutique
+  source_case: gpt-5-ca-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_pod_health_baseline
+  diagnostic_intent: Verify whether pod health localizes the symptom to infrastructure layer.
+  precondition_summary: 'Symptom: service availability disruption; no prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports service availability disruption.
+  action_summary: Check all pod statuses in the affected namespace to identify which pods are failing and in what state.
+  decision_made: Localized the issue to multiple pods stuck in Init state; redirect to inspect a specific stuck pod for details.
+  decision_evidence:
+  - step_id: 1
+    evidence: Several pods are in Init:0/1 (e.g., frontend, paymentservice, productcatalogservice, redis-cart, shippingservice)
+      while others are Running.
+  load_condition_seed: Load when service disruption is reported and no baseline pod status evidence has been collected yet.
+  expected_evidence_output:
+  - pod_status
+  - pod_phase
+  quality: clean
+  quality_reason: The atom is contiguous and clearly identifies the failing pods and their phase, providing a clear localization.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: gpt-5-ca-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_stuck_pod_for_root_cause
+  diagnostic_intent: Determine why the init container of a stuck pod cannot start, to uncover potential infrastructure fault.
+  precondition_summary: Multiple pods in the namespace are stuck in Init state; need to examine one of them to find the cause.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Pod listing shows several pods in Init:0/1.
+  action_summary: Describe a representative stuck pod to check events and status for the reason behind init failure.
+  decision_made: 'Confirmed containerd unavailable: container runtime socket missing, preventing pod sandbox creation and
+    causing init container blocking; diagnosis complete.'
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Pod event shows: Failed to create pod sandbox: ... dial unix /run/containerd/containerd.sock: connect: no such
+      file or directory.'
+  load_condition_seed: Load after pods are found stuck in Init state and pod events need inspection to determine the root
+    cause.
+  expected_evidence_output:
+  - pod_events
+  - failure_reason
+  - containerd_status
+  quality: clean
+  quality_reason: The atom directly obtains the decisive event that confirms containerd unavailability with clear evidence.
+  source_action:
+  - step_id: 2
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: frontend-6778bd7b8b-gxx44
+      namespace: boutique
+  source_case: gpt-5-ca-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_pod_status_baseline
+  diagnostic_intent: Verify whether the reported partial service unreachability is linked to pod health issues in the the
+    target namespace namespace and identify whether a pattern of stuck pods points to infrastructure problems.
+  precondition_summary: No prior evidence; symptom is partial service unreachability.
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports partial service unreachability.
+  action_summary: List all pods in the the target namespace namespace to check their readiness and detect any systematic initialization
+    or startup problems.
+  decision_made: Localized to multiple pods stuck in Init:0/1 across different services; redirect to inspect a representative
+    failing pod and its node to understand the initialization failure.
+  decision_evidence:
+  - step_id: 1
+    evidence: Several pods (checkoutservice, currencyservice, paymentservice, productcatalogservice, recommendationservice,
+      shippingservice) are in Init:0/1 while other pods are Running, indicating partial service reachability failure linked
+      to pod initialization.
+  load_condition_seed: Load when partial service unreachability is reported and no baseline pod health information has been
+    collected.
+  expected_evidence_output:
+  - pod_health_status
+  - pod_initialization_failure_pattern
+  quality: clean
+  quality_reason: The atom uses a single, coherent step to collect pod status, clearly identifies which pods are failing,
+    and produces a well-supported localization decision without extraneous actions.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: gpt-5-ca-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: confirm_containerd_unavailable_via_pod_events
+  diagnostic_intent: Confirm whether containerd unavailability is the root cause for pods stuck in Init state by inspecting
+    a representative initiating pod's events and sandbox creation errors.
+  precondition_summary: Baseline pod check revealed multiple pods stuck in Init:0/1; the cause of initialization failure is
+    unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Multiple pods in boutique are in Init:0/1 state.
+  action_summary: Describe one of the failing Init pods to examine its node assignment, pod conditions, and events, looking
+    specifically for container runtime sandbox creation errors.
+  decision_made: Confirmed containerd is unavailable on the node hosting the pod, causing failed pod sandbox creation and
+    explaining the partial service unreachability; root cause is containerd_unavailable.
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Pod event shows ''FailedCreatePodSandBox'' with error ''dial unix /run/containerd/containerd.sock: connect:
+      no such file or directory'' while PodScheduled is True, confirming sandbox creation failed because the containerd socket
+      is missing.'
+  load_condition_seed: Load after multiple pods are stuck in Init state and a consistent pattern suggests possible container
+    runtime failure on a node; pod-level event inspection is needed for confirmation.
+  expected_evidence_output:
+  - pod_event_reason
+  - containerd_health_indicator
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: The atom uses a single, focused describe action that directly yields decisive containerd component pod evidence,
+    clearly supporting the confirmation decision with no redundant steps.
+  source_action:
+  - step_id: 2
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: productcatalogservice-6fb89f98f8-vxfzt
+      namespace: boutique
+  source_case: gpt-5-ca-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_pod_health_baseline
+  diagnostic_intent: Check pod status to identify if any pods are unhealthy or stuck, and assess whether the symptom points
+    to the infrastructure layer.
+  precondition_summary: 'Symptom: Partial Service Unreachability; no prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports partial service unreachability in the boutique namespace.
+  action_summary: Retrieve all pod statuses in the the target namespace namespace to detect abnormal pod states and infer
+    the initial diagnostic direction.
+  decision_made: Localized to multiple pods stuck in Init:0/1, indicating a common initialization blockage; redirect to inspect
+    a specific failing pod for details.
+  decision_evidence:
+  - step_id: 1
+    evidence: Multiple pods (adservice, frontend, paymentservice, redis-cart, shippingservice) are in Init:0/1 state, while
+      other pods are Running.
+  load_condition_seed: Load when partial service unreachability is reported and baseline pod health has not been collected
+    yet.
+  expected_evidence_output:
+  - pod_init_status
+  - pod_health_status
+  quality: clean
+  quality_reason: 'The action is contiguous and clearly exposes the symptom: several services stuck in Init. The decision
+    correctly redirects to deeper pod inspection.'
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: gpt-5-ca-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_failing_pod_events
+  diagnostic_intent: Inspect a failing pod's events to determine the root cause of the init container blockage.
+  precondition_summary: Multiple pods are stuck in Init:0/1, indicating a pod initialization issue that may relate to node-level
+    infrastructure.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Several pods are in Init:0/1 state, including the adservice pod.
+  action_summary: Describe a representative failing pod to extract detailed events and identify why the pod sandbox cannot
+    be created.
+  decision_made: Localized failure to a pod sandbox creation error on node the affected worker node due to missing /run/containerd/containerd.sock,
+    strongly suggesting containerd is unavailable on that node.
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Pod adservice-d68dfc56-bcmdq is scheduled to worker-01 and shows event: ''Failed to create pod sandbox: ...
+      dial unix /run/containerd/containerd.sock: connect: no such file or directory''. Node is worker-01.'
+  load_condition_seed: Load after a pod is stuck in Init and its detailed events are needed to identify why init containers
+    are failing.
+  expected_evidence_output:
+  - pod_events
+  - node_name
+  - container_runtime_failure_event
+  quality: clean
+  quality_reason: The action directly inspects the troubled pod and obtains a precise event pointing to a missing containerd
+    socket on a specific node; the decision correctly narrows the fault to containerd on the affected worker node.
+  source_action:
+  - step_id: 2
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: adservice-d68dfc56-bcmdq
+      namespace: boutique
+  source_case: gpt-5-ca-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_unavailable
+  diagnostic_intent: Verify whether the containerd runtime on node the affected worker node is truly unavailable, confirming
+    it as the root cause of pod sandbox failures.
+  precondition_summary: Pod events indicate the containerd socket is missing on node the affected worker node, strongly implicating
+    containerd unavailability.
+  precondition_evidence:
+  - step_id: 2
+    evidence: 'Event: Failed to create pod sandbox due to dial unix /run/containerd/containerd.sock: connect: no such file
+      or directory, on node worker-01.'
+  action_summary: Check the systemd containerd service status on the affected worker node to definitively determine if the
+    runtime is dead.
+  decision_made: Confirmed containerd is inactive (dead) on the affected worker node; this explains the pod sandbox creation
+    failures. Root cause is containerd_unavailable.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Service containerd on worker-01 status: Active: inactive (dead) since ... ; containerd process exited, but
+      containerd-shim processes remain. The socket is missing, consistent with the service being stopped.'
+  load_condition_seed: Load after containerd socket absence is indicated on a node, and the containerd runtime status needs
+    direct verification for confirmation.
+  expected_evidence_output:
+  - containerd_service_status
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: The action is a direct, targeted verification step that confirms the suspected runtime failure with decisive
+    systemd status, completing the diagnosis logically.
+  source_action:
+  - step_id: 3
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: containerd
+  source_case: gpt-5-ca-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_cluster_health_baseline
+  diagnostic_intent: Verify whether pod, service, alert, or node status localizes the symptom to the infrastructure layer.
+  precondition_summary: 'Symptom: service availability disruption; no prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reports service availability disruption.
+  action_summary: Check for active alerts and list all pods in the target namespace to identify abnormal pod or node status
+    patterns.
+  decision_made: Localized to multiple pods stuck in Init state on a specific node; redirect to inspect affected pod for failure
+    reason.
+  decision_evidence:
+  - step_id: 1
+    evidence: No active metric anomalies, no alert-based clues.
+  - step_id: 2
+    evidence: Five pods on the affected node are in Init:0/1 status with no IP assigned; all pods on other nodes are Running.
+  load_condition_seed: Load when service availability disruption is reported and no baseline pod/node/component evidence has
+    been collected yet.
+  expected_evidence_output:
+  - pod_health_status
+  - node_implication
+  quality: clean
+  quality_reason: Contiguous steps efficiently locate the symptom to specific pods and node without redundancy or detour.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: deepseek-v3.2-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_pod_sandbox_failure_event
+  diagnostic_intent: Inspect the detailed events of an affected pod to determine the reason for Init failure.
+  precondition_summary: Multiple pods on a specific node are stuck in Init:0/1; no additional evidence on failure cause.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Five pods on the affected node are in Init:0/1 status; all other pods on other nodes are Running.
+  action_summary: Describe one of the failing pods to examine its status, conditions, and events for the exact failure reason.
+  decision_made: 'Suspected containerd unavailability on the affected node from pod event ''Failed to create pod sandbox:
+    dial unix /run/containerd/containerd.sock: connect: no such file or directory''.'
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Pod event shows warning FailedCreatePodSandBox with error ''dial unix /run/containerd/containerd.sock: connect:
+      no such file or directory''.'
+  load_condition_seed: Load when pods on a specific node are stuck in Init state and the cause needs inspection.
+  expected_evidence_output:
+  - pod_event_reason
+  - container_runtime_connection_error
+  quality: clean
+  quality_reason: Focused step directly extracts the critical event pointing to the missing containerd socket.
+  source_action:
+  - step_id: 3
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: adservice-d68dfc56-lbl9p
+      namespace: boutique
+  source_case: deepseek-v3.2-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_inactive_on_node
+  diagnostic_intent: Confirm that the containerd service on the affected node is unavailable, explaining the pod sandbox failure.
+  precondition_summary: Pod event indicates containerd socket missing on the affected node; direct node-level containerd status
+    is needed.
+  precondition_evidence:
+  - step_id: 3
+    evidence: 'Pod event shows ''Failed to create pod sandbox'' with error ''dial unix /run/containerd/containerd.sock: connect:
+      no such file or directory''.'
+  action_summary: Check the containerd service status on the affected node to verify if it is inactive.
+  decision_made: Confirmed containerd is inactive (dead) on the affected node; root cause localized to containerd unavailability.
+  decision_evidence:
+  - step_id: 4
+    evidence: 'containerd service status shows Active: inactive (dead) shortly before pod creation errors, with shim processes
+      orphaned.'
+  load_condition_seed: Load after pod events indicate a container runtime socket error on a node and direct service verification
+    is needed.
+  expected_evidence_output:
+  - containerd_service_status
+  quality: clean
+  quality_reason: Directly confirms the containerd failure on the node with decisive evidence.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: containerd
+  source_case: deepseek-v3.2-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a4
+  anchor_name: verify_kubelet_health_and_containerd_errors
+  diagnostic_intent: Verify whether kubelet is also affected and gather additional evidence confirming containerd unavailability.
+  precondition_summary: Containerd is confirmed inactive on the affected node; kubelet status and logs may reveal further
+    evidence of containerd communication failure.
+  precondition_evidence:
+  - step_id: 4
+    evidence: containerd service is inactive (dead) on the affected node.
+  action_summary: Check kubelet service status and logs on the affected node to determine if the node agent is healthy and
+    to collect logs that corroborate containerd connection errors.
+  decision_made: Excluded kubelet unavailability as direct cause (kubelet is running), but collected kubelet logs confirming
+    repeated dial failures to the containerd socket, supporting containerd root cause.
+  decision_evidence:
+  - step_id: 5
+    evidence: 'kubelet service is active and running, but logs show ''Failed to list pod sandboxes'', ''GenericPLEG: Unable
+      to retrieve pods'', and repeated ''dial unix /run/containerd/containerd.sock: connect: no such file or directory'' errors.'
+  load_condition_seed: Load after containerd is confirmed inactive and additional node-level corroboration or elimination
+    of kubelet fault is needed.
+  expected_evidence_output:
+  - kubelet_service_status
+  - kubelet_log_containerd_errors
+  quality: clean
+  quality_reason: Sequential verification of kubelet provides supporting logs without redundancy; no detour.
+  source_action:
+  - step_id: 5
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: kubelet
+  source_case: deepseek-v3.2-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a5
+  anchor_name: verify_node_readiness_and_isolation
+  diagnostic_intent: Verify that node conditions reflect the containerd failure and confirm the issue is isolated to the affected
+    node.
+  precondition_summary: Containerd is confirmed unavailable on the affected node; node readiness and other nodes' statuses
+    have not yet been checked.
+  precondition_evidence:
+  - step_id: 4
+    evidence: containerd service is inactive on the affected node.
+  - step_id: 5
+    evidence: kubelet is running but unable to communicate with containerd on the affected node.
+  action_summary: Retrieve cluster node configuration to assess node readiness, conditions, and taints across all nodes, confirming
+    the affected node is NotReady and others are healthy.
+  decision_made: Confirmed the affected node is NotReady with appropriate not-ready taints; other worker nodes are Ready,
+    and the the control-plane nodenode has a normal NoSchedule taint, confirming isolation to the affected node.
+  decision_evidence:
+  - step_id: 6
+    evidence: The affected node status is NotReady with taints node.kubernetes.io/not-ready:NoSchedule and NoExecute; other
+      worker nodes are Ready; the master node has a normal unschedulable NoSchedule taint.
+  load_condition_seed: Load after a node-level root cause is suspected and node readiness and cluster-wide isolation need
+    verification.
+  expected_evidence_output:
+  - node_health_status
+  - node_conditions
+  - node_taints
+  quality: clean
+  quality_reason: Completes the diagnostic picture by confirming node NotReady and isolation, consistent with the containerd
+    fault.
+  source_action:
+  - step_id: 6
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: deepseek-v3.2-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_cluster_health_baseline
+  diagnostic_intent: Verify whether pod, service, alert, or node status localizes the symptom to the infrastructure layer.
+  precondition_summary: 'Symptom: Service Availability Disruption; no prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports a service or workload disruption.
+  action_summary: Check alerts and pod status in the the target namespace namespace to identify which components or nodes
+    are affected.
+  decision_made: 'Localized the investigation to infrastructure layer: multiple pods stuck in Init status on a single node,
+    indicating a node-level issue.'
+  decision_evidence:
+  - step_id: 1
+    evidence: No active metric anomalies detected.
+  - step_id: 2
+    evidence: Pods on one node are in Init:0/1 with no IP, while pods on another node are Running.
+  load_condition_seed: Load when service availability disruption is reported and no baseline pod/node/component evidence has
+    been collected yet.
+  expected_evidence_output:
+  - pod_health_status
+  - node_health_status
+  quality: clean
+  quality_reason: Concise baseline checks efficiently localize the symptom to a specific node without redundant actions.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: deepseek-v3.2-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_pod_events_and_status
+  diagnostic_intent: Inspect the detailed status and events of a failing pod to understand why it is stuck in Init state.
+  precondition_summary: Multiple pods on a single node are in Init:0/1 status; other pods are Running.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Pods on one node are in Init:0/1 and assigned to that node, while pods on another node are Running.
+  action_summary: Describe a representative pod to retrieve events and container status, revealing the cause of the initialization
+    failure.
+  decision_made: Suspected containerd unavailability on the affected node due to pod sandbox creation failure with a missing
+    containerd socket.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Pod event: ''Failed to create pod sandbox: ... dial unix /run/containerd/containerd.sock: connect: no such
+      file or directory'''
+  load_condition_seed: Load when pods are stuck in Init or Pending state and need event-level or status-level inspection to
+    determine the cause.
+  expected_evidence_output:
+  - pod_event_reason
+  - container_runtime_error
+  quality: clean
+  quality_reason: Direct inspection of pod events provides precise evidence pointing to containerd socket missing.
+  source_action:
+  - step_id: 3
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: checkoutservice-dbcdcb5fb-4t69w
+      namespace: boutique
+  source_case: deepseek-v3.2-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_service_down
+  diagnostic_intent: Confirm whether the containerd service on the affected node is unavailable, explaining the pod sandbox
+    failures.
+  precondition_summary: Pod events show containerd socket missing on the affected node; suspicion of containerd unavailability.
+  precondition_evidence:
+  - step_id: 3
+    evidence: Pod sandbox creation fails with containerd socket connection error on the node.
+  action_summary: Check the containerd service status on the node using systemd to determine if it is inactive.
+  decision_made: Confirmed containerd is inactive (dead) on the affected node, directly causing pod sandbox creation failures.
+  decision_evidence:
+  - step_id: 4
+    evidence: Containerd service status is 'inactive (dead)' since a recent time, with systemd logs confirming it was stopped.
+  load_condition_seed: Load after pod events suggest containerd socket not found, and direct containerd service status is
+    needed for confirmation.
+  expected_evidence_output:
+  - containerd_service_status
+  quality: clean
+  quality_reason: Provides definitive evidence with systemd status showing containerd is dead, solidifying the root cause.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: containerd
+  source_case: deepseek-v3.2-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a5
+  anchor_name: verify_kubelet_status
+  diagnostic_intent: Verify the kubelet service status on the affected node to rule out kubelet unavailability and confirm
+    that the root cause is containerd.
+  precondition_summary: Containerd dead on the node; node is NotReady; need to exclude kubelet unavailability.
+  precondition_evidence:
+  - step_id: 4
+    evidence: Containerd service is dead on the node.
+  - step_id: 5
+    evidence: Node is NotReady with not-ready taints.
+  action_summary: Check the kubelet service status and logs on the affected node to determine if it is running and whether
+    its logs confirm a container runtime failure.
+  decision_made: Excluded kubelet unavailability; kubelet is active but reports 'container runtime is down', confirming that
+    containerd unavailability is the root cause.
+  decision_evidence:
+  - step_id: 6
+    evidence: Kubelet service is active (running); logs show 'container runtime is down' and containerd socket errors, consistent
+      with containerd being dead.
+  load_condition_seed: Load after containerd is confirmed down and kubelet health needs to be verified to rule out a broader
+    node agent failure.
+  expected_evidence_output:
+  - kubelet_service_status
+  - container_runtime_down_logs
+  quality: clean
+  quality_reason: Efficiently verifies that kubelet is not the cause, solidifying containerd as the unique root cause.
+  source_action:
+  - step_id: 6
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: kubelet
+  source_case: deepseek-v3.2-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_pod_health_and_locate_unhealthy_node
+  diagnostic_intent: Verify which pods are unhealthy and on which node to localize the infrastructure symptom.
+  precondition_summary: The user reports service availability disruption; no prior diagnostic evidence.
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports a service availability disruption in namespace boutique.
+  action_summary: List all pods with wide output to inspect ready status, init containers, and node assignments.
+  decision_made: Localized to a specific node; several pods on that node are stuck in Init:0/1 while pods on a different node
+    are running. Redirect to inspect pod details on the affected node.
+  decision_evidence:
+  - step_id: 1
+    evidence: Multiple pods on the affected node show Init:0/1 readiness, while all pods on another node show Running.
+  load_condition_seed: Load when a service or workload disruption is reported and no baseline pod/node evidence has been collected
+    yet.
+  expected_evidence_output:
+  - pod_health_status
+  - node_assignment
+  quality: clean
+  quality_reason: The action is contiguous and directly localizes the symptom to a specific node using pod readiness and node
+    assignment, providing clear redirecting evidence.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: deepseek-v3.2-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_pod_events_for_failure_cause
+  diagnostic_intent: Examine a stuck pod's events to identify why init containers are failing on the affected node.
+  precondition_summary: A specific node has multiple pods stuck in Init; the reason for initialization failure is unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Pods on the affected node are stuck in Init:0/1; pods on the other node are healthy.
+  action_summary: Describe one of the stuck pods to retrieve detailed status, init container state, and recent pod events.
+  decision_made: Suspected containerd unavailability; pod event shows 'FailedCreatePodSandBox' with error connecting to containerd
+    socket on the node.
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Pod event: ''Failed to create pod sandbox: rpc error: … dial unix /run/containerd/containerd.sock: connect:
+      no such file or directory''.'
+  load_condition_seed: Load after a node-level symptom is localized and pod events need inspection to identify the component
+    failure.
+  expected_evidence_output:
+  - pod_event_reason
+  - container_runtime_error
+  quality: clean
+  quality_reason: One-step inspection that directly reveals the containerd socket error with no redundancy or detour; evidence
+    supports the suspicion decision.
+  source_action:
+  - step_id: 2
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      namespace: boutique
+      name: frontend-6778bd7b8b-gxx44
+  source_case: deepseek-v3.2-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_unavailable
+  diagnostic_intent: Confirm whether containerd is unavailable on the node where pods are failing.
+  precondition_summary: Pod events indicate a containerd socket error; containerd unavailability on that node is strongly
+    suspected.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Pod event shows containerd socket connection failure.
+  action_summary: Check the containerd systemd service status directly on the affected node.
+  decision_made: Confirmed containerd is unavailable; the service is inactive (dead) on the node, explaining pod sandbox creation
+    failures.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Containerd service status: Active: inactive (dead) since a timestamp shortly before the pod sandbox failures.'
+  load_condition_seed: Load after containerd unavailability is strongly suspected from pod events, and direct containerd service
+    status needs verification.
+  expected_evidence_output:
+  - containerd_service_status
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: The action directly checks containerd status and the observation provides decisive evidence that the service
+    is dead; no redundancy or detour.
+  source_action:
+  - step_id: 3
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: containerd
+  source_case: deepseek-v3.2-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: locate_unhealthy_node_by_pod_status
+  diagnostic_intent: Verify whether any alerts or pod status localize the symptom to a specific node or infrastructure layer.
+  precondition_summary: 'Symptom: partial service unreachability; no prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports partial service unreachability.
+  action_summary: Check active alerts for metric anomalies, then list pods in the affected namespace to identify failing pods
+    and their node assignment.
+  decision_made: Localized to multiple pods stuck in Init status on node the affected worker node.
+  decision_evidence:
+  - step_id: 2
+    evidence: Pod listing shows six pods in Init:0/1 state, all on worker-02, while pods on worker-01 are Running.
+  load_condition_seed: Load when service unreachability is reported and no baseline pod or node status has been checked.
+  expected_evidence_output:
+  - pod_health_status
+  - node_assignment
+  quality: clean
+  quality_reason: Two actions sequentially check alerts and pod status, correctly localizing the symptom to a specific node
+    without detour.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: deepseek-v3.2-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_pod_events_to_identify_container_runtime_fault
+  diagnostic_intent: Inspect a failing pod's events and conditions to determine why init containers cannot start.
+  precondition_summary: Multiple pods on the affected worker node are stuck in Init:0/1 status; no specific failure reason
+    is known yet.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Pod listing shows several pods on worker-02 in Init state.
+  action_summary: Describe a representative pod to view events, container states, and node conditions.
+  decision_made: Suspected containerd unavailability due to pod sandbox creation failure and missing containerd socket; redirect
+    to check container runtime service on the node.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Event ''FailedCreatePodSandBox'' with error ''dial unix /run/containerd/containerd.sock: connect: no such file
+      or directory'' indicates containerd socket missing.'
+  load_condition_seed: Load after pods on a node are found in Init or Pending state without a known application-level cause,
+    and pod events need inspection.
+  expected_evidence_output:
+  - pod_event_reason
+  - container_runtime_connection_error
+  quality: clean
+  quality_reason: A single pod describe action provides decisive evidence of a containerd communication failure, clearly shifting
+    the investigation to the container runtime.
+  source_action:
+  - step_id: 3
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      namespace: boutique
+      name: checkoutservice-dbcdcb5fb-hgk6l
+  source_case: deepseek-v3.2-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_container_runtime_unavailability_and_exclude_kubelet
+  diagnostic_intent: Confirm whether containerd service is inactive and verify that kubelet is not the direct cause of the
+    failure.
+  precondition_summary: A pod event indicated containerd socket missing, suggesting containerd is unavailable on the affected
+    worker node.
+  precondition_evidence:
+  - step_id: 3
+    evidence: Pod event shows FailedCreatePodSandBox due to containerd socket not found.
+  action_summary: Check the systemd status of containerd on the affected node, then check kubelet status to ensure it is running
+    and to observe its errors related to containerd.
+  decision_made: Confirmed containerd is inactive (dead) and kubelet is active but unable to communicate with containerd;
+    root cause is containerd_unavailable.
+  decision_evidence:
+  - step_id: 4
+    evidence: containerd service status shows 'inactive (dead)'.
+  - step_id: 5
+    evidence: kubelet service is active but logs contain repeated errors about failing to dial containerd socket.
+  load_condition_seed: Load after containerd socket failure is identified in pod events and direct service status confirmation
+    is needed.
+  expected_evidence_output:
+  - container_runtime_status
+  - kubelet_status
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: Two consecutive service status checks provide definitive evidence of containerd failure and confirm kubelet
+    is operational, leading to a clear root cause confirmation.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: containerd
+  - step_id: 5
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: kubelet
+  source_case: deepseek-v3.2-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_cluster_health_baseline
+  diagnostic_intent: Verify whether alerts or node status reveal an infrastructure layer abnormality that explains the reported
+    service unreachability.
+  precondition_summary: 'Symptom: partial service unreachability; no prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reports partial service unreachability.
+  action_summary: Check active alerts and cluster configuration to obtain an initial health overview, focusing on node readiness
+    and any alert signals.
+  decision_made: Localized to a NotReady node; redirect to inspect affected pods on that node.
+  decision_evidence:
+  - step_id: 2
+    evidence: Cluster configuration reveals a NotReady node with not-ready taints.
+  load_condition_seed: Load when service unreachability is reported and no baseline health data is available.
+  expected_evidence_output:
+  - alert_status
+  - node_health_status
+  quality: clean
+  quality_reason: Combines initial alert and node health checks to quickly identify the unhealthy node; decision is well supported
+    by the node status evidence.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  - step_id: 2
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: deepseek-v3.2-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: locate_affected_pods_on_unhealthy_node
+  diagnostic_intent: Identify which pods in the namespace are impacted by the NotReady node and confirm their scheduling location.
+  precondition_summary: A node is NotReady with not-ready taints; the affected services have not yet been mapped to that node.
+  precondition_evidence:
+  - step_id: 2
+    evidence: A node is NotReady with not-ready taints.
+  action_summary: List pods in the namespace with wide output to see node assignment and pod readiness status.
+  decision_made: 'Localized the impact: multiple pods on the unhealthy node are stuck in Init state, confirming that the NotReady
+    node is causing the service unreachability.'
+  decision_evidence:
+  - step_id: 3
+    evidence: Pods on the NotReady node show Init:0/1 status and are stuck without IPs.
+  load_condition_seed: Load after a node is found NotReady and pod scheduling location needs verification.
+  expected_evidence_output:
+  - pod_health_status
+  - pod_node_assignment
+  quality: clean
+  quality_reason: Direct pod inspection confirms the affected services and links them to the unhealthy node; evidence fully
+    supports the localization.
+  source_action:
+  - step_id: 3
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: deepseek-v3.2-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: inspect_containerd_service_on_node
+  diagnostic_intent: Investigate whether the container runtime on the unhealthy node is operational and explains the NotReady
+    state.
+  precondition_summary: Node is NotReady and pods scheduled on that node are stuck in Init.
+  precondition_evidence:
+  - step_id: 2
+    evidence: A node is NotReady.
+  - step_id: 3
+    evidence: Pods on that node are stuck in Init state.
+  action_summary: Check containerd service status on the affected node to detect container runtime health.
+  decision_made: Suspected containerd unavailability as the root cause; further verification with kubelet status is needed.
+  decision_evidence:
+  - step_id: 4
+    evidence: 'Containerd service status shows Active: inactive (dead).'
+  load_condition_seed: Load after identifying that pods are stuck on a NotReady node, and container runtime status needs inspection.
+  expected_evidence_output:
+  - containerd_service_status
+  quality: clean
+  quality_reason: Direct containerd service check provides strong evidence of runtime unavailability; decision is appropriately
+    cautious pending kubelet confirmation.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: containerd
+  source_case: deepseek-v3.2-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a4
+  anchor_name: confirm_containerd_unavailable_via_kubelet_logs
+  diagnostic_intent: Confirm that containerd unavailability is the definitive root cause by verifying kubelet errors and socket
+    connectivity.
+  precondition_summary: Containerd service is inactive on the node.
+  precondition_evidence:
+  - step_id: 4
+    evidence: Containerd service is inactive (dead) on the node.
+  action_summary: Check kubelet service status and logs on the same node to see whether kubelet reports container runtime
+    socket connection failures.
+  decision_made: Confirmed containerd unavailability is the root cause; kubelet logs show repeated socket connection failures,
+    making the node NotReady and preventing pod initialization.
+  decision_evidence:
+  - step_id: 5
+    evidence: 'Kubelet logs show repeated errors ''dial unix /run/containerd/containerd.sock: connect: no such file or directory'',
+      confirming containerd socket is missing.'
+  load_condition_seed: Load after containerd service is found inactive, and kubelet status needs verification to confirm root
+    cause.
+  expected_evidence_output:
+  - kubelet_service_status
+  - kubelet_log_errors
+  quality: clean
+  quality_reason: Kubelet logs provide decisive evidence of container runtime socket unavailability, confirming the root cause
+    with high confidence.
+  source_action:
+  - step_id: 5
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: kubelet
+  source_case: deepseek-v3.2-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_initial_pod_health
+  diagnostic_intent: Verify whether initial pod status indicates a widespread infrastructure issue with init containers.
+  precondition_summary: 'Symptom: service availability disruption; no prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports a service availability disruption in namespace `boutique`.
+  action_summary: List all pods in the namespace to check their status and identify if multiple pods are stuck in Init or
+    Pending, pointing to an infrastructure problem.
+  decision_made: Localized the symptom to multiple pods stuck in Init:0/1, indicating a shared infrastructure issue; redirect
+    to inspect a specific pod for details.
+  decision_evidence:
+  - step_id: 1
+    evidence: Five pods are in Init:0/1, while others are Running.
+  load_condition_seed: Load when a service disruption is reported and no baseline pod health check has been performed in the
+    namespace.
+  expected_evidence_output:
+  - pod_init_container_status
+  - widespread_pod_anomaly
+  quality: clean
+  quality_reason: The action is a single, well-targeted pod list that quickly identifies multiple init container failures,
+    providing clear localization without redundancy.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: gemini-2.5-pro-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_failing_pod_details
+  diagnostic_intent: Inspect a stuck pod to determine why init containers are failing and identify the affected node and potential
+    cause.
+  precondition_summary: Multiple pods in the namespace are stuck in Init:0/1, suggesting a shared infrastructure issue.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Five pods are stuck in Init:0/1, indicating a widespread init container problem.
+  action_summary: Describe one of the stuck pods to examine events and node assignment, revealing a container runtime connection
+    failure specific to the node.
+  decision_made: Suspected containerd unavailability on the assigned node due to a 'FailedCreatePodSandBox' event indicating
+    the containerd socket is missing; redirect to verify containerd service status.
+  decision_evidence:
+  - step_id: 2
+    evidence: 'The described pod is scheduled on a specific worker node and its events show ''FailedCreatePodSandBox'' with
+      error: ''dial unix /run/containerd/containerd.sock: connect: no such file or directory''.'
+  load_condition_seed: Load after multiple pods are stuck in Init and a shared infrastructure cause is suspected, to inspect
+    a representative pod's events and node details.
+  expected_evidence_output:
+  - pod_events_with_failure_reason
+  - affected_node
+  - container_runtime_error_hint
+  quality: clean
+  quality_reason: The describe pod action directly uncovers the container runtime socket error, efficiently pinpointing the
+    node and the likely component failure without unnecessary steps.
+  source_action:
+  - step_id: 2
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: adservice-d68dfc56-lbl9p
+      namespace: boutique
+  source_case: gemini-2.5-pro-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_unavailable
+  diagnostic_intent: Confirm whether the containerd service is unavailable on the affected node, explaining the pod sandbox
+    creation failure.
+  precondition_summary: Pod events on the affected node indicate containerd socket missing, strongly suggesting containerd
+    is unavailable.
+  precondition_evidence:
+  - step_id: 2
+    evidence: 'A pod event on the node shows ''FailedCreatePodSandBox'' with error: ''dial unix /run/containerd/containerd.sock:
+      connect: no such file or directory''.'
+  action_summary: Check the containerd service status directly on the affected node to confirm it is inactive.
+  decision_made: Confirmed containerd is inactive (dead) on the affected node, causing init container startup failures; diagnosis
+    complete.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'The containerd service on the affected node is ''Active: inactive (dead)'' since shortly before the pod creation
+      failures.'
+  load_condition_seed: Load after a container runtime socket error is observed in pod events and the containerd service status
+    needs to be confirmed on the specific node.
+  expected_evidence_output:
+  - containerd_service_status
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: The service status check provides definitive confirmation that containerd is dead, matching the socket error
+    and completing the diagnosis with no detours.
+  source_action:
+  - step_id: 3
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: containerd
+  source_case: gemini-2.5-pro-infrastructure-case1
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_pod_health_baseline
+  diagnostic_intent: Verify whether pod health reveals the scope and pattern of the service disruption.
+  precondition_summary: 'Symptom: Service Availability Disruption; no prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reports a service availability disruption.
+  action_summary: List all pods in the affected namespace to identify which pods are healthy and which are failing.
+  decision_made: Localized to multiple pods across different services stuck in Init:0/1 state; suggests a shared infrastructure
+    dependency failure.
+  decision_evidence:
+  - step_id: 1
+    evidence: Observation shows several pods in Init:0/1 while others are Running, indicating a common failure pattern.
+  load_condition_seed: Load when service disruption is reported and no pod-level evidence has been collected yet.
+  expected_evidence_output:
+  - pod_status_list
+  quality: clean
+  quality_reason: A single, focused action that clearly identifies the symptom pattern without noise.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: gemini-2.5-pro-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_stuck_pod_events
+  diagnostic_intent: Determine why a representative stuck pod is failing to initialize by inspecting its events and node assignment.
+  precondition_summary: Multiple pods across services are stuck in Init:0/1, indicating a shared failure point.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Multiple pods are in Init:0/1 status.
+  action_summary: Describe one of the stuck pods to inspect its events, node assignment, and container states to uncover the
+    root cause of the common failure.
+  decision_made: Localized to containerd unavailability on the node where the pod was scheduled; the pod's FailedCreatePodSandBox
+    event indicates the kubelet cannot connect to the containerd socket.
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Pod events show a FailedCreatePodSandBox warning with an RPC error about dial unix /run/containerd/containerd.sock:
+      connect: no such file or directory. The pod is assigned to a specific worker node.'
+  load_condition_seed: Load when multiple pods are stuck in Init or Pending and the failure pattern suggests a common infrastructure
+    component.
+  expected_evidence_output:
+  - pod_event_reason
+  - node_name
+  quality: clean
+  quality_reason: Directly extracts the decisive event evidence and node location without redundant actions.
+  source_action:
+  - step_id: 2
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: checkoutservice-dbcdcb5fb-4t69w
+      namespace: boutique
+  source_case: gemini-2.5-pro-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_unavailable
+  diagnostic_intent: Confirm whether the containerd service on the suspect node is inactive, explaining the pod sandbox creation
+    failure.
+  precondition_summary: Pod events indicate the kubelet cannot reach the containerd socket on a specific worker node; containerd
+    is strongly suspected to be unavailable.
+  precondition_evidence:
+  - step_id: 2
+    evidence: FailedCreatePodSandBox event with error about containerd.sock on the target node.
+  action_summary: Check the system service status of containerd on the node that hosts the failing pod.
+  decision_made: Confirmed containerd is unavailable on the target node; root cause is containerd_unavailable.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'containerd.service status is Active: inactive (dead), directly confirming the service failure.'
+  load_condition_seed: Load after pod events or node evidence strongly suggest containerd failure and direct service confirmation
+    is needed.
+  expected_evidence_output:
+  - node_service_status
+  quality: clean
+  quality_reason: Provides the decisive confirmation step with no extraneous actions, closing the diagnosis cleanly.
+  source_action:
+  - step_id: 3
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: containerd
+  source_case: gemini-2.5-pro-infrastructure-case2
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_cluster_health_baseline
+  diagnostic_intent: Check initial pod status to identify whether the service disruption is linked to failing pods.
+  precondition_summary: 'Symptom: Service Availability Disruption; no prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports a service availability disruption in namespace boutique.
+  action_summary: List all pods in the the target namespace namespace to assess their status and identify any failing workloads.
+  decision_made: Localized symptom to multiple pods stuck in Init:0/1 state; redirect to inspect failing pods for root cause.
+  decision_evidence:
+  - step_id: 1
+    evidence: Pod list shows several pods (including frontend, paymentservice) in Init:0/1 state.
+  load_condition_seed: Load when service availability disruption is reported and baseline pod status in the namespace needs
+    to be assessed.
+  expected_evidence_output:
+  - pod_health_status
+  quality: clean
+  quality_reason: Single step, clear localization, no redundancy.
+  source_action:
+  - step_id: 1
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: gemini-2.5-pro-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_failing_pod_events
+  diagnostic_intent: Inspect a failing pod's events to determine why init containers are not starting.
+  precondition_summary: Multiple pods in the target namespace namespace are stuck in Init:0/1 state.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Pods like frontend and paymentservice are in Init:0/1 state.
+  action_summary: Describe a failing pod to examine its events and identify any errors preventing initialization.
+  decision_made: 'Localized to container runtime connectivity failure: pod sandbox creation fails because kubelet cannot reach
+    containerd socket on the node.'
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Pod events include FailedCreatePodSandBox with error message: ''rpc error: code = Unavailable ... dial unix
+      /run/containerd/containerd.sock: connect: no such file or directory''.'
+  load_condition_seed: Load after pods are found stuck in Init state and pod events need to be inspected to find the blocking
+    cause.
+  expected_evidence_output:
+  - pod_event_reason
+  - node_name
+  quality: clean
+  quality_reason: Directly inspects pod events, leading to a clear localization of the container runtime issue.
+  source_action:
+  - step_id: 2
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: frontend-6778bd7b8b-gxx44
+      namespace: boutique
+  source_case: gemini-2.5-pro-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_unavailable
+  diagnostic_intent: Confirm that the containerd service is unavailable on the affected node, explaining the pod sandbox creation
+    failure.
+  precondition_summary: Pod events indicate a FailedCreatePodSandBox error due to a connectivity failure to containerd socket
+    on a specific node.
+  precondition_evidence:
+  - step_id: 2
+    evidence: 'Event message shows Failed to create pod sandbox: connection error dialing /run/containerd/containerd.sock:
+      no such file or directory.'
+  action_summary: Check the status of the containerd service on the affected node to verify its unavailability.
+  decision_made: 'Confirmed containerd_unavailable: containerd service is inactive (dead) on the node, preventing pod creation.'
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Service status output shows Active: inactive (dead) for containerd on the node.'
+  load_condition_seed: Load after evidence of containerd connectivity failure is found and the actual service status on the
+    node needs to be confirmed.
+  expected_evidence_output:
+  - node_service_status
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: Direct confirmation of the root cause with strong evidence from node service status.
+  source_action:
+  - step_id: 3
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: containerd
+  source_case: gemini-2.5-pro-infrastructure-case3
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_cluster_health_baseline
+  diagnostic_intent: Verify whether pod, service, alert, or node status localizes the symptom to the infrastructure layer.
+  precondition_summary: 'Symptom: Partial Service Unreachability. No prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reports partial service unavailability.
+  action_summary: Check for active alerts and list pods in the affected namespace to quickly identify any widespread pod or
+    service health issues.
+  decision_made: Localized to multiple pods stuck in initialization phase; redirect to inspect pod details for root cause.
+  decision_evidence:
+  - step_id: 1
+    evidence: No active metric alerts present.
+  - step_id: 2
+    evidence: Several pods across different services in the namespace are in Init:0/1 state, indicating a systemic initialization
+      problem.
+  load_condition_seed: Load when a partial service unreachability symptom is reported and no baseline resource or alert check
+    has been performed.
+  expected_evidence_output:
+  - alert_status
+  - pod_status_summary
+  quality: clean
+  quality_reason: Contiguous baseline checks efficiently identify the scope of the issue without detour.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: gemini-2.5-pro-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_pod_events_for_init_failure
+  diagnostic_intent: Inspect pod events to identify the specific node and cause of the pod initialization failure.
+  precondition_summary: Multiple pods in the namespace are stuck in Init:0/1 state, suggesting a common initialization blocker.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Multiple pods, including checkoutservice, are in Init:0/1 state.
+  action_summary: Describe one of the stuck pods to retrieve detailed events and conditions, aiming to find the reason behind
+    the failed initialization.
+  decision_made: Localized to a specific worker node and suspected containerd unavailability due to a FailedCreatePodSandBox
+    event referencing a missing containerd socket.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Pod is scheduled to a worker node, and events show a FailedCreatePodSandBox error with ''connection error:
+      dial unix /run/containerd/containerd.sock: connect: no such file or directory'', indicating the containerd runtime is
+      unreachable.'
+  load_condition_seed: Load when multiple pods are stuck in Init state and the specific cause is unknown; inspect pod events
+    to pinpoint the fault.
+  expected_evidence_output:
+  - pod_event_error
+  - node_identifier
+  quality: clean
+  quality_reason: The pod description directly targets the affected pod, revealing the critical node-level event and runtime
+    error without unnecessary actions.
+  source_action:
+  - step_id: 3
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: checkoutservice-dbcdcb5fb-hgk6l
+      namespace: boutique
+  source_case: gemini-2.5-pro-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_unavailable
+  diagnostic_intent: Confirm whether the containerd container runtime on the affected node is indeed unavailable, explaining
+    the pod sandbox creation failure.
+  precondition_summary: Pod events indicate a FailedCreatePodSandBox on a worker node due to a connection error to the containerd
+    socket.
+  precondition_evidence:
+  - step_id: 3
+    evidence: Pod event shows FailedCreatePodSandBox with containerd socket connection error.
+  action_summary: Check the systemd service status of containerd on the affected node to verify its operational state.
+  decision_made: Confirmed containerd is inactive (dead) on the affected node, confirming the root cause of pod creation failures
+    and the partial service outage.
+  decision_evidence:
+  - step_id: 4
+    evidence: 'containerd service status on the affected node shows ''Active: inactive (dead)'', confirming the container
+      runtime is stopped.'
+  load_condition_seed: Load when a container runtime issue is suspected from pod sandbox creation errors and direct node-level
+    verification is needed.
+  expected_evidence_output:
+  - service_status
+  - containerd_health
+  quality: clean
+  quality_reason: The direct service status check provides decisive evidence confirming the suspected containerd failure without
+    any redundant steps.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: containerd
+  source_case: gemini-2.5-pro-infrastructure-case4
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: containerd_unavailable
+- anchor_id: a1
+  anchor_name: check_cluster_health_baseline
+  diagnostic_intent: Verify whether pod, alert, or node status localizes the symptom to the infrastructure layer.
+  precondition_summary: 'Symptom: Partial Service Unreachability in the target namespace namespace. No prior diagnostic evidence.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reports partial service unreachability.
+  action_summary: Check for active alerts and list pods to observe overall health and locate failing pods.
+  decision_made: Localized to multiple pods stuck in Init:0/1 state across services; infrastructure layer suspect.
+  decision_evidence:
+  - step_id: 1
+    evidence: No active metric anomalies detected.
+  - step_id: 2
+    evidence: Many pods in Init:0/1 state, indicating a common infrastructure init failure.
+  load_condition_seed: Load when partial or complete service unreachability is reported and no baseline pod/alert evidence
+    has been collected.
+  expected_evidence_output:
+  - alert_status
+  - pod_health_status
+  quality: clean
+  quality_reason: Baseline checks are contiguous and logically establish the symptom localization without redundancy.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+  source_case: gemini-2.5-pro-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a2
+  anchor_name: inspect_pod_events_for_init_failure
+  diagnostic_intent: Inspect pod events to determine why init containers are failing and localize the underlying infrastructure
+    fault.
+  precondition_summary: Multiple pods in the target namespace namespace are stuck in Init:0/1 state. No specific infrastructure
+    fault identified yet.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Many pods are in Init:0/1 state across services.
+  action_summary: Describe a representative affected pod to examine events and identify the failure reason for pod initialization.
+  decision_made: Suspected containerd unavailability due to failed pod sandbox creation with containerd socket error; redirect
+    to verify containerd service status.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Pod event: FailedCreatePodSandBox with rpc error: dial unix /run/containerd/containerd.sock: connect: no such
+      file or directory.'
+  load_condition_seed: Load when pods are stuck in Init state and no pod events have been inspected to identify infrastructure-level
+    failures.
+  expected_evidence_output:
+  - pod_event_reason
+  - error_message
+  quality: clean
+  quality_reason: The single pod describe action directly reveals the containerd socket error, efficiently localizing the
+    fault.
+  source_action:
+  - step_id: 3
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: adservice-d68dfc56-bcmdq
+      namespace: boutique
+  source_case: gemini-2.5-pro-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable
+- anchor_id: a3
+  anchor_name: confirm_containerd_unavailability
+  diagnostic_intent: Confirm whether containerd is unavailable and explains pod initialization failures.
+  precondition_summary: Pod events indicate a containerd socket connection error on the affected node. Containerd unavailability
+    is suspected.
+  precondition_evidence:
+  - step_id: 3
+    evidence: FailedCreatePodSandBox event with dial error for containerd socket.
+  action_summary: Check containerd service status on the affected node to verify whether it is inactive.
+  decision_made: Confirmed containerd is unavailable (status inactive/dead); root cause confirmed.
+  decision_evidence:
+  - step_id: 4
+    evidence: 'Containerd service status: inactive (dead).'
+  load_condition_seed: Load after pod events suggest containerd socket error and direct containerd health verification is
+    needed.
+  expected_evidence_output:
+  - containerd_service_status
+  - root_cause_confirmation
+  quality: clean
+  quality_reason: Final verification step directly confirms containerd down, providing decisive evidence for root cause.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: containerd
+  source_case: gemini-2.5-pro-infrastructure-case5
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: containerd_unavailable

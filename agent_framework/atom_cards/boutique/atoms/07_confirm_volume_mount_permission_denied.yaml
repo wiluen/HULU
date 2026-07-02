@@ -1,0 +1,13 @@
+atom_id: startup.confirm_volume_mount_permission_denied
+name: confirm_volume_mount_permission_denied
+intent: Confirm whether container logs contain a permission denied error on the mounted volume that explains
+  the pod crash.
+core_action: GetRecentLogs(namespace=the affected namespace, service_name=the backing datastore service)
+optional_actions:
+- GetRecentLogs(namespace=the affected namespace, service_name=the backing datastore service) -> GetAppYAML(app_name=the
+  backing datastore service)
+expected_evidence:
+- container_error_log
+- permission_denied_confirmed
+- volume_permission_denied_error
+- security_context_uid

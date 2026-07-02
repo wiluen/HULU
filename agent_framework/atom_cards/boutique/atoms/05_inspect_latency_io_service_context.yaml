@@ -1,0 +1,32 @@
+atom_id: shared.inspect_latency_io_service_context
+name: inspect_latency_io_service_context
+intent: 'Inspect the latency- or I/O-affected service''s pod health, logs, dependency context, and relevant
+  configuration once to distinguish pod-network delay, artificial delay, file I/O code patterns, and ordinary
+  application failure.
+
+  '
+core_action: 'GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<service_name>,
+  output_wide=true) -> GetErrorLogs(namespace=<namespace>, service_name=<service_name>) -> GetRecentLogs(namespace=<namespace>,
+  service_name=<service_name>)
+
+  '
+optional_actions:
+- GetErrorLogs(namespace=<namespace>, service_name=<service_name>) -> GetRecentLogs(namespace=<namespace>,
+  service_name=<service_name>)
+- GetServiceDependencies(service_name=<service_name>) -> GetErrorLogs(namespace=<namespace>, service_name=<service_name>)
+- GetAppYAML(app_name=<service_name>)
+- DescribeResource(resource_type=pod, name=<pod_name>, namespace=<namespace>)
+expected_evidence:
+- affected_service
+- pod_health_status
+- pod_restart_count
+- pod_node_placement
+- error_log_pattern
+- recent_log_pattern
+- application_error_present
+- downstream_timeout_found
+- fixed_latency_pattern
+- filesystem_write_surge
+- connectivity_failure_pattern
+- code_level_performance_candidate
+- local_failure_excluded

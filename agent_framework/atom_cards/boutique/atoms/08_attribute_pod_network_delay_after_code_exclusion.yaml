@@ -1,0 +1,15 @@
+atom_id: shared.attribute_pod_network_delay_after_code_exclusion
+name: attribute_pod_network_delay_after_code_exclusion
+intent: 'Attribute remaining service latency to pod_network_delay after supported code-level and dependency
+  explanations are inspected and not found.
+
+  '
+core_action: GetServiceDependencies(service_name=<service_name>)
+optional_actions: []
+expected_evidence:
+- observed_latency_degradation
+- source_code_review_summary
+- no_supported_latency_code_defect
+- service_dependency_topology
+- no_visible_downstream_bottleneck
+- pod_network_delay_attributed

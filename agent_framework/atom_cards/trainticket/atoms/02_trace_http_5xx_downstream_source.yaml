@@ -1,0 +1,20 @@
+atom_id: shared.trace_http_5xx_downstream_source
+name: trace_http_5xx_downstream_source
+intent: 'Inspect entry-service logs and dependency context to identify which downstream service
+  produces the HTTP 5xx response or service-unavailable symptom.
+
+  '
+core_action: GetErrorLogs(namespace=<namespace>, service_name=<entry_service>)
+optional_actions:
+- GetRecentLogs(namespace=<namespace>, service_name=<entry_service>)
+- GetServiceDependencies(service_name=<entry_service>)
+- GetErrorLogs(namespace=<namespace>, service_name=<entry_service>) -> GetServiceDependencies(service_name=<entry_service>)
+expected_evidence:
+- entry_service_error_logs
+- downstream_failure_source
+- downstream_service_identified
+- suspected_downstream_service
+- service_instance_null
+- downstream_http_500
+- downstream_http_503
+- failure_source

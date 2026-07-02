@@ -1,0 +1,22 @@
+atom_id: shared.triage_performance_source
+name: triage_performance_source
+intent: 'Locate the affected service''s relevant source files and inspect the primary candidate code once
+  before selecting a specific artificial-delay, busy-loop, excessive-read, or excessive-write confirmation.
+
+  '
+core_action: 'ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=<candidate_source_file>)
+
+  '
+optional_actions:
+- ListCodeFiles(app_name=<service_name>)
+- ListCodeFiles(app_name=<failing_service>) -> GetSourceCode(app_name=<failing_service>, file_path=<candidate_source_file>)
+expected_evidence:
+- source_file_list
+- candidate_source_files
+- primary_source_file
+- source_code_pattern
+- artificial_delay_candidate
+- busy_loop_candidate
+- excessive_file_read_candidate
+- excessive_file_write_candidate
+- no_obvious_code_defect

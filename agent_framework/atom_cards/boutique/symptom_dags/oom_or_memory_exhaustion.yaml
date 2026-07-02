@@ -1,0 +1,39 @@
+system: boutique
+symptom_id: oom_or_memory_exhaustion
+name: oom or memory exhaustion
+description: Compiled symptom DAG for OOMKilled, exit code 137, and memory-exhaustion restarts. Shared
+  atoms collect the pod mechanism and evaluate Deployment resource configuration once. Distinct terminal
+  branches preserve insufficient memory-limit confirmation, code-level memory-leak confirmation, and excessive
+  file-read confirmation.
+surface_signals:
+- pod or container is OOMKilled
+- container exit code is 137
+- pod restarts after memory exhaustion
+- memory exhaustion is visible in pod status, events, or alerts
+- service restarts after memory pressure
+entry_atoms:
+- shared.locate_oom_affected_workload
+nodes:
+  shared.locate_oom_affected_workload:
+    atom_file: ../atoms/01_locate_oom_affected_workload.yaml
+    next:
+    - shared.inspect_memory_exhaustion_mechanism
+  shared.inspect_memory_exhaustion_mechanism:
+    atom_file: ../atoms/02_inspect_memory_exhaustion_mechanism.yaml
+    next:
+    - shared.evaluate_oom_resource_configuration
+  shared.evaluate_oom_resource_configuration:
+    atom_file: ../atoms/03_evaluate_oom_resource_configuration.yaml
+    next:
+    - shared.confirm_oom_limit_misconfiguration
+    - codedefect.confirm_memory_leak_code
+    - codedefect.confirm_excessive_file_reads_code
+  shared.confirm_oom_limit_misconfiguration:
+    atom_file: ../atoms/04_confirm_oom_limit_misconfiguration.yaml
+    next: []
+  codedefect.confirm_memory_leak_code:
+    atom_file: ../atoms/16_confirm_memory_leak_code.yaml
+    next: []
+  codedefect.confirm_excessive_file_reads_code:
+    atom_file: ../atoms/05_confirm_excessive_file_reads_code.yaml
+    next: []

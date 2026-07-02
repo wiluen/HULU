@@ -1,0 +1,2266 @@
+system: boutique
+fault_category: admission
+root_causes:
+  missing_service_account:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Establish admission/drop baseline and locate the affected
+        workload or missing pod/service layer.
+      merged_description: Check alerts, pods, services, and deployments to find the
+        abnormal workload layer under service disruption.
+      when_to_load:
+        hard:
+        - service availability disruption or partial service unreachability is reported
+        - baseline pod/service/deployment health is not yet established
+        soft:
+        - no active metric anomaly
+        - missing pod or zero-ready deployment may be present
+        negative:
+        - affected workload already identified
+        - baseline resource health already checked
+      precondition: A service availability symptom is reported and the affected workload/object
+        has not yet been localized.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services,
+        namespace=<namespace>)
+      alternative_paths:
+      - GetAlerts()
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetAlerts() ->
+        GetErrorLogs(namespace=<namespace>, service_name=<entrypoint_workload>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> GetAlerts() -> GetServiceDependencies(service_name=<entrypoint_workload>)
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetAlerts() ->
+        GetServiceDependencies(service_name=<entrypoint_workload>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      expected_evidence_output:
+      - alert_status
+      - resource_health_summary
+      - affected_workload
+      - missing_pod_or_zero_ready_deployment
+      candidate_decision_made:
+      - condition: Baseline checks identify or fail to exclude an abnormal workload
+          layer.
+        decision: Localized the investigation to a workload/service layer with missing
+          pods, zero-ready deployment, or unresolved unreachability; redirect to pinpoint
+          the failing dependency or creation failure.
+        evidence_output:
+        - alert_status
+        - resource_health_summary
+        - affected_workload
+        - missing_pod_or_zero_ready_deployment
+        source_atom_ids:
+        - gpt-5-ca-admission-case2_a1
+        - gpt-5-ca-admission-case3_a1
+        - gpt-5-ca-admission-case4_a1
+        - gpt-5-ca-admission-case6_a1
+        - deepseek-v3.2-admission-case5_a1
+        - gemini-2.5-pro-admission-case3_a1
+        - gpt-5-ca-admission-case5_a6
+        - deepseek-v3.2-admission-case1_a1
+        - deepseek-v3.2-admission-case1_a2
+        - deepseek-v3.2-admission-case2_a1
+        - deepseek-v3.2-admission-case6_a1
+        - gemini-2.5-pro-admission-case1_a1
+      quality: clean
+      quality_note: Manual merge of baseline discovery atoms across alert, pod, service,
+        and deployment checks.
+      source_atom_ids:
+      - gpt-5-ca-admission-case2_a1
+      - gpt-5-ca-admission-case3_a1
+      - gpt-5-ca-admission-case4_a1
+      - gpt-5-ca-admission-case6_a1
+      - deepseek-v3.2-admission-case5_a1
+      - gemini-2.5-pro-admission-case3_a1
+      - gpt-5-ca-admission-case5_a6
+      - deepseek-v3.2-admission-case1_a1
+      - deepseek-v3.2-admission-case1_a2
+      - deepseek-v3.2-admission-case2_a1
+      - deepseek-v3.2-admission-case6_a1
+      - gemini-2.5-pro-admission-case1_a1
+    - merged_id: m2
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the failing downstream dependency from logs, dependency
+        graph, or connectivity tests.
+      merged_description: Use entrypoint logs, dependency mapping, and connectivity
+        checks to identify which downstream service is unreachable.
+      when_to_load:
+        hard:
+        - baseline checks do not fully explain the service disruption
+        - failing downstream dependency is not yet identified
+        soft:
+        - connection refused or context canceled errors
+        - dependency graph available
+        - initial pod/service inventory inconclusive
+        negative:
+        - failing downstream service already identified
+      precondition: Service disruption persists after baseline checks, and the specific
+        failing dependency is still unknown.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=<entrypoint_workload>)
+      alternative_paths:
+      - GetServiceDependencies(service_name=<entrypoint_workload>)
+      - GetErrorLogs(namespace=<namespace>, service_name=<target_workload>)
+      - CheckServiceConnectivity(service_name=<target_workload>, port=9555, namespace=<namespace>)
+        -> CheckServiceConnectivity(service_name=<target_workload>, port=7000, namespace=<namespace>)
+      expected_evidence_output:
+      - failing_dependency_target
+      - connection_error_pattern
+      - service_connectivity_status
+      candidate_decision_made:
+      - condition: Runtime or connectivity evidence points to a particular downstream
+          service.
+        decision: Localized the failure to a downstream service or dependency; redirect
+          to inspect endpoints, pods, and deployment readiness for that service.
+        evidence_output:
+        - failing_dependency_target
+        - connection_error_pattern
+        - service_connectivity_status
+        source_atom_ids:
+        - gpt-5-ca-admission-case2_a3
+        - deepseek-v3.2-admission-case4_a2
+        - gpt-5-ca-admission-case5_a4
+        - gpt-5-ca-admission-case5_a8
+        - deepseek-v3.2-admission-case4_a3
+      quality: clean
+      quality_note: Manual merge of dependency/log/connectivity localization atoms.
+      source_atom_ids:
+      - gpt-5-ca-admission-case2_a3
+      - deepseek-v3.2-admission-case4_a2
+      - gpt-5-ca-admission-case5_a4
+      - gpt-5-ca-admission-case5_a8
+      - deepseek-v3.2-admission-case4_a3
+    - merged_id: m3
+      action_verb: verify
+      atom_type: diagnostic_step
+      diagnostic_intent: Verify service endpoints and routing configuration while
+        locating missing backend pods.
+      merged_description: Inspect Service endpoints, selectors, labels, and port mapping
+        to distinguish service misconfiguration from missing backend pods.
+      when_to_load:
+        hard:
+        - a specific service is suspected unreachable
+        - endpoint or routing configuration has not been checked
+        soft:
+        - connection refused errors
+        - empty endpoints suspected
+        - selector or port mismatch is a possible alternative
+        negative:
+        - endpoint and service routing status already verified
+      precondition: A downstream service has been localized, but it is unclear whether
+        the failure is service routing or missing backend pods.
+      primary_path: DescribeResource(resource_type=service, name=<target_workload>,
+        namespace=<namespace>) -> DescribeResource(resource_type=service, name=<target_workload>,
+        namespace=<namespace>) -> DescribeResource(resource_type=service, name=<entrypoint_workload>,
+        namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=service, name=<target_workload>, namespace=<namespace>)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      - DescribeResource(resource_type=service, name=<target_workload>, namespace=<namespace>)
+      - GetResources(resource_type=deployments, namespace=<namespace>)
+      - DescribeResource(resource_type=service, name=<target_workload>, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, show_labels=true)
+      - DescribeResource(resource_type=service, name=<entrypoint_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=service, name=<target_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=service, name=<entrypoint_external_service>,
+        namespace=<namespace>)
+      expected_evidence_output:
+      - service_endpoint_status
+      - selector_match_status
+      - service_port_mapping
+      - missing_endpoints
+      candidate_decision_made:
+      - condition: Service endpoint/routing evidence is obtained for the localized
+          service.
+        decision: Either excluded selector/port misconfiguration or localized the
+          symptom to empty endpoints and missing backend pods; redirect to deployment
+          and pod creation evidence.
+        evidence_output:
+        - service_endpoint_status
+        - selector_match_status
+        - service_port_mapping
+        - missing_endpoints
+        source_atom_ids:
+        - gpt-5-ca-admission-case6_a3
+        - gpt-5-ca-admission-case2_a4
+        - gpt-5-ca-admission-case4_a2
+        - gpt-5-ca-admission-case6_a4
+        - gpt-5-ca-admission-case5_a9
+        - gpt-5-ca-admission-case5_a2
+        - gpt-5-ca-admission-case5_a3
+        - gpt-5-ca-admission-case5_a5
+        - gpt-5-ca-admission-case5_a7
+      quality: clean
+      quality_note: Manual merge of endpoint inspection and service routing exclusion
+        atoms.
+      source_atom_ids:
+      - gpt-5-ca-admission-case6_a3
+      - gpt-5-ca-admission-case2_a4
+      - gpt-5-ca-admission-case4_a2
+      - gpt-5-ca-admission-case6_a4
+      - gpt-5-ca-admission-case5_a9
+      - gpt-5-ca-admission-case5_a2
+      - gpt-5-ca-admission-case5_a3
+      - gpt-5-ca-admission-case5_a5
+      - gpt-5-ca-admission-case5_a7
+    - merged_id: m4
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Confirm the workload has missing pods or zero ready replicas,
+        indicating pod creation failure.
+      merged_description: Check pods and deployment readiness for the localized workload
+        to establish that pod creation is failing.
+      when_to_load:
+        hard:
+        - localized service has empty endpoints or unavailable backend
+        - pod/deployment readiness for that workload is unknown
+        soft:
+        - no pods found for service selector
+        - deployment has zero ready replicas
+        negative:
+        - backend pods are running and ready
+      precondition: A failing service or workload has been localized, and backend
+        pod availability must be verified.
+      primary_path: GetResources(resource_type=deployments, namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=deployments, namespace=<namespace>, name=<target_workload>)
+      - GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> GetResources(resource_type=deployments, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=pods, namespace=<namespace>, show_labels=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>,
+        output_wide=true)
+      - DescribeResource(resource_type=service, name=<target_workload>, namespace=<namespace>)
+        -> GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>,
+        show_labels=true) -> GetResources(resource_type=pods, namespace=<namespace>,
+        show_labels=true) -> GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetResources(resource_type=deployments, namespace=<namespace>, name=<entrypoint_workload>)
+        -> GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<entrypoint_workload>)
+      expected_evidence_output:
+      - pod_existence_status
+      - deployment_readiness
+      - pod_creation_failure_indicator
+      candidate_decision_made:
+      - condition: Pod/deployment evidence shows missing pods or zero ready replicas.
+        decision: Localized to pod creation failure for the workload; redirect to
+          inspect deployment/ReplicaSet admission events and pod template details.
+        evidence_output:
+        - pod_existence_status
+        - deployment_readiness
+        - pod_creation_failure_indicator
+        source_atom_ids:
+        - gpt-5-ca-admission-case5_a10
+        - deepseek-v3.2-admission-case4_a5
+        - deepseek-v3.2-admission-case5_a2
+        - gpt-5-ca-admission-case4_a3
+        - deepseek-v3.2-admission-case4_a4
+        - gemini-2.5-pro-admission-case2_a2
+        - gemini-2.5-pro-admission-case6_a2
+      quality: clean
+      quality_note: Manual merge of missing pod and zero-ready deployment localization
+        atoms.
+      source_atom_ids:
+      - gpt-5-ca-admission-case5_a10
+      - deepseek-v3.2-admission-case4_a5
+      - deepseek-v3.2-admission-case5_a2
+      - gpt-5-ca-admission-case4_a3
+      - deepseek-v3.2-admission-case4_a4
+      - gemini-2.5-pro-admission-case2_a2
+      - gemini-2.5-pro-admission-case6_a2
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect deployment or ReplicaSet events to classify the pod
+        creation failure reason.
+      merged_description: Describe the failing deployment or associated ReplicaSet
+        to extract admission failure events and referenced ServiceAccount evidence.
+      when_to_load:
+        hard:
+        - workload has zero ready replicas or no pods
+        - pod creation failure reason is unknown
+        soft:
+        - ReplicaFailure or FailedCreate condition
+        - pod template references a ServiceAccount
+        negative:
+        - creation failure reason already classified
+      precondition: A workload pod creation failure has been localized, but the admission
+        failure reason has not been determined.
+      primary_path: DescribeResource(resource_type=deployment, name=<target_workload>,
+        namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=deployment, name=<entrypoint_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - GetAppYAML(app_name=<target_workload>)
+      - GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> GetResources(resource_type=replicasets, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - GetResources(resource_type=replicasets, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> GetResources(resource_type=replicasets, namespace=<namespace>)
+      expected_evidence_output:
+      - admission_failure_reason
+      - replicaset_creation_errors
+      - service_account_name
+      - suspected_missing_service_account
+      candidate_decision_made:
+      - condition: Admission events or pod template evidence mention ServiceAccount
+          lookup failure or reference.
+        decision: Suspected missing ServiceAccount as the pod creation failure reason;
+          redirect to verify the referenced ServiceAccount exists.
+        evidence_output:
+        - admission_failure_reason
+        - replicaset_creation_errors
+        - service_account_name
+        - suspected_missing_service_account
+        source_atom_ids:
+        - gpt-5-ca-admission-case2_a5
+        - gpt-5-ca-admission-case4_a4
+        - gpt-5-ca-admission-case5_a11
+        - deepseek-v3.2-admission-case1_a3
+        - deepseek-v3.2-admission-case2_a2
+        - deepseek-v3.2-admission-case4_a6
+        - deepseek-v3.2-admission-case4_a8
+        - deepseek-v3.2-admission-case5_a3
+        - deepseek-v3.2-admission-case6_a2
+        - gemini-2.5-pro-admission-case1_a2
+        - gemini-2.5-pro-admission-case6_a3
+        - deepseek-v3.2-admission-case4_a7
+      quality: clean
+      quality_note: Manual merge of deployment/ReplicaSet event inspection atoms for
+        missing ServiceAccount classification.
+      source_atom_ids:
+      - gpt-5-ca-admission-case2_a5
+      - gpt-5-ca-admission-case4_a4
+      - gpt-5-ca-admission-case5_a11
+      - deepseek-v3.2-admission-case1_a3
+      - deepseek-v3.2-admission-case2_a2
+      - deepseek-v3.2-admission-case4_a6
+      - deepseek-v3.2-admission-case4_a8
+      - deepseek-v3.2-admission-case5_a3
+      - deepseek-v3.2-admission-case6_a2
+      - gemini-2.5-pro-admission-case1_a2
+      - gemini-2.5-pro-admission-case6_a3
+      - deepseek-v3.2-admission-case4_a7
+    - merged_id: m6
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether the workload references a ServiceAccount
+        that does not exist.
+      merged_description: Compare the workload ServiceAccount reference with namespace
+        ServiceAccounts and admission errors to confirm the missing ServiceAccount
+        root cause.
+      when_to_load:
+        hard:
+        - pod creation failure is localized
+        - events or pod template indicate a ServiceAccount reference
+        - ServiceAccount existence has not been verified
+        soft:
+        - serviceaccount not found or forbidden admission error
+        - ReplicaSet FailedCreate event
+        negative:
+        - ServiceAccount existence already confirmed or excluded
+        - root cause already identified
+      precondition: Admission evidence suggests the workload references a ServiceAccount;
+        decisive existence verification is still needed.
+      primary_path: GetResources(resource_type=serviceaccounts, namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=serviceaccounts, namespace=<namespace>) -> GetAppYAML(app_name=<target_workload>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> GetResources(resource_type=serviceaccounts, namespace=<namespace>) -> GetResources(resource_type=resourcequotas,
+        namespace=<namespace>)
+      - GetResources(resource_type=serviceaccounts, namespace=<namespace>) -> GetAppYAML(app_name=<target_workload>)
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - GetResources(resource_type=deployments, namespace=<namespace>) -> DescribeResource(resource_type=deployment,
+        name=<target_workload>, namespace=<namespace>) -> DescribeResource(resource_type=replicaset,
+        name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - GetResources(resource_type=deployments, namespace=<namespace>) -> GetAppYAML(app_name=<target_workload>)
+      - GetAppYAML(app_name=<entrypoint_workload>)
+      - GetResources(resource_type=serviceaccounts, namespace=<namespace>) -> GetAppYAML(app_name=<target_workload>)
+      - GetAppYAML(app_name=<target_workload>) -> GetResources(resource_type=serviceaccounts,
+        namespace=<namespace>, name=<referenced_service_account>)
+      expected_evidence_output:
+      - service_account_reference
+      - existing_service_accounts
+      - missing_service_account_confirmed
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: The referenced ServiceAccount is absent from namespace ServiceAccounts
+          or explicitly reported missing by admission events.
+        decision: Confirmed missing ServiceAccount blocks pod creation; root cause
+          is missing_service_account.
+        evidence_output:
+        - service_account_reference
+        - existing_service_accounts
+        - missing_service_account_confirmed
+        - root_cause_confirmation
+        source_atom_ids:
+        - gpt-5-ca-admission-case2_a6
+        - deepseek-v3.2-admission-case1_a4
+        - deepseek-v3.2-admission-case3_a3
+        - deepseek-v3.2-admission-case4_a9
+        - gemini-2.5-pro-admission-case1_a3
+        - gemini-2.5-pro-admission-case2_a3
+        - gemini-2.5-pro-admission-case3_a4
+        - gemini-2.5-pro-admission-case6_a4
+        - gpt-5-ca-admission-case3_a3
+        - gpt-5-ca-admission-case6_a5
+        - deepseek-v3.2-admission-case2_a3
+        - deepseek-v3.2-admission-case3_a2
+      quality: clean
+      quality_note: Manual merge of decisive ServiceAccount existence verification
+        atoms.
+      source_atom_ids:
+      - gpt-5-ca-admission-case2_a6
+      - deepseek-v3.2-admission-case1_a4
+      - deepseek-v3.2-admission-case3_a3
+      - deepseek-v3.2-admission-case4_a9
+      - gemini-2.5-pro-admission-case1_a3
+      - gemini-2.5-pro-admission-case2_a3
+      - gemini-2.5-pro-admission-case3_a4
+      - gemini-2.5-pro-admission-case6_a4
+      - gpt-5-ca-admission-case3_a3
+      - gpt-5-ca-admission-case6_a5
+      - deepseek-v3.2-admission-case2_a3
+      - deepseek-v3.2-admission-case3_a2
+  namespace_cpu_quota_exceeded:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the affected workload or downstream service under
+        the reported service disruption.
+      merged_description: Use baseline resource checks, entrypoint logs, dependency
+        mapping, and connectivity tests to identify the unreachable service or zero-ready
+        deployment.
+      when_to_load:
+        hard:
+        - service availability disruption or partial service unreachability is reported
+        - failing workload or downstream service is not yet identified
+        soft:
+        - connection refused errors
+        - no active metric anomaly
+        - pod list missing an expected workload
+        negative:
+        - failing workload already identified
+      precondition: A service disruption is reported and the affected workload/dependency
+        has not yet been localized.
+      primary_path: GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>,
+        output_wide=true) -> GetResources(resource_type=deployments, namespace=<namespace>)
+      alternative_paths:
+      - GetErrorLogs(namespace=<namespace>, service_name=<entrypoint_workload>)
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services,
+        namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>) -> GetResources(resource_type=deployments,
+        namespace=<namespace>)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>)
+      - GetServiceDependencies(service_name=<entrypoint_workload>) -> GetErrorLogs(namespace=<namespace>,
+        service_name=<target_workload>) -> GetErrorLogs(namespace=<namespace>, service_name=<target_workload>)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      - GetErrorLogs(namespace=<namespace>, service_name=<entrypoint_workload>) ->
+        GetResources(resource_type=deployments, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services,
+        namespace=<namespace>) -> GetServiceDependencies(service_name=<entrypoint_workload>)
+        -> GetErrorLogs(namespace=<namespace>, service_name=<entrypoint_workload>)
+      - GetServiceDependencies(service_name=<entrypoint_workload>) -> CheckServiceConnectivity(service_name=<target_workload>,
+        port=5000, namespace=<namespace>)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>) ->
+        GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>, show_labels=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetResources(resource_type=deployments, namespace=<namespace>) -> DescribeResource(resource_type=deployment,
+        name=<target_workload>, namespace=<namespace>) -> GetResources(resource_type=pods,
+        namespace=<namespace>, label_selector=app=<target_workload>)
+      - GetServiceDependencies(service_name=<entrypoint_workload>)
+      - CheckServiceConnectivity(service_name=<target_workload>, port=9555, namespace=<namespace>)
+        -> CheckServiceConnectivity(service_name=<target_workload>, port=8080, namespace=<namespace>)
+        -> CheckServiceConnectivity(service_name=<target_workload>, port=7070, namespace=<namespace>)
+        -> CheckServiceConnectivity(service_name=<target_workload>, port=5000, namespace=<namespace>)
+      expected_evidence_output:
+      - resource_health_summary
+      - unreachable_service
+      - affected_deployment
+      - connection_refused_evidence
+      candidate_decision_made:
+      - condition: Baseline, log, or connectivity evidence identifies the affected
+          service/workload.
+        decision: Localized the disruption to an unreachable downstream service or
+          deployment with missing/zero-ready pods; redirect to check configuration
+          and pod creation status.
+        evidence_output:
+        - resource_health_summary
+        - unreachable_service
+        - affected_deployment
+        - connection_refused_evidence
+        source_atom_ids:
+        - qwen3.5-plus-admission-case14_a1
+        - gpt-5-ca-admission-case14_a1
+        - deepseek-v3.2-admission-case12_a1
+        - deepseek-v3.2-admission-case13_a1
+        - deepseek-v3.2-admission-case14_a1
+        - deepseek-v3.2-admission-case15_a1
+        - deepseek-v3.2-admission-case16_a1
+        - gemini-2.5-pro-admission-case16_a1
+        - qwen3.5-plus-admission-case14_a2
+        - qwen3.5-plus-admission-case14_a3
+        - gpt-5-ca-admission-case12_a4
+        - gpt-5-ca-admission-case13_a2
+        - gpt-5-ca-admission-case15_a1
+        - gemini-2.5-pro-admission-case16_a2
+        - gemini-2.5-pro-admission-case12_a1
+        - gemini-2.5-pro-admission-case15_a1
+        - deepseek-v3.2-admission-case15_a2
+        - deepseek-v3.2-admission-case16_a2
+        - deepseek-v3.2-admission-case16_a3
+      quality: clean
+      quality_note: Manual merge of baseline and dependency localization atoms for
+        CPU quota cases.
+      source_atom_ids:
+      - qwen3.5-plus-admission-case14_a1
+      - gpt-5-ca-admission-case14_a1
+      - deepseek-v3.2-admission-case12_a1
+      - deepseek-v3.2-admission-case13_a1
+      - deepseek-v3.2-admission-case14_a1
+      - deepseek-v3.2-admission-case15_a1
+      - deepseek-v3.2-admission-case16_a1
+      - gemini-2.5-pro-admission-case16_a1
+      - qwen3.5-plus-admission-case14_a2
+      - qwen3.5-plus-admission-case14_a3
+      - gpt-5-ca-admission-case12_a4
+      - gpt-5-ca-admission-case13_a2
+      - gpt-5-ca-admission-case15_a1
+      - gemini-2.5-pro-admission-case16_a2
+      - gemini-2.5-pro-admission-case12_a1
+      - gemini-2.5-pro-admission-case15_a1
+      - deepseek-v3.2-admission-case15_a2
+      - deepseek-v3.2-admission-case16_a2
+      - deepseek-v3.2-admission-case16_a3
+    - merged_id: m2
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Exclude service, port, routing, or workload YAML misconfiguration
+        as the immediate cause.
+      merged_description: Inspect service/deployment configuration, endpoints, and
+        port alignment before focusing on admission or quota causes.
+      when_to_load:
+        hard:
+        - affected workload or service has been localized
+        - service/routing/configuration mismatch has not been excluded
+        soft:
+        - connection refused errors
+        - service exists but backend availability is uncertain
+        negative:
+        - service and workload configuration already verified
+      precondition: The failing service or workload is known, but service/configuration
+        mismatch remains a possible explanation.
+      primary_path: GetAppYAML(app_name=<target_workload>) -> GetAppYAML(app_name=<target_workload>)
+        -> GetAppYAML(app_name=<entrypoint_workload>)
+      alternative_paths:
+      - GetAppYAML(app_name=<target_workload>)
+      - GetAppYAML(app_name=<target_workload>)
+      - GetAppYAML(app_name=<target_workload>)
+      - DescribeResource(resource_type=service, name=<entrypoint_workload>, namespace=<namespace>)
+        -> GetAppYAML(app_name=<entrypoint_workload>)
+      expected_evidence_output:
+      - service_endpoint_availability
+      - port_mapping_match
+      - workload_yaml_summary
+      - misconfiguration_excluded
+      candidate_decision_made:
+      - condition: Configuration and routing evidence does not explain the failure.
+        decision: Excluded obvious service routing, port mapping, or workload YAML
+          misconfiguration; redirect to pod creation/admission failure evidence.
+        evidence_output:
+        - service_endpoint_availability
+        - port_mapping_match
+        - workload_yaml_summary
+        - misconfiguration_excluded
+        source_atom_ids:
+        - gpt-5-ca-admission-case12_a3
+        - gpt-5-ca-admission-case15_a2
+        - gpt-5-ca-admission-case14_a4
+        - gpt-5-ca-admission-case12_a5
+        - gpt-5-ca-admission-case14_a2
+      quality: clean
+      quality_note: Manual merge of configuration and routing exclusion atoms.
+      source_atom_ids:
+      - gpt-5-ca-admission-case12_a3
+      - gpt-5-ca-admission-case15_a2
+      - gpt-5-ca-admission-case14_a4
+      - gpt-5-ca-admission-case12_a5
+      - gpt-5-ca-admission-case14_a2
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect deployment and ReplicaSet evidence to identify the
+        exact pod creation admission failure.
+      merged_description: Inspect deployment conditions, ReplicaSet events, and pod
+        creation status to classify quota-related admission failure.
+      when_to_load:
+        hard:
+        - deployment has zero ready replicas or missing pods
+        - pod creation failure reason is unknown
+        soft:
+        - ReplicaFailure or FailedCreate condition
+        - associated ReplicaSet is known
+        negative:
+        - admission failure reason already identified
+      precondition: The affected workload has missing pods or zero ready replicas,
+        and the admission failure reason must be classified.
+      primary_path: DescribeResource(resource_type=deployment, name=<target_workload>,
+        namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=deployments, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - GetResources(resource_type=replicasets, namespace=<namespace>) -> DescribeResource(resource_type=replicaset,
+        name=<target_replicaset>, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=<target_pod>, namespace=<namespace>)
+        -> GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>,
+        output_wide=true) -> GetResources(resource_type=deployments, namespace=<namespace>,
+        name=<target_workload>) -> DescribeResource(resource_type=deployment, name=<target_workload>,
+        namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>,
+        output_wide=true) -> GetResources(resource_type=deployments, namespace=<namespace>,
+        label_selector=app=<target_workload>)
+      - GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> GetResources(resource_type=deployments, namespace=<namespace>, name=<target_workload>)
+      expected_evidence_output:
+      - deployment_condition_failure
+      - associated_replicaset_name
+      - admission_failure_reason
+      - quota_type_exceeded
+      candidate_decision_made:
+      - condition: Deployment or ReplicaSet events expose FailedCreate/admission failure
+          evidence.
+        decision: Localized the pod creation failure to an admission quota issue,
+          often explicitly indicating CPU request quota exceeded; redirect to verify
+          quota or rule out alternatives.
+        evidence_output:
+        - deployment_condition_failure
+        - associated_replicaset_name
+        - admission_failure_reason
+        - quota_type_exceeded
+        source_atom_ids:
+        - gpt-5-ca-admission-case12_a7
+        - gpt-5-ca-admission-case14_a5
+        - deepseek-v3.2-admission-case12_a2
+        - deepseek-v3.2-admission-case13_a2
+        - deepseek-v3.2-admission-case14_a2
+        - gemini-2.5-pro-admission-case12_a2
+        - gemini-2.5-pro-admission-case15_a2
+        - gemini-2.5-pro-admission-case16_a4
+        - gpt-5-ca-admission-case13_a3
+        - deepseek-v3.2-admission-case13_a3
+        - deepseek-v3.2-admission-case14_a3
+        - deepseek-v3.2-admission-case16_a5
+        - qwen3.5-plus-admission-case14_a4
+        - gpt-5-ca-admission-case12_a6
+        - gpt-5-ca-admission-case14_a3
+        - gpt-5-ca-admission-case15_a3
+        - deepseek-v3.2-admission-case16_a4
+        - gemini-2.5-pro-admission-case16_a3
+      quality: clean
+      quality_note: Manual merge of deployment/ReplicaSet admission failure classifier
+        atoms.
+      source_atom_ids:
+      - gpt-5-ca-admission-case12_a7
+      - gpt-5-ca-admission-case14_a5
+      - deepseek-v3.2-admission-case12_a2
+      - deepseek-v3.2-admission-case13_a2
+      - deepseek-v3.2-admission-case14_a2
+      - gemini-2.5-pro-admission-case12_a2
+      - gemini-2.5-pro-admission-case15_a2
+      - gemini-2.5-pro-admission-case16_a4
+      - gpt-5-ca-admission-case13_a3
+      - deepseek-v3.2-admission-case13_a3
+      - deepseek-v3.2-admission-case14_a3
+      - deepseek-v3.2-admission-case16_a5
+      - qwen3.5-plus-admission-case14_a4
+      - gpt-5-ca-admission-case12_a6
+      - gpt-5-ca-admission-case14_a3
+      - gpt-5-ca-admission-case15_a3
+      - deepseek-v3.2-admission-case16_a4
+      - gemini-2.5-pro-admission-case16_a3
+    - merged_id: m4
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Exclude alternative pod creation blockers such as node capacity
+        shortage or missing ServiceAccount.
+      merged_description: Check cluster/node capacity or ServiceAccount existence
+        when the trace uses those checks before quota confirmation.
+      when_to_load:
+        hard:
+        - pod creation failure has been found
+        - alternative non-quota blockers have not been excluded
+        soft:
+        - node capacity or ServiceAccount was raised as a possible cause
+        negative:
+        - alternative blockers already excluded
+      precondition: Pod creation failure is localized, but node capacity or missing
+        ServiceAccount may still be an alternative explanation in the trace.
+      primary_path: GetClusterConfiguration()
+      alternative_paths:
+      - GetResources(resource_type=serviceaccounts, namespace=<namespace>)
+      expected_evidence_output:
+      - cluster_resource_capacity
+      - node_cpu_capacity_sufficient
+      - serviceaccount_status
+      - alternative_blocker_excluded
+      candidate_decision_made:
+      - condition: Node capacity or ServiceAccount evidence is checked as an alternative
+          explanation.
+        decision: Excluded node CPU capacity shortage or missing ServiceAccount as
+          the primary cause; continue to namespace CPU quota verification.
+        evidence_output:
+        - cluster_resource_capacity
+        - node_cpu_capacity_sufficient
+        - serviceaccount_status
+        - alternative_blocker_excluded
+        source_atom_ids:
+        - qwen3.5-plus-admission-case14_a5
+        - gemini-2.5-pro-admission-case16_a5
+        - deepseek-v3.2-admission-case13_a5
+      quality: clean
+      quality_note: Manual merge of alternative blocker exclusion atoms.
+      source_atom_ids:
+      - qwen3.5-plus-admission-case14_a5
+      - gemini-2.5-pro-admission-case16_a5
+      - deepseek-v3.2-admission-case13_a5
+    - merged_id: m5
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether namespace CPU request quota is exhausted
+        and blocking pod creation.
+      merged_description: Verify ResourceQuota status or explicit ReplicaSet admission
+        events showing CPU request quota exceeded.
+      when_to_load:
+        hard:
+        - pod creation failure or FailedCreate event is observed
+        - CPU quota exceeded is indicated or suspected
+        - namespace quota status has not been verified
+        soft:
+        - events mention exceeded quota for CPU requests
+        - node capacity has been ruled out
+        negative:
+        - CPU quota already verified
+        - root cause already diagnosed
+      precondition: Admission events or pod creation failure suggest CPU quota exhaustion,
+        and decisive quota evidence is needed.
+      primary_path: GetResources(resource_type=resourcequotas, namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - GetResources(resource_type=resourcequotas, namespace=<namespace>) -> DescribeResource(resource_type=resourcequota,
+        name=<resource_quota>, namespace=<namespace>)
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=resourcequota, name=<resource_quota>, namespace=<namespace>)
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      expected_evidence_output:
+      - namespace_quota_status
+      - cpu_quota_exhausted
+      - quota_exceeded_evidence
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: ResourceQuota or ReplicaSet event evidence shows CPU request quota
+          is exhausted or exceeded.
+        decision: Confirmed namespace CPU quota exhaustion blocks pod creation; root
+          cause is namespace_cpu_quota_exceeded.
+        evidence_output:
+        - namespace_quota_status
+        - cpu_quota_exhausted
+        - quota_exceeded_evidence
+        - root_cause_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-admission-case13_a4
+        - deepseek-v3.2-admission-case12_a4
+        - deepseek-v3.2-admission-case16_a6
+        - qwen3.5-plus-admission-case14_a6
+        - gpt-5-ca-admission-case12_a8
+        - gpt-5-ca-admission-case14_a6
+        - gpt-5-ca-admission-case15_a4
+        - deepseek-v3.2-admission-case13_a6
+        - deepseek-v3.2-admission-case15_a3
+        - gemini-2.5-pro-admission-case12_a3
+        - gemini-2.5-pro-admission-case15_a3
+        - gemini-2.5-pro-admission-case16_a6
+      quality: clean
+      quality_note: Manual merge of decisive CPU ResourceQuota confirmation atoms.
+      source_atom_ids:
+      - deepseek-v3.2-admission-case13_a4
+      - deepseek-v3.2-admission-case12_a4
+      - deepseek-v3.2-admission-case16_a6
+      - qwen3.5-plus-admission-case14_a6
+      - gpt-5-ca-admission-case12_a8
+      - gpt-5-ca-admission-case14_a6
+      - gpt-5-ca-admission-case15_a4
+      - deepseek-v3.2-admission-case13_a6
+      - deepseek-v3.2-admission-case15_a3
+      - gemini-2.5-pro-admission-case12_a3
+      - gemini-2.5-pro-admission-case15_a3
+      - gemini-2.5-pro-admission-case16_a6
+  namespace_memory_quota_exceeded:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Check initial pod, service, and alert status to detect unhealthy
+        workloads or missing pods, and locate a failing deployment.
+      merged_description: List pods and services, verify selectors, check cluster-wide
+        alerts, and identify any deployment with zero ready replicas.
+      when_to_load:
+        hard:
+        - service availability disruption reported
+        - initial pod/service health, selector matching, and cluster-wide alert status
+          not yet checked
+        - affected workload not yet identified
+        soft:
+        - full service disruption
+        - partial service unreachability
+        negative:
+        - pod/service health and selector matching already verified and alert status
+          already checked
+        - affected workload already identified
+      precondition: Service disruption reported; no baseline checks performed.
+      primary_path: GetAlerts()
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services,
+        namespace=<namespace>, output_wide=true) -> GetResources(resource_type=pods,
+        namespace=<namespace>, show_labels=true)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>) -> GetResources(resource_type=pods,
+        namespace=<namespace>, label_selector=app=<target_workload>)
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services,
+        namespace=<namespace>) -> GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>) -> GetResources(resource_type=pods,
+        namespace=<namespace>, label_selector=app=<target_workload>)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      expected_evidence_output:
+      - pod_health_summary
+      - service_inventory
+      - selector_match_verification
+      - alert_status
+      - affected_workload
+      - deployment_ready_replicas
+      candidate_decision_made:
+      - condition: All pods Running, all services defined, selectors match, no active
+          alerts found
+        decision: initial_health_check_result=no_immediate_anomalies_found
+        evidence_output:
+        - initial_health_check_result
+        source_atom_ids:
+        - gpt-5-ca-admission-case24_a1
+        - gpt-5-ca-admission-case25_a1
+        - gemini-2.5-pro-admission-case24_a1
+        - deepseek-v3.2-admission-case23_a1
+        - deepseek-v3.2-admission-case26_a1
+        - deepseek-v3.2-admission-case22_a1
+        - deepseek-v3.2-admission-case23_a2
+        - deepseek-v3.2-admission-case24_a1
+        - deepseek-v3.2-admission-case25_a1
+        - deepseek-v3.2-admission-case26_a2
+      - condition: No active metric anomalies detected
+        decision: alert_status=no_active_alerts
+        evidence_output:
+        - alert_status
+        source_atom_ids:
+        - gpt-5-ca-admission-case24_a1
+        - gpt-5-ca-admission-case25_a1
+        - gemini-2.5-pro-admission-case24_a1
+        - deepseek-v3.2-admission-case23_a1
+        - deepseek-v3.2-admission-case26_a1
+        - deepseek-v3.2-admission-case22_a1
+        - deepseek-v3.2-admission-case23_a2
+        - deepseek-v3.2-admission-case24_a1
+        - deepseek-v3.2-admission-case25_a1
+        - deepseek-v3.2-admission-case26_a2
+      - condition: A deployment with zero ready replicas and missing pods is found
+        decision: affected_workload_identified, redirect to inspect deployment creation
+          failure events
+        evidence_output:
+        - affected_workload_identified
+        source_atom_ids:
+        - gpt-5-ca-admission-case24_a1
+        - gpt-5-ca-admission-case25_a1
+        - gemini-2.5-pro-admission-case24_a1
+        - deepseek-v3.2-admission-case23_a1
+        - deepseek-v3.2-admission-case26_a1
+        - deepseek-v3.2-admission-case22_a1
+        - deepseek-v3.2-admission-case23_a2
+        - deepseek-v3.2-admission-case24_a1
+        - deepseek-v3.2-admission-case25_a1
+        - deepseek-v3.2-admission-case26_a2
+      quality: clean
+      quality_note: Single intermediate atom; no further merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case24_a1
+      - gpt-5-ca-admission-case25_a1
+      - gemini-2.5-pro-admission-case24_a1
+      - deepseek-v3.2-admission-case23_a1
+      - deepseek-v3.2-admission-case26_a1
+      - deepseek-v3.2-admission-case22_a1
+      - deepseek-v3.2-admission-case23_a2
+      - deepseek-v3.2-admission-case24_a1
+      - deepseek-v3.2-admission-case25_a1
+      - deepseek-v3.2-admission-case26_a2
+    - merged_id: m2
+      action_verb: analyze
+      atom_type: discovery
+      diagnostic_intent: Analyze entrypoint workload error logs to identify the downstream
+        service causing connection errors.
+      merged_description: Retrieve entrypoint workload error logs to find connection
+        failure patterns and resolve the target service by IP and port.
+      when_to_load:
+        hard:
+        - initial health checks normal
+        - service disruption persists
+        - downstream failure needs identification
+        soft: []
+        negative:
+        - downstream service already identified
+      precondition: Pods and services appear healthy but disruption continues.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=<entrypoint_workload>)
+      alternative_paths:
+      - GetErrorLogs(namespace=<namespace>, service_name=<entrypoint_workload>) ->
+        GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      expected_evidence_output:
+      - failing_downstream_service
+      - connection_error_pattern
+      - affected_service_ip
+      candidate_decision_made:
+      - condition: Connection refused errors to a specific service IP found
+        decision: downstream_service_identified, redirect to inspect target workload
+        evidence_output:
+        - downstream_service_identified
+        source_atom_ids:
+        - gpt-5-ca-admission-case24_a3
+        - gemini-2.5-pro-admission-case24_a2
+      quality: clean
+      quality_note: Single intermediate atom; no further merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case24_a3
+      - gemini-2.5-pro-admission-case24_a2
+    - merged_id: m3
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Inspect the failing service for pod health and logs to understand
+        why it is refusing connections.
+      merged_description: Check error logs of the failing service and search for its
+        pods using label selector.
+      when_to_load:
+        hard:
+        - a downstream service is identified as failing or refusing connections
+        - the service object exists
+        - pod status and logs for this service not yet inspected
+        soft: []
+        negative:
+        - pod existence already verified for the service
+      precondition: Entrypoint workload logs indicate target workload refusing connections,
+        and the service object exists.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=<target_workload>)
+        -> GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+      alternative_paths: []
+      expected_evidence_output:
+      - missing_pods_indicator
+      - service_log_status
+      candidate_decision_made:
+      - condition: No error logs found for service and no pods match label selector
+        decision: missing_pods_indicator=true, service_log_status=no_error_logs
+        evidence_output:
+        - missing_pods_indicator
+        - service_log_status
+        source_atom_ids:
+        - gemini-2.5-pro-admission-case24_a3
+      quality: clean
+      quality_note: Single intermediate atom; no further merge.
+      source_atom_ids:
+      - gemini-2.5-pro-admission-case24_a3
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the reason for pod creation failure when a deployment
+        has zero ready replicas and missing pods.
+      merged_description: Describe the deployment and its replicaset to inspect conditions
+        and events for pod creation failure reasons.
+      when_to_load:
+        hard:
+        - deployment has been identified with zero ready replicas
+        - pods for the workload are missing
+        - reason for pod creation failure is unknown
+        soft:
+        - service disruption or connection refused
+        - deployment condition shows ReplicaFailure or FailedCreate
+        negative:
+        - reason for pod creation failure already classified
+        - pods are running and ready
+      precondition: A deployment with missing pods is known, and the failure reason
+        is not yet identified.
+      primary_path: GetResources(resource_type=deployments, namespace=<namespace>)
+        -> DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - GetResources(resource_type=replicasets, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> GetResources(resource_type=replicasets, namespace=<namespace>) -> DescribeResource(resource_type=replicaset,
+        name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - GetResources(resource_type=deployments, namespace=<namespace>, name=<target_workload>)
+        -> DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      expected_evidence_output:
+      - deployment_replica_status
+      - deployment_failure_condition
+      - creation_failure_reason
+      - admission_error_message
+      - quota_exceeded_event
+      candidate_decision_made:
+      - condition: Deployment events show ReplicaFailure=True and FailedCreate, but
+          deployment-level events do not reveal specific admission failure reason
+        decision: admission_failure_suspected, further replicaset inspection required
+        evidence_output:
+        - admission_failure_suspected
+        source_atom_ids:
+        - gpt-5-ca-admission-case24_a4
+        - deepseek-v3.2-admission-case22_a2
+        - deepseek-v3.2-admission-case23_a3
+        - deepseek-v3.2-admission-case23_a4
+        - deepseek-v3.2-admission-case24_a2
+        - deepseek-v3.2-admission-case25_a2
+        - deepseek-v3.2-admission-case26_a3
+        - gemini-2.5-pro-admission-case24_a4
+      - condition: Replicaset events contain FailedCreate with 'exceeded quota' error
+        decision: pod_creation_failure_reason=namespace_quota_exceeded
+        evidence_output:
+        - namespace_quota_exceeded
+        source_atom_ids:
+        - gpt-5-ca-admission-case24_a4
+        - deepseek-v3.2-admission-case22_a2
+        - deepseek-v3.2-admission-case23_a3
+        - deepseek-v3.2-admission-case23_a4
+        - deepseek-v3.2-admission-case24_a2
+        - deepseek-v3.2-admission-case25_a2
+        - deepseek-v3.2-admission-case26_a3
+        - gemini-2.5-pro-admission-case24_a4
+      quality: clean
+      quality_note: Single intermediate atom; no further merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case24_a4
+      - deepseek-v3.2-admission-case22_a2
+      - deepseek-v3.2-admission-case23_a3
+      - deepseek-v3.2-admission-case23_a4
+      - deepseek-v3.2-admission-case24_a2
+      - deepseek-v3.2-admission-case25_a2
+      - deepseek-v3.2-admission-case26_a3
+      - gemini-2.5-pro-admission-case24_a4
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Verify the entrypoint workload service configuration to rule
+        out simple service misconfiguration.
+      merged_description: Describe the entrypoint workload Service to check endpoints
+        and TargetPort configuration.
+      when_to_load:
+        hard:
+        - baseline pod and service health appears normal
+        - service availability disruption persists
+        - entrypoint workload service needs detailed inspection
+        soft:
+        - suspect routing or port mapping issue
+        negative:
+        - service misconfiguration already ruled out
+        - disruption resolved
+      precondition: Pods and services are healthy, but service disruption continues,
+        suspecting port or endpoint misconfiguration.
+      primary_path: DescribeResource(resource_type=service, name=<entrypoint_workload>,
+        namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - <entrypoint_workload>_endpoint_status
+      - service_port_mapping
+      candidate_decision_made:
+      - condition: Service endpoints are present and TargetPort mapping matches pod
+          container ports
+        decision: service_misconfiguration_ruled_out
+        evidence_output:
+        - service_misconfiguration_ruled_out
+        source_atom_ids:
+        - gpt-5-ca-admission-case24_a2
+      quality: clean
+      quality_note: Single intermediate atom; no further merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case24_a2
+    - merged_id: m6
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm namespace memory request quota is exceeded and blocks
+        pod creation.
+      merged_description: Retrieve namespace ResourceQuota to check memory request
+        usage against hard limit, and inspect affected deployment's memory request
+        to confirm quota exhaustion.
+      when_to_load:
+        hard:
+        - pod creation failure detected
+        - admission failure suspected as memory quota exceeded
+        - namespace ResourceQuota and affected deployment memory request not yet verified
+        soft:
+        - replicaset events indicate exceeded quota
+        - service account present
+        negative:
+        - quota already confirmed as root cause
+        - pod creation succeeded
+      precondition: Pod creation failure; quota hypothesis; final verification pending.
+      primary_path: GetResources(resource_type=resourcequotas, namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      expected_evidence_output:
+      - resource_quota_usage
+      - resource_quota_limit
+      - memory_request_quota_match
+      - namespace_quota_status
+      - pod_memory_request
+      - quota_limit_match
+      candidate_decision_made:
+      - condition: ResourceQuota memory request usage at or exceeding hard limit and
+          affected pod's memory request cannot be added
+        decision: root_cause_confirmed=namespace_memory_quota_exceeded
+        evidence_output:
+        - namespace_memory_quota_exceeded
+        source_atom_ids:
+        - deepseek-v3.2-admission-case23_a5
+        - gpt-5-ca-admission-case24_a6
+        - deepseek-v3.2-admission-case24_a3
+        - deepseek-v3.2-admission-case25_a3
+        - gpt-5-ca-admission-case25_a4
+        - deepseek-v3.2-admission-case26_a4
+      quality: clean
+      quality_note: Single intermediate atom; no further merge.
+      source_atom_ids:
+      - deepseek-v3.2-admission-case23_a5
+      - gpt-5-ca-admission-case24_a6
+      - deepseek-v3.2-admission-case24_a3
+      - deepseek-v3.2-admission-case25_a3
+      - gpt-5-ca-admission-case25_a4
+      - deepseek-v3.2-admission-case26_a4
+    - merged_id: m7
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify whether the ServiceAccount referenced by the failing
+        workload exists.
+      merged_description: List serviceaccounts in the namespace to check existence
+        of the referenced ServiceAccount.
+      when_to_load:
+        hard:
+        - deployment or replicaset shows ReplicaFailure or pod creation blocked
+        - workload references a specific ServiceAccount
+        - ServiceAccount existence not yet verified
+        soft: []
+        negative:
+        - ServiceAccount already confirmed to exist or not exist
+      precondition: Deployment shows ReplicaFailure; pod template references a ServiceAccount;
+        SA existence needs verification.
+      primary_path: GetResources(resource_type=serviceaccounts, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_account_existence_status
+      candidate_decision_made:
+      - condition: Referenced ServiceAccount exists
+        decision: missing_service_account_excluded
+        evidence_output:
+        - missing_service_account_excluded
+        source_atom_ids:
+        - gpt-5-ca-admission-case24_a5
+      quality: clean
+      quality_note: Single intermediate atom; no further merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case24_a5
+    - merged_id: m8
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Inspect deployment replicas and events to localize a suspected
+        namespace memory quota exceeded when pods are missing.
+      merged_description: Describe the deployment and inspect replicas/events to gather
+        pod creation failure evidence and raise quota suspicion.
+      when_to_load:
+        hard:
+        - workload creation failure detected (e.g., missing pods for a Service)
+        - admission controller or quota hypothesis suspected
+        - direct admission evidence not yet collected
+        soft:
+        - deployment shows 0/1 ready replicas
+        negative:
+        - root cause already confirmed
+      precondition: Workload creation failure; missing pods; admission control hypothesis
+        suspected.
+      primary_path: GetResources(resource_type=deployments, namespace=<namespace>,
+        output_wide=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - deployment_replica_status
+      - pod_creation_failure_indicator
+      - suspected_namespace_memory_quota_exceeded
+      - needs_direct_admission_evidence
+      candidate_decision_made:
+      - condition: Deployment shows 0/1 ready replicas and no pods
+        decision: suspected_namespace_memory_quota_exceeded
+        evidence_output:
+        - suspected_namespace_memory_quota_exceeded
+        source_atom_ids:
+        - gpt-5-ca-admission-case25_a2
+      quality: clean
+      quality_note: Single intermediate atom; no further merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case25_a2
+  namespace_pod_quota_exceeded:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate missing pods, unhealthy deployments, or abnormal dependencies
+        underlying a reported service disruption.
+      merged_description: List pods, services, and deployments to surface zero‑ready
+        replicas or missing pods.
+      when_to_load:
+        hard:
+        - service disruption or partial unreachability is reported
+        - resource health baseline has not been established
+        soft:
+        - specific namespace given
+        - no active alerts
+        - <entrypoint_workload> error logs show connection refused
+        negative:
+        - resource health baseline already checked
+        - failing pod already identified
+        - specific failing service already identified
+      precondition: Service disruption reported; no prior resource health check performed.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services,
+        namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetAlerts()
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetAlerts() ->
+        GetServiceDependencies(service_name=<entrypoint_workload>)
+      - GetResources(resource_type=services, namespace=<namespace>) -> GetResources(resource_type=pods,
+        namespace=<namespace>, output_wide=true) -> GetErrorLogs(namespace=<namespace>,
+        service_name=<entrypoint_workload>) -> GetResources(resource_type=deployments,
+        namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>) -> GetResources(resource_type=pods,
+        namespace=<namespace>, label_selector=app=<target_workload>)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>, name=<target_workload>)
+        -> GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>) -> GetResources(resource_type=pods,
+        namespace=<namespace>, label_selector=app=<entrypoint_workload>)
+      expected_evidence_output:
+      - resource_health_summary
+      - missing_pod_or_service_indication
+      - affected_deployment
+      - alert_status
+      - dependency_graph
+      - unreachable_service_candidate
+      candidate_decision_made:
+      - condition: Pod list lacks a pod for an existing service.
+        decision: missing_service_pod_identified
+        evidence_output:
+        - missing_service_pod_identified
+        source_atom_ids:
+        - gpt-5-ca-admission-case33_a1
+        - deepseek-v3.2-admission-case33_a1
+        - deepseek-v3.2-admission-case34_a1
+        - deepseek-v3.2-admission-case36_a1
+        - gemini-2.5-pro-admission-case33_a1
+        - gemini-2.5-pro-admission-case35_a1
+        - gpt-5-ca-admission-case36_a1
+        - deepseek-v3.2-admission-case34_a2
+        - deepseek-v3.2-admission-case35_a1
+        - deepseek-v3.2-admission-case37_a1
+        - deepseek-v3.2-admission-case38_a1
+      - condition: Deployment has zero ready replicas and no matching pods.
+        decision: affected_deployment_with_missing_pods_identified
+        evidence_output:
+        - affected_deployment_with_missing_pods_identified
+        source_atom_ids:
+        - gpt-5-ca-admission-case33_a1
+        - deepseek-v3.2-admission-case33_a1
+        - deepseek-v3.2-admission-case34_a1
+        - deepseek-v3.2-admission-case36_a1
+        - gemini-2.5-pro-admission-case33_a1
+        - gemini-2.5-pro-admission-case35_a1
+        - gpt-5-ca-admission-case36_a1
+        - deepseek-v3.2-admission-case34_a2
+        - deepseek-v3.2-admission-case35_a1
+        - deepseek-v3.2-admission-case37_a1
+        - deepseek-v3.2-admission-case38_a1
+      - condition: All pods and services appear healthy.
+        decision: no_abnormal_finding
+        evidence_output:
+        - no_abnormal_finding
+        source_atom_ids:
+        - gpt-5-ca-admission-case33_a1
+        - deepseek-v3.2-admission-case33_a1
+        - deepseek-v3.2-admission-case34_a1
+        - deepseek-v3.2-admission-case36_a1
+        - gemini-2.5-pro-admission-case33_a1
+        - gemini-2.5-pro-admission-case35_a1
+        - gpt-5-ca-admission-case36_a1
+        - deepseek-v3.2-admission-case34_a2
+        - deepseek-v3.2-admission-case35_a1
+        - deepseek-v3.2-admission-case37_a1
+        - deepseek-v3.2-admission-case38_a1
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case33_a1
+      - deepseek-v3.2-admission-case33_a1
+      - deepseek-v3.2-admission-case34_a1
+      - deepseek-v3.2-admission-case36_a1
+      - gemini-2.5-pro-admission-case33_a1
+      - gemini-2.5-pro-admission-case35_a1
+      - gpt-5-ca-admission-case36_a1
+      - deepseek-v3.2-admission-case34_a2
+      - deepseek-v3.2-admission-case35_a1
+      - deepseek-v3.2-admission-case37_a1
+      - deepseek-v3.2-admission-case38_a1
+    - merged_id: m2
+      action_verb: investigate
+      atom_type: discovery
+      diagnostic_intent: Identify the unreachable downstream service when baseline
+        health is normal but disruption persists.
+      merged_description: Use dependency graph, connectivity tests, and endpoint inspection
+        to pinpoint the failing downstream service.
+      when_to_load:
+        hard:
+        - service disruption is reported
+        - baseline health checks show all pods and services are present and appear
+          healthy
+        - unreachable downstream service has not yet been identified
+        soft:
+        - <entrypoint_workload> error logs available
+        - service dependency graph available
+        negative:
+        - failing service already identified
+        - failing deployment already localized
+      precondition: Service disruption persists despite healthy-looking pods/services;
+        downstream target unknown.
+      primary_path: GetServiceDependencies(service_name=<entrypoint_workload>) ->
+        CheckServiceConnectivity(service_name=<target_workload>, port=9555, namespace=<namespace>)
+      alternative_paths:
+      - GetErrorLogs(namespace=<namespace>, service_name=<entrypoint_workload>) ->
+        GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=endpoints, namespace=<namespace>) -> GetResources(resource_type=deployments,
+        namespace=<namespace>)
+      - GetServiceDependencies(service_name=<entrypoint_workload>) -> CheckServiceConnectivity(service_name=<storage_backend>,
+        port=6379, namespace=<namespace>)
+      expected_evidence_output:
+      - dependency_graph
+      - connectivity_result
+      - unreachable_service_name
+      - connectivity_failure_type
+      candidate_decision_made:
+      - condition: Connectivity test to a downstream service fails.
+        decision: unreachable_service_identified
+        evidence_output:
+        - unreachable_service_identified
+        - unreachable_service_name
+        source_atom_ids:
+        - gemini-2.5-pro-admission-case33_a2
+        - gemini-2.5-pro-admission-case35_a2
+        - gpt-5-ca-admission-case38_a5
+        - gemini-2.5-pro-admission-case34_a2
+      - condition: <entrypoint_workload> error logs show connection refused to a specific
+          ClusterIP that maps to a service.
+        decision: unreachable_service_identified
+        evidence_output:
+        - unreachable_service_identified
+        - unreachable_service_name
+        source_atom_ids:
+        - gemini-2.5-pro-admission-case33_a2
+        - gemini-2.5-pro-admission-case35_a2
+        - gpt-5-ca-admission-case38_a5
+        - gemini-2.5-pro-admission-case34_a2
+      - condition: Endpoint inspection shows no ready endpoints for a service.
+        decision: unreachable_service_with_missing_endpoints_identified
+        evidence_output:
+        - unreachable_service_identified
+        - missing_endpoints
+        source_atom_ids:
+        - gemini-2.5-pro-admission-case33_a2
+        - gemini-2.5-pro-admission-case35_a2
+        - gpt-5-ca-admission-case38_a5
+        - gemini-2.5-pro-admission-case34_a2
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gemini-2.5-pro-admission-case33_a2
+      - gemini-2.5-pro-admission-case35_a2
+      - gpt-5-ca-admission-case38_a5
+      - gemini-2.5-pro-admission-case34_a2
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Inspect the deployment and pod status of an identified unreachable
+        service to localize missing pods.
+      merged_description: Describe the service endpoints, check deployment readiness,
+        and verify pod existence.
+      when_to_load:
+        hard:
+        - a specific service has been identified as unreachable
+        - cause of unreachability is unknown
+        - deployment and pod status for that service are not yet known
+        soft:
+        - the service was identified via connectivity failure or error logs
+        negative:
+        - endpoint/deployment cause already diagnosed
+        - deployment status already known
+        - pod existence already confirmed
+      precondition: An unreachable service is known; its deployment readiness and
+        pod presence are undiscovered.
+      primary_path: DescribeResource(resource_type=service, name=<target_workload>,
+        namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>,
+        label_selector=app=<target_workload>) -> GetResources(resource_type=deployments,
+        name=<target_workload>, namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=deployments, namespace=<namespace>)
+      - GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> GetResources(resource_type=deployments, namespace=<namespace>, label_selector=app=<target_workload>)
+      - GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> GetResources(resource_type=deployments, namespace=<namespace>, name=<target_workload>)
+      expected_evidence_output:
+      - endpoint_empty_status
+      - missing_pods_indication
+      - deployment_replica_status
+      - pod_existence_confirmation
+      candidate_decision_made:
+      - condition: Service endpoints empty, deployment zero ready, pods missing.
+        decision: missing_pods_identified
+        evidence_output:
+        - missing_pods_identified
+        source_atom_ids:
+        - gemini-2.5-pro-admission-case33_a3
+        - gpt-5-ca-admission-case33_a3
+        - deepseek-v3.2-admission-case36_a2
+        - gemini-2.5-pro-admission-case35_a3
+      - condition: Deployment zero ready, pods missing, and admission/quota suspected.
+        decision: suspected_namespace_pod_quota_exceeded
+        evidence_output:
+        - suspected_namespace_pod_quota_exceeded
+        source_atom_ids:
+        - gemini-2.5-pro-admission-case33_a3
+        - gpt-5-ca-admission-case33_a3
+        - deepseek-v3.2-admission-case36_a2
+        - gemini-2.5-pro-admission-case35_a3
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gemini-2.5-pro-admission-case33_a3
+      - gpt-5-ca-admission-case33_a3
+      - deepseek-v3.2-admission-case36_a2
+      - gemini-2.5-pro-admission-case35_a3
+    - merged_id: m4
+      action_verb: check
+      atom_type: confirmation
+      diagnostic_intent: Verify whether the entrypoint workload service has assigned
+        endpoints to rule out selector or endpoint issues.
+      merged_description: Describe the entrypoint Service to inspect endpoints and
+        selector configuration.
+      when_to_load:
+        hard:
+        - entrypoint workload service is suspected to be broken (e.g., all pods running
+          but service unreachable)
+        - entrypoint service endpoint status not yet verified
+        soft: []
+        negative:
+        - entrypoint service endpoint status already verified
+      precondition: Entrypoint service suspected broken after initial health check
+        shows all pods running.
+      primary_path: DescribeResource(resource_type=service, name=<entrypoint_workload>,
+        namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - <entrypoint_workload>_endpoint_status
+      candidate_decision_made:
+      - condition: Service has at least one healthy endpoint IP.
+        decision: <entrypoint_workload>_endpoint_status_healthy
+        evidence_output:
+        - <entrypoint_workload>_endpoint_status_healthy
+        source_atom_ids:
+        - gpt-5-ca-admission-case35_a2
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case35_a2
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the reason for pod creation failure by inspecting
+        deployment conditions and ReplicaSet events.
+      merged_description: Inspect deployment conditions to identify ReplicaFailure
+        and then examine ReplicaSet events for admission error details.
+      when_to_load:
+        hard:
+        - a workload deployment has zero ready replicas or its pods are missing
+        - the reason for pod creation failure is unknown
+        soft:
+        - service exists but no endpoints
+        - connection refused in workload logs
+        - deployment spec appears valid
+        - zero ready replicas
+        - service disruption
+        negative:
+        - deployment is Running and Ready
+        - creation failure reason already classified
+      precondition: Workload deployment has zero ready replicas or missing pods; creation
+        failure reason unknown.
+      primary_path: DescribeResource(resource_type=deployment, name=<target_workload>,
+        namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=deployments, namespace=<namespace>) -> DescribeResource(resource_type=deployment,
+        name=<target_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<target_workload>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - GetAppYAML(app_name=<entrypoint_workload>) -> DescribeResource(resource_type=deployment,
+        name=<entrypoint_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<namespace>)
+        -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      - DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<namespace>)
+      expected_evidence_output:
+      - deployment_conditions
+      - replicaset_reference
+      - admission_failure_reason
+      - quota_exceeded_event
+      - pod_quota_limit_reached
+      candidate_decision_made:
+      - condition: Deployment conditions show ReplicaFailure=True with reason FailedCreate,
+          but ReplicaSet events do not yet contain explicit quota or admission error.
+        decision: creation_failure_reason=suspected_admission_issue
+        evidence_output:
+        - suspected_admission_issue
+        - need_inspect_replicaset_events
+        source_atom_ids:
+        - gpt-5-ca-admission-case33_a5
+        - gpt-5-ca-admission-case35_a3
+        - gpt-5-ca-admission-case36_a2
+        - deepseek-v3.2-admission-case33_a2
+        - deepseek-v3.2-admission-case34_a3
+        - deepseek-v3.2-admission-case36_a3
+        - deepseek-v3.2-admission-case37_a2
+        - deepseek-v3.2-admission-case38_a2
+        - gemini-2.5-pro-admission-case34_a7
+        - gemini-2.5-pro-admission-case35_a4
+      - condition: 'ReplicaSet events show explicit quota exceeded error (e.g., ''exceeded
+          quota: <resource_quota>...'').'
+        decision: creation_failure_reason=namespace_pod_quota_exceeded
+        evidence_output:
+        - namespace_pod_quota_exceeded
+        - quota_exceeded_event
+        - admission_failure_reason
+        source_atom_ids:
+        - gpt-5-ca-admission-case33_a5
+        - gpt-5-ca-admission-case35_a3
+        - gpt-5-ca-admission-case36_a2
+        - deepseek-v3.2-admission-case33_a2
+        - deepseek-v3.2-admission-case34_a3
+        - deepseek-v3.2-admission-case36_a3
+        - deepseek-v3.2-admission-case37_a2
+        - deepseek-v3.2-admission-case38_a2
+        - gemini-2.5-pro-admission-case34_a7
+        - gemini-2.5-pro-admission-case35_a4
+        - gpt-5-ca-admission-case33_a6
+        - gpt-5-ca-admission-case36_a4
+        - gemini-2.5-pro-admission-case33_a4
+        - gemini-2.5-pro-admission-case34_a8
+        - gemini-2.5-pro-admission-case35_a5
+      quality: clean
+      quality_note: Merged from m5 and m11.
+      source_atom_ids:
+      - gpt-5-ca-admission-case33_a5
+      - gpt-5-ca-admission-case35_a3
+      - gpt-5-ca-admission-case36_a2
+      - deepseek-v3.2-admission-case33_a2
+      - deepseek-v3.2-admission-case34_a3
+      - deepseek-v3.2-admission-case36_a3
+      - deepseek-v3.2-admission-case37_a2
+      - deepseek-v3.2-admission-case38_a2
+      - gemini-2.5-pro-admission-case34_a7
+      - gemini-2.5-pro-admission-case35_a4
+      - gpt-5-ca-admission-case33_a6
+      - gpt-5-ca-admission-case36_a4
+      - gemini-2.5-pro-admission-case33_a4
+      - gemini-2.5-pro-admission-case34_a8
+      - gemini-2.5-pro-admission-case35_a5
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Confirm namespace pod quota exceeded by inspecting ReplicaSet
+        events and ResourceQuota.
+      merged_description: Inspect the ReplicaSet events for quota error message and
+        check ResourceQuota to confirm pod usage at limit.
+      when_to_load:
+        hard:
+        - deployment shows ReplicaFailure condition with reason FailedCreate
+        - the new ReplicaSet name is known
+        - the exact admission failure reason or quota status is not yet confirmed
+        soft:
+        - quota exceeded suspected from previous evidence
+        - multiple quota-exceeded events observed
+        - zero ready replicas
+        negative:
+        - admission failure reason already confirmed
+        - pod quota already confirmed exceeded
+        - ResourceQuota already shows usage below limit
+      precondition: Deployment has ReplicaFailure with FailedCreate; ReplicaSet known;
+        admission error or quota status unconfirmed.
+      primary_path: DescribeResource(resource_type=replicaset, name=<target_replicaset>,
+        namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=replicasets, namespace=<namespace>, label_selector=app=<entrypoint_workload>)
+        -> GetResources(resource_type=replicasets, namespace=<namespace>) -> DescribeResource(resource_type=replicaset,
+        name=<target_replicaset>, namespace=<namespace>)
+      - GetResources(resource_type=resourcequotas, namespace=<namespace>)
+      expected_evidence_output:
+      - admission_failure_reason
+      - quota_error_message
+      - resource_quota_status
+      - root_cause_confirmed
+      candidate_decision_made:
+      - condition: ReplicaSet events show 'exceeded quota' error.
+        decision: admission_failure_reason=namespace_pod_quota_exceeded; proceed to
+          verify quota
+        evidence_output:
+        - admission_failure_reason
+        - quota_error_message
+        - quota_limit_reached_indication
+        source_atom_ids:
+        - gpt-5-ca-admission-case35_a4
+        - deepseek-v3.2-admission-case38_a3
+      - condition: ResourceQuota shows pods usage equals hard limit, confirming quota
+          exhaustion.
+        decision: root_cause_confirmed=namespace_pod_quota_exceeded
+        evidence_output:
+        - root_cause_confirmed
+        - quota_usage_at_limit
+        source_atom_ids:
+        - deepseek-v3.2-admission-case34_a4
+      quality: clean
+      quality_note: Merged from m6 and m12.
+      source_atom_ids:
+      - gpt-5-ca-admission-case35_a4
+      - deepseek-v3.2-admission-case38_a3
+      - deepseek-v3.2-admission-case34_a4
+    - merged_id: m7
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect admission-related evidence to localize a suspected
+        namespace pod quota exceeded.
+      merged_description: Inspect workload error logs and deployment YAML for admission-control
+        signals.
+      when_to_load:
+        hard:
+        - a workload creation problem (missing pod, zero-ready deployment) has been
+          localized
+        - admission-controller evidence is needed to test the suspected namespace
+          pod quota exceeded hypothesis
+        soft:
+        - <entrypoint_workload> logs show connection refused to service
+        - deployment spec has valid service account and image
+        negative:
+        - admission evidence already fully collected
+        - namespace pod quota already confirmed or excluded
+      precondition: A creation problem localized; admission-control hypothesis under
+        investigation.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=<entrypoint_workload>)
+      alternative_paths:
+      - GetAppYAML(app_name=<target_workload>)
+      expected_evidence_output:
+      - unreachable_service_indication
+      - log_error_pattern
+      - deployment_spec_details
+      - suspected_namespace_pod_quota_exceeded
+      - needs_direct_admission_evidence
+      candidate_decision_made:
+      - condition: Error logs show 'connection refused' to a service with no endpoints.
+        decision: suspected_namespace_pod_quota_exceeded
+        evidence_output:
+        - suspected_namespace_pod_quota_exceeded
+        - log_error_pattern
+        source_atom_ids:
+        - gpt-5-ca-admission-case33_a2
+        - gpt-5-ca-admission-case33_a4
+      - condition: Deployment spec shows valid service account and image, yet no pods
+          – suggesting admission controller block.
+        decision: suspected_namespace_pod_quota_exceeded
+        evidence_output:
+        - suspected_namespace_pod_quota_exceeded
+        - deployment_spec_details
+        source_atom_ids:
+        - gpt-5-ca-admission-case33_a2
+        - gpt-5-ca-admission-case33_a4
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case33_a2
+      - gpt-5-ca-admission-case33_a4
+    - merged_id: m8
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Inspect deployment configuration to verify if environment
+        variable for backend connection is correct.
+      merged_description: Retrieve deployment YAML and examine environment variables
+        for misconfiguration.
+      when_to_load:
+        hard:
+        - connectivity to a dependency succeeded, but a service-level connection failure
+          is still suspected
+        - deployment configuration of the affected workload has not been inspected
+        soft:
+        - back-end dependency connectivity test passed
+        - REDIS_ADDR environment variable suspected
+        negative:
+        - deployment configuration already inspected and confirmed correct
+      precondition: Dependency connectivity succeeded, but connection failure remains
+        suspected; deployment configuration needs review.
+      primary_path: GetAppYAML(app_name=<target_workload>)
+      alternative_paths: []
+      expected_evidence_output:
+      - deployment_configuration
+      - environment_variables
+      candidate_decision_made:
+      - condition: Deployment YAML shows REDIS_ADDR correctly set to '<dependency>:6379'
+          and other configurations appear normal.
+        decision: no_configuration_misconfiguration_found
+        evidence_output:
+        - no_configuration_misconfiguration_found
+        source_atom_ids:
+        - gemini-2.5-pro-admission-case34_a3
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gemini-2.5-pro-admission-case34_a3
+    - merged_id: m9
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Examine application source code to verify connection logic
+        uses environment configuration correctly.
+      merged_description: List code files and read relevant connection and startup
+        code to check for hardcoded addresses or misconfigurations.
+      when_to_load:
+        hard:
+        - deployment configuration appears correct
+        - a runtime connection failure is still suspected
+        - source code of the affected workload has not been inspected
+        soft:
+        - REDIS_ADDR environment variable present
+        - application uses IDistributedCache
+        negative:
+        - source code already examined and found no issue
+        - root cause already identified elsewhere
+      precondition: Deployment config correct, but connection failure persists; source
+        code needs inspection.
+      primary_path: ListCodeFiles(app_name=<target_workload>) -> GetSourceCode(app_name=<target_workload>,
+        file_path=src/cartstore/RedisCartStore.cs) -> GetSourceCode(app_name=<target_workload>,
+        file_path=src/Startup.cs)
+      alternative_paths: []
+      expected_evidence_output:
+      - code_structure
+      - connection_configuration_logic
+      candidate_decision_made:
+      - condition: Code uses IDistributedCache and reads REDIS_ADDR from configuration
+          with no hardcoded address.
+        decision: no_code_level_issue_found
+        evidence_output:
+        - no_code_level_issue_found
+        source_atom_ids:
+        - gemini-2.5-pro-admission-case34_a4
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gemini-2.5-pro-admission-case34_a4
+    - merged_id: m10
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Verify whether a specific pod still exists when logs are
+        unexpectedly empty.
+      merged_description: Describe the pod to check if it is still present in the
+        namespace.
+      when_to_load:
+        hard:
+        - log retrieval for a workload returned no logs
+        - pod existence status is unknown
+        soft:
+        - previously observed pod name known
+        negative:
+        - pod status already confirmed
+        - logs are available
+      precondition: No logs available, pod existence uncertain.
+      primary_path: DescribeResource(resource_type=pod, name=<target_pod>, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - pod_existence_status
+      candidate_decision_made:
+      - condition: Describe returns NotFound error, indicating the pod no longer exists.
+        decision: pod_missing
+        evidence_output:
+        - pod_missing
+        source_atom_ids:
+        - gemini-2.5-pro-admission-case34_a6
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gemini-2.5-pro-admission-case34_a6
+    - merged_id: m11
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify service account existence to exclude missing service
+        account as cause of pod creation failure.
+      merged_description: Describe the referenced service account to confirm it exists.
+      when_to_load:
+        hard:
+        - admission failure or pod creation failure observed
+        - deployment pod template specifies a particular service account name
+        - service account existence not yet verified
+        soft: []
+        negative:
+        - service account already confirmed to exist or not exist
+      precondition: Deployment references a service account and pod creation failure
+        is being diagnosed; SA existence unknown.
+      primary_path: DescribeResource(resource_type=serviceaccount, name=<target_workload>,
+        namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - serviceaccount_status
+      candidate_decision_made:
+      - condition: Service account exists with no errors.
+        decision: service_account_exists
+        evidence_output:
+        - service_account_exists
+        source_atom_ids:
+        - gpt-5-ca-admission-case36_a3
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case36_a3
+    - merged_id: m12
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Verify namespace pod quota is exhausted, confirming quota
+        as root cause of pod creation failure.
+      merged_description: Inspect the namespace ResourceQuota to confirm pod count
+        usage equals hard limit.
+      when_to_load:
+        hard:
+        - pod creation failure observed for a deployment or replicaset
+        - admission rejection or missing pods point to possible namespace resource
+          quota issue
+        - namespace ResourceQuota status not yet inspected
+        soft:
+        - 'replicaset events explicitly show ''exceeded quota'' or ''forbidden: exceeded
+          quota'''
+        - deployment has 0/0 ready with service endpoints <none>
+        - failed events indicate <resource_quota> or pod-count-quota
+        negative:
+        - root cause already confirmed
+        - pod creation is successful
+      precondition: A deployment or replicaset has pod creation failures and namespace
+        quota exhaustion is suspected; ResourceQuota not yet checked.
+      primary_path: GetResources(resource_type=resourcequotas, namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=resourcequota, namespace=<namespace>)
+      - GetResources(resource_type=resourcequotas, namespace=<namespace>) -> DescribeResource(resource_type=resourcequota,
+        name=<resource_quota>, namespace=<namespace>)
+      expected_evidence_output:
+      - namespace_quota_status
+      - pod_quota_exhausted_confirmed
+      candidate_decision_made:
+      - condition: ResourceQuota shows pod count used equals hard limit (e.g., 10/10).
+        decision: root_cause_confirmed=namespace_pod_quota_exceeded
+        evidence_output:
+        - root_cause_confirmed
+        - quota_usage_at_limit
+        source_atom_ids:
+        - gpt-5-ca-admission-case38_a6
+        - deepseek-v3.2-admission-case33_a4
+        - deepseek-v3.2-admission-case35_a3
+        - deepseek-v3.2-admission-case36_a4
+        - deepseek-v3.2-admission-case37_a3
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gpt-5-ca-admission-case38_a6
+      - deepseek-v3.2-admission-case33_a4
+      - deepseek-v3.2-admission-case35_a3
+      - deepseek-v3.2-admission-case36_a4
+      - deepseek-v3.2-admission-case37_a3
+    - merged_id: m13
+      action_verb: retrieve
+      atom_type: discovery
+      diagnostic_intent: Retrieve error and recent logs for the affected service to
+        capture the runtime connection error.
+      merged_description: Request error logs and recent logs for the target workload
+        to find crash or connectivity error messages.
+      when_to_load:
+        hard:
+        - Load after workload configuration and code appear correct, but runtime logs
+          are needed to identify an active connectivity failure.
+        soft: []
+        negative: []
+      precondition: Configuration and source code appear correct; runtime logs are
+        needed to observe the actual failure.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=<target_workload>)
+        -> GetRecentLogs(namespace=<namespace>, service_name=<target_workload>)
+      alternative_paths: []
+      expected_evidence_output:
+      - log_presence
+      candidate_decision_made:
+      - condition: No logs found for the service.
+        decision: logs_absent
+        evidence_output:
+        - logs_absent
+        source_atom_ids:
+        - gemini-2.5-pro-admission-case34_a5
+      quality: clean
+      quality_note: Single atom, no additional merge.
+      source_atom_ids:
+      - gemini-2.5-pro-admission-case34_a5
+  namespace_service_quota_exceeded:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Locate the missing or abnormal resource causing partial unreachability
+        by checking alerts, pods, services, and deployments.
+      merged_description: Retrieve alerts, list pods, services, and deployments to
+        find which resource is missing or unhealthy.
+      when_to_load:
+        hard:
+        - partial service unreachability is reported
+        - initial resource baseline for pod/service/deployment has not been checked
+        soft: []
+        negative: []
+      precondition: Partial service unreachability; no prior resource baseline.
+      primary_path: GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>,
+        output_wide=true) -> GetResources(resource_type=services, namespace=<namespace>,
+        output_wide=true) -> GetResources(resource_type=deployments, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - resource_health_summary
+      - missing_service_name
+      candidate_decision_made:
+      - condition: After health checks, a specific Service is missing while all pods
+          and deployments are healthy.
+        decision: localized_missing_service
+        evidence_output:
+        - missing_service_name
+        source_atom_ids:
+        - deepseek-v3.2-admission-case45_a1
+      quality: clean
+      quality_note: Single merged atom from earlier stage.
+      source_atom_ids:
+      - deepseek-v3.2-admission-case45_a1
+    - merged_id: m2
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Using service dependencies and connectivity probes, locate
+        which downstream service is unreachable.
+      merged_description: Retrieve dependency graph then systematically test connectivity
+        to key downstream services to pinpoint the failing service.
+      when_to_load:
+        hard:
+        - initial resource health check shows no obvious anomalies
+        - unreachability remains unexplained
+        - connectivity probes are needed to locate failing service
+        soft: []
+        negative: []
+      precondition: All pods and deployments healthy; service list appears normal;
+        unreachability point unknown.
+      primary_path: GetServiceDependencies(service_name=<entrypoint_workload>) ->
+        CheckServiceConnectivity(service_name=<target_workload>, port=7070, namespace=<namespace>)
+        -> CheckServiceConnectivity(service_name=<target_workload>, port=8080, namespace=<namespace>)
+        -> CheckServiceConnectivity(service_name=<target_workload>, port=9555, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - unreachable_service_name
+      - connectivity_status
+      candidate_decision_made:
+      - condition: Connectivity probes reveal a specific downstream service is unreachable.
+        decision: localized_unreachable_service
+        evidence_output:
+        - unreachable_service_name
+        source_atom_ids:
+        - deepseek-v3.2-admission-case44_a2
+      quality: clean
+      quality_note: Single merged atom from earlier stage.
+      source_atom_ids:
+      - deepseek-v3.2-admission-case44_a2
+    - merged_id: m3
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the missing service is due to a namespace service
+        quota exceeded by inspecting admission signals and verifying the quota.
+      merged_description: Inspect admission‐control signals and verify namespace resource
+        quota to confirm root cause.
+      when_to_load:
+        hard:
+        - a missing or unreachable service is localized
+        - an admission-related creation failure is suspected
+        soft: []
+        negative: []
+      precondition: Missing service confirmed; admission hypothesis suspected; quota
+        verification needed.
+      primary_path: DescribeResource(resource_type=service, name=<target_workload>,
+        namespace=<namespace>) -> GetAppYAML(app_name=<target_workload>) -> GetResources(resource_type=services,
+        namespace=<namespace>, label_selector=app=<target_workload>)
+      alternative_paths:
+      - GetAppYAML(app_name=<target_workload>) -> DescribeResource(resource_type=service,
+        name=<target_workload>, namespace=<namespace>)
+      - GetResources(resource_type=resourcequotas, namespace=<namespace>) -> GetResources(resource_type=services,
+        namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=resourcequotas, namespace=<namespace>) -> DescribeResource(resource_type=resourcequota,
+        name=<resource_quota>, namespace=<namespace>)
+      expected_evidence_output:
+      - suspicious_admission_signal
+      - namespace_quota_status
+      - namespace_service_quota_exceeded
+      candidate_decision_made:
+      - condition: Service is missing while pods and deployments are healthy, and
+          service definition is present.
+        decision: suspected_namespace_service_quota_exceeded
+        evidence_output:
+        - suspected_namespace_service_quota_exceeded
+        - needs_direct_admission_evidence
+        source_atom_ids:
+        - deepseek-v3.2-admission-case44_a3
+        - deepseek-v3.2-admission-case45_a2
+      - condition: ResourceQuota shows service count equals hard limit and number
+          of services matches the limit.
+        decision: root_cause_confirmed=namespace_service_quota_exceeded
+        evidence_output:
+        - namespace_service_quota_exceeded
+        source_atom_ids:
+        - deepseek-v3.2-admission-case44_a4
+        - deepseek-v3.2-admission-case45_a3
+      quality: clean
+      quality_note: Merged from m3 and m4.
+      source_atom_ids:
+      - deepseek-v3.2-admission-case44_a3
+      - deepseek-v3.2-admission-case45_a2
+      - deepseek-v3.2-admission-case44_a4
+      - deepseek-v3.2-admission-case45_a3
+  namespace_storage_quota_exceeded:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Check for active alerts and pod status to identify the abnormal
+        resource causing service disruption.
+      merged_description: Query for active metric alerts, then list all pods in the
+        namespace with wide output to see readiness and scheduling status.
+      when_to_load:
+        hard:
+        - Service disruption is reported
+        - Pod health baseline in the namespace has not been checked
+        soft: []
+        negative: []
+      precondition: 'Symptom: service availability disruption; no prior diagnostic
+        evidence.'
+      primary_path: GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>,
+        output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      expected_evidence_output:
+      - pending_pod_identified
+      - affected_workload
+      - resource_health_summary
+      candidate_decision_made:
+      - condition: Alerts present and one pod (backend workload) is Pending while
+          others Running.
+        decision: pending_pod_identified, affected_workload=backend
+        evidence_output:
+        - pending_pod_identified
+        - affected_workload=backend
+        source_atom_ids:
+        - deepseek-v3.2-admission-case55_a1
+        - deepseek-v3.2-admission-case56_a1
+      quality: clean
+      quality_note: Merged from previous stage.
+      source_atom_ids:
+      - deepseek-v3.2-admission-case55_a1
+      - deepseek-v3.2-admission-case56_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Inspect pending pod events and verify missing PersistentVolumeClaim
+        to localize the storage dependency failure.
+      merged_description: Describe the pending pod to see events, check for existing
+        PVCs in the namespace, retrieve the application YAML for the expected PVC
+        and storage request, and inspect available PVs.
+      when_to_load:
+        hard:
+        - A pod is in Pending state
+        - Pod events need inspection to determine scheduling failure cause
+        soft: []
+        negative: []
+      precondition: A pod (backend workload) is Pending; scheduling failure reason
+        is unknown.
+      primary_path: DescribeResource(resource_type=pod, name=<target_pod>, namespace=<namespace>)
+        -> GetResources(resource_type=persistentvolumeclaims, namespace=<namespace>)
+        -> GetAppYAML(app_name=<storage_backend>) -> GetResources(resource_type=persistentvolumes)
+        -> DescribeResource(resource_type=persistentvolume, name=<persistent_volume>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<target_pod>, namespace=<namespace>)
+        -> GetResources(resource_type=persistentvolumeclaims, namespace=<namespace>)
+      expected_evidence_output:
+      - missing_pvc_name
+      - storage_request
+      - missing_pvc_reason
+      - pod_pending_cause
+      - pv_exists_unbound
+      candidate_decision_made:
+      - condition: Pending pod events show PVC not found; missing PVC 'backend-workload-pvc'
+          identified with 10Gi storage request.
+        decision: missing_pvc_identified, pvc_storage_request=10Gi
+        evidence_output:
+        - missing_pvc_name
+        - pvc_storage_request=10Gi
+        source_atom_ids:
+        - deepseek-v3.2-admission-case55_a2
+        - deepseek-v3.2-admission-case56_a2
+      quality: clean
+      quality_note: Merged from previous stage.
+      source_atom_ids:
+      - deepseek-v3.2-admission-case55_a2
+      - deepseek-v3.2-admission-case56_a2
+    - merged_id: m3
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Verify whether a namespace ResourceQuota on storage requests
+        is blocking PVC creation.
+      merged_description: List resource quotas in the namespace and describe the storage
+        quota to compare hard limits against the PVC's storage request.
+      when_to_load:
+        hard:
+        - Missing PVC identified
+        - PVC storage request known
+        - Potential resource quota limiting creation
+        soft: []
+        negative: []
+      precondition: PVC 'backend-workload-pvc' is missing; expected PVC requests 10Gi;
+        pending pod due to missing PVC.
+      primary_path: GetResources(resource_type=resourcequotas, namespace=<namespace>)
+        -> DescribeResource(resource_type=resourcequota, name=<resource_quota>, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - namespace_storage_quota_limit
+      - pvc_storage_exceeds_quota
+      candidate_decision_made:
+      - condition: ResourceQuota '<resource_quota>' hard limit for requests.storage
+          is 1Gi while PVC requests 10Gi.
+        decision: namespace_storage_quota_exceeded
+        evidence_output:
+        - namespace_storage_quota_exceeded
+        - pvc_storage_exceeds_quota
+        source_atom_ids:
+        - deepseek-v3.2-admission-case55_a3
+      quality: clean
+      quality_note: Merged from previous stage.
+      source_atom_ids:
+      - deepseek-v3.2-admission-case55_a3
+    - merged_id: m4
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Check available PersistentVolumes and PVC specification to
+        rule out volume provisioning issues as cause of missing PVC.
+      merged_description: List cluster PersistentVolumes to see if a matching PV exists,
+        then retrieve the app YAML to compare PVC request and access modes.
+      when_to_load:
+        hard:
+        - Missing PVC identified
+        - PV availability and spec not yet verified
+        soft: []
+        negative: []
+      precondition: PVC is missing; PV existence and spec match are unknown.
+      primary_path: GetResources(resource_type=persistentvolumes) -> GetAppYAML(app_name=<storage_backend>)
+      alternative_paths: []
+      expected_evidence_output:
+      - pvc_spec
+      - pv_status
+      candidate_decision_made:
+      - condition: Available PV capacity and access mode match the PVC request.
+        decision: pv_provisioning_excluded
+        evidence_output:
+        - pv_provisioning_excluded
+        source_atom_ids:
+        - deepseek-v3.2-admission-case56_a3
+      quality: clean
+      quality_note: Merged from previous stage.
+      source_atom_ids:
+      - deepseek-v3.2-admission-case56_a3

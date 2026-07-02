@@ -1,0 +1,22 @@
+atom_id: startup.confirm_incorrect_image_reference
+name: confirm_incorrect_image_reference
+intent: Confirm that the failing deployment image tag is incorrect by inspecting deployment YAML, comparing
+  with healthy services, and checking image pull secrets.
+core_action: GetAppYAML(app_name=<failing-service-name>)
+optional_actions:
+- GetAppYAML(app_name=<entrypoint-service>) -> GetResources(resource_type=serviceaccounts, namespace=<application_namespace>,
+  name=<entrypoint-service>)
+- GetAppYAML(app_name=<entrypoint-service>) -> GetAppYAML(app_name=<failing-service-name>) -> GetAppYAML(app_name=<related-downstream-service>)
+- GetAppYAML(app_name=<entrypoint-service>) -> GetAppYAML(app_name=<failing-service-name>)
+- GetAppYAML(app_name=<backing-datastore-service>) -> DescribeResource(resource_type=serviceaccount, namespace=<application_namespace>,
+  name=default)
+- GetAppYAML(app_name=<failing-service-name>) -> GetAppYAML(app_name=<related-downstream-service>)
+- GetAppYAML(app_name=<failing-service-name>) -> GetAppYAML(app_name=<related-downstream-service>) ->
+  GetAppYAML(app_name=<entrypoint-service>)
+- GetAppYAML(app_name=<failing-service-name>) -> GetAppYAML(app_name=<related-downstream-service-1>) ->
+  GetAppYAML(app_name=<related-downstream-service-2>)
+expected_evidence:
+- deployment_image_tag
+- healthy_service_tag
+- image_pull_secrets_status
+- incorrect_image_reference_confirmed

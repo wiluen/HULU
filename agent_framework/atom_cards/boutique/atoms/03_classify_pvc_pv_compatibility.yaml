@@ -1,0 +1,33 @@
+atom_id: shared.classify_pvc_pv_compatibility
+name: classify_pvc_pv_compatibility
+intent: 'Inspect the unbound PVC and available PVs once to classify occupied binding, access-mode, capacity,
+  selector, or storage-class incompatibility. Evaluate a compatible PV''s existing claimRef before interpreting
+  the generic event "no persistent volumes available and no storage class is set"; an empty storageClassName
+  is not itself storage-class mismatch.
+
+  '
+core_action: 'DescribeResource(resource_type=pvc, name=<pvc_name>, namespace=<namespace>) -> GetResources(resource_type=persistentvolumes)
+
+  '
+optional_actions:
+- GetResources(resource_type=persistentvolumes) -> DescribeResource(resource_type=persistentvolume, name=<candidate_pv_name>)
+- DescribeResource(resource_type=pvc, name=<pvc_name>, namespace=<namespace>) -> GetResources(resource_type=storageclasses)
+expected_evidence:
+- pvc_binding_failure_reason
+- pvc_status
+- pvc_storage_request
+- pvc_access_modes
+- pvc_selector
+- pvc_storage_class
+- candidate_pv_name
+- available_pv_count
+- pv_binding_status
+- pv_capacity
+- pv_access_modes
+- pv_labels
+- pv_storage_class
+- occupied_pv_suspected
+- access_mode_mismatch_suspected
+- capacity_mismatch_suspected
+- selector_mismatch_suspected
+- storage_class_mismatch_suspected

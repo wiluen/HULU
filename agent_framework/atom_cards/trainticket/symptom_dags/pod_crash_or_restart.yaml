@@ -1,0 +1,53 @@
+system: trainticket
+symptom_id: pod_crash_or_restart
+name: pod crash or restart
+description: |
+  A single TrainTicket service pod shows crash, error, partial readiness, or repeated restart behavior.
+surface_signals:
+- exactly one TrainTicket service pod is abnormal while most other pods remain Running or Ready
+- the pod is in CrashLoopBackOff, Error, 0/1 Ready, 1/N Ready, or partial readiness
+- restart count increases for the affected service
+- the affected service has reduced readiness or availability
+- the symptom is visible from pod listings before detailed application inspection
+entry_atoms:
+- shared.locate_single_pod_crash_or_restart
+nodes:
+  shared.locate_single_pod_crash_or_restart:
+    atom_file: ../atoms/01_locate_single_pod_crash_or_restart.yaml
+    next:
+    - shared.inspect_mysql_startup_crash_evidence
+    - runtime.inspect_sidecar_port_conflict_evidence
+    - service.classify_dns_resolution_failure_logs
+  shared.inspect_mysql_startup_crash_evidence:
+    atom_file: ../atoms/02_inspect_mysql_startup_crash_evidence.yaml
+    next:
+    - runtime.confirm_mysql_invalid_credentials
+    - runtime.inspect_mysql_port_configuration
+  runtime.confirm_mysql_invalid_credentials:
+    atom_file: ../atoms/03_confirm_mysql_invalid_credentials.yaml
+    next: []
+  runtime.inspect_mysql_port_configuration:
+    atom_file: ../atoms/03_inspect_mysql_port_configuration.yaml
+    next:
+    - runtime.confirm_mysql_port_mismatch
+  runtime.confirm_mysql_port_mismatch:
+    atom_file: ../atoms/04_confirm_mysql_port_mismatch.yaml
+    next: []
+  runtime.inspect_sidecar_port_conflict_evidence:
+    atom_file: ../atoms/02_inspect_sidecar_port_conflict_evidence.yaml
+    next:
+    - runtime.confirm_sidecar_port_conflict
+  runtime.confirm_sidecar_port_conflict:
+    atom_file: ../atoms/03_confirm_sidecar_port_conflict.yaml
+    next: []
+  service.classify_dns_resolution_failure_logs:
+    atom_file: ../atoms/03_classify_dns_resolution_failure_logs.yaml
+    next:
+    - service.verify_dns_target_service_exists
+  service.verify_dns_target_service_exists:
+    atom_file: ../atoms/04_verify_dns_target_service_exists.yaml
+    next:
+    - service.confirm_pod_dns_misconfiguration
+  service.confirm_pod_dns_misconfiguration:
+    atom_file: ../atoms/05_confirm_pod_dns_misconfiguration.yaml
+    next: []

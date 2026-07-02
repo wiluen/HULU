@@ -1,0 +1,13 @@
+atom_id: performance.verify_latency_pod_surface_health
+name: verify_latency_pod_surface_health
+intent: 'Verify pod surface health to exclude pod crashes, restarts, readiness failures, or obvious
+  missing backend symptoms before attributing latency degradation to pod network delay.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, show_labels=true)
+expected_evidence:
+- pod_surface_health
+- no_recent_restarts
+- pod_surface_health_confirmed

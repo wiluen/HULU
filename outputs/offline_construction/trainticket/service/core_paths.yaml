@@ -1,0 +1,1015 @@
+system: trainticket
+fault_category: service
+root_causes:
+  gateway_misrouted:
+    backbone_path:
+    - m1
+    - m2
+    - m4
+    - m7
+    trace_count: 21
+    backbone_edges:
+    - from: m2
+      to: m4
+      frequency: 11
+      support: 0.524
+      on_backbone: true
+    - from: m4
+      to: m7
+      frequency: 9
+      support: 0.429
+      on_backbone: true
+    - from: m1
+      to: m2
+      frequency: 5
+      support: 0.238
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Establish whether Kubernetes workloads and service discovery
+        are healthy before investigating route-level failure.
+      merged_description: Inspect pods, Services, endpoints, alerts, and optional
+        gateway/UI logs to establish the incident baseline.
+      when_to_load:
+        hard:
+        - a service reachability disruption is reported
+        - no workload and service-discovery baseline has been collected
+        soft:
+        - partial service unreachability
+        - HTTP 4xx or 5xx symptoms
+        negative:
+        - an unhealthy pod, Service, or endpoint already explains the incident
+        - the baseline is already available
+      precondition: The incident is reported, but cluster workload and service-discovery
+        health are unknown.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket) -> GetResources(resource_type=services,
+        namespace=train-ticket) -> GetResources(resource_type=endpoints, namespace=train-ticket)
+      alternative_paths:
+      - GetClusterConfiguration() -> GetAlerts()
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket) ->
+        GetResources(resource_type=services, namespace=train-ticket)
+      - GetErrorLogs(namespace=train-ticket, service_name=<gateway_service>) -> GetErrorLogs(namespace=train-ticket,
+        service_name=<entry_service>)
+      expected_evidence_output:
+      - pod_health_baseline
+      - service_discovery_baseline
+      - endpoint_baseline
+      - alert_summary
+      - route_failure_candidates
+      candidate_decision_made:
+      - condition: Pods are Running and Ready, Services exist, and no relevant endpoint
+          or cluster anomaly explains the disruption.
+        decision: cluster_workload_and_service_discovery_healthy=true; continue route-level
+          diagnosis
+        evidence_output:
+        - pod_health_baseline
+        - service_discovery_baseline
+        - endpoint_baseline
+        source_atom_ids:
+        - qwen3.5-plus-service-case1_a1
+        - qwen3.5-plus-service-case4_a1
+        - gpt-5-ca-service-case2_a1
+        - gpt-5-ca-service-case3_a1
+        - gpt-5-ca-service-case4_a1
+        - gpt-5-ca-service-case5_a1
+        - gpt-5-ca-service-case6_a1
+        - gpt-5-ca-service-case7_a1
+        - gpt-5-ca-service-case8_a1
+        - gpt-5-ca-service-case9_a1
+        - gpt-5-ca-service-case10_a1
+        - gemini-2.5-pro-service-case1_a1
+      - condition: The baseline is healthy while alerts already identify HTTP failures
+          on specific business routes.
+        decision: cluster_baseline_healthy=true; route_failure_candidates_identified=true
+        evidence_output:
+        - pod_health_baseline
+        - service_discovery_baseline
+        - alert_summary
+        - route_failure_candidates
+        source_atom_ids:
+        - deepseek-v3.2-service-case1_a1
+        - deepseek-v3.2-service-case9_a1
+        - gemini-2.5-pro-service-case9_a1
+      quality: clean
+      quality_note: 'Manual global merge: baseline outcomes retain their observed
+        source evidence.'
+      source_atom_ids:
+      - qwen3.5-plus-service-case1_a1
+      - qwen3.5-plus-service-case4_a1
+      - gpt-5-ca-service-case2_a1
+      - gpt-5-ca-service-case3_a1
+      - gpt-5-ca-service-case4_a1
+      - gpt-5-ca-service-case5_a1
+      - gpt-5-ca-service-case6_a1
+      - gpt-5-ca-service-case7_a1
+      - gpt-5-ca-service-case8_a1
+      - gpt-5-ca-service-case9_a1
+      - gpt-5-ca-service-case10_a1
+      - deepseek-v3.2-service-case1_a1
+      - deepseek-v3.2-service-case9_a1
+      - gemini-2.5-pro-service-case1_a1
+      - gemini-2.5-pro-service-case9_a1
+    - merged_id: m2
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the failing business route, entry service, and HTTP
+        error class from active alerts.
+      merged_description: Read route-level alerts and record each affected path without
+        treating secondary 500 errors as the primary 404 route failure.
+      when_to_load:
+        hard:
+        - service reachability disruption persists
+        - the failing business route is not yet localized
+        soft:
+        - cluster baseline is healthy
+        - alerting is available
+        negative:
+        - the failing route and HTTP status are already recorded
+      precondition: The environment appears healthy, but the route or business action
+        producing the user-visible failure is unknown.
+      primary_path: GetAlerts()
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket)
+      - GetResources(resource_type=pods, namespace=train-ticket) -> GetResources(resource_type=services,
+        namespace=train-ticket) -> GetAlerts()
+      expected_evidence_output:
+      - failed_business_route
+      - affected_entry_service
+      - route_http_status
+      - secondary_failed_routes
+      candidate_decision_made:
+      - condition: Alerts identify a specific business route repeatedly returning
+          HTTP 404.
+        decision: primary_failed_route_identified=true; route_http_status=404
+        evidence_output:
+        - failed_business_route
+        - affected_entry_service
+        - route_http_status
+        source_atom_ids:
+        - qwen3.5-plus-service-case1_a2
+        - qwen3.5-plus-service-case4_a2
+        - qwen3.5-plus-service-case5_a1
+        - gpt-5-ca-service-case1_a1
+        - gpt-5-ca-service-case5_a2
+        - gpt-5-ca-service-case6_a2
+        - deepseek-v3.2-service-case4_a1
+        - deepseek-v3.2-service-case6_a1
+        - gemini-2.5-pro-service-case1_a2
+        - gemini-2.5-pro-service-case4_a1
+      - condition: Alerts identify only a route returning HTTP 500.
+        decision: secondary_failed_route_identified=true; route_http_status=500
+        evidence_output:
+        - failed_business_route
+        - affected_entry_service
+        - route_http_status
+        source_atom_ids:
+        - gpt-5-ca-service-case10_a3
+      - condition: Alerts identify a primary HTTP 404 route and one or more secondary
+          HTTP 500 routes.
+        decision: primary_failed_route_identified=true; secondary_failed_routes_recorded=true
+        evidence_output:
+        - failed_business_route
+        - affected_entry_service
+        - route_http_status
+        - secondary_failed_routes
+        source_atom_ids:
+        - gpt-5-ca-service-case7_a5
+        - gpt-5-ca-service-case8_a4
+        - gpt-5-ca-service-case9_a8
+        - deepseek-v3.2-service-case5_a1
+      quality: clean
+      quality_note: 'Manual global merge: 404, 500, and mixed alert outcomes remain
+        distinct.'
+      source_atom_ids:
+      - qwen3.5-plus-service-case1_a2
+      - qwen3.5-plus-service-case4_a2
+      - qwen3.5-plus-service-case5_a1
+      - gpt-5-ca-service-case1_a1
+      - gpt-5-ca-service-case5_a2
+      - gpt-5-ca-service-case6_a2
+      - gpt-5-ca-service-case7_a5
+      - gpt-5-ca-service-case8_a4
+      - gpt-5-ca-service-case9_a8
+      - gpt-5-ca-service-case10_a3
+      - deepseek-v3.2-service-case4_a1
+      - deepseek-v3.2-service-case5_a1
+      - deepseek-v3.2-service-case6_a1
+      - gemini-2.5-pro-service-case1_a2
+      - gemini-2.5-pro-service-case4_a1
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Determine whether the backend associated with the failing
+        route is itself unhealthy or misconfigured.
+      merged_description: Check backend deployment readiness, Service selectors and
+        ports, pod health, connectivity, application logs, and normal route handling.
+      when_to_load:
+        hard:
+        - a failing route and candidate backend are identified
+        - backend health and configuration are not yet excluded
+        soft:
+        - HTTP 404 persists
+        - the backend has other working routes
+        negative:
+        - backend failure or configuration error is already confirmed
+        - backend health is already fully verified
+      precondition: The affected route is known, but evidence has not established
+        whether the intended backend can serve traffic correctly.
+      primary_path: GetResources(resource_type=deployments, namespace=train-ticket,
+        name=<affected_backend>) -> GetResources(resource_type=services, namespace=train-ticket,
+        name=<affected_backend>, output_yaml=true) -> GetErrorLogs(namespace=train-ticket,
+        service_name=<affected_backend>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=train-ticket, name=<affected_backend_pod>,
+        show_labels=true) -> GetAppYAML(app_name=<affected_backend>)
+      - GetRecentLogs(namespace=train-ticket, service_name=<affected_backend>) ->
+        GetErrorLogs(namespace=train-ticket, service_name=<affected_backend>)
+      - DescribeResource(resource_type=pod, name=<affected_backend_pod>, namespace=train-ticket)
+        -> CheckServiceConnectivity(service_name=<affected_backend>, port=<backend_port>,
+        namespace=train-ticket)
+      expected_evidence_output:
+      - backend_deployment_health
+      - backend_service_configuration
+      - backend_pod_health
+      - backend_connectivity
+      - backend_error_logs
+      - backend_failure_excluded
+      candidate_decision_made:
+      - condition: The backend is ready, selectors and ports match, connectivity succeeds,
+          and logs do not show it generating the route-level 404.
+        decision: backend_failure_excluded=true; investigate_upstream_gateway_routing
+        evidence_output:
+        - backend_deployment_health
+        - backend_service_configuration
+        - backend_pod_health
+        - backend_connectivity
+        - backend_error_logs
+        - backend_failure_excluded
+        source_atom_ids:
+        - qwen3.5-plus-service-case1_a3
+        - qwen3.5-plus-service-case4_a3
+        - gpt-5-ca-service-case1_a2
+        - gpt-5-ca-service-case8_a6
+        - qwen3.5-plus-service-case5_a2
+        - qwen3.5-plus-service-case5_a5
+        - deepseek-v3.2-service-case1_a2
+        - deepseek-v3.2-service-case4_a2
+        - deepseek-v3.2-service-case5_a2
+        - gemini-2.5-pro-service-case1_a4
+        - gemini-2.5-pro-service-case1_a6
+        - gemini-2.5-pro-service-case4_a4
+        - qwen3.5-plus-service-case5_a4
+        - qwen3.5-plus-service-case1_a4
+        - gpt-5-ca-service-case3_a3
+        - gpt-5-ca-service-case5_a3
+        - gpt-5-ca-service-case6_a3
+        - gpt-5-ca-service-case7_a6
+        - deepseek-v3.2-service-case6_a2
+        - qwen3.5-plus-service-case5_a3
+        - gemini-2.5-pro-service-case4_a2
+      quality: clean
+      quality_note: 'Manual global merge: backend health/config/log/connectivity exclusions
+        answer the same evidence-gated question.'
+      source_atom_ids:
+      - qwen3.5-plus-service-case1_a3
+      - qwen3.5-plus-service-case4_a3
+      - gpt-5-ca-service-case1_a2
+      - gpt-5-ca-service-case8_a6
+      - qwen3.5-plus-service-case5_a2
+      - qwen3.5-plus-service-case5_a5
+      - deepseek-v3.2-service-case1_a2
+      - deepseek-v3.2-service-case4_a2
+      - deepseek-v3.2-service-case5_a2
+      - gemini-2.5-pro-service-case1_a4
+      - gemini-2.5-pro-service-case1_a6
+      - gemini-2.5-pro-service-case4_a4
+      - qwen3.5-plus-service-case5_a4
+      - qwen3.5-plus-service-case1_a4
+      - gpt-5-ca-service-case3_a3
+      - gpt-5-ca-service-case5_a3
+      - gpt-5-ca-service-case6_a3
+      - gpt-5-ca-service-case7_a6
+      - deepseek-v3.2-service-case6_a2
+      - qwen3.5-plus-service-case5_a3
+      - gemini-2.5-pro-service-case4_a2
+    - merged_id: m7
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Compare the failing request path with the gateway route rule
+        and its configured backend target.
+      merged_description: Read gateway application YAML or route ConfigMap and verify
+        that the matching path forwards to the intended backend.
+      when_to_load:
+        hard:
+        - failed_business_route is identified
+        - the intended backend is known or inferable
+        - gateway route configuration for that path has not been inspected
+        soft:
+        - backend failure is excluded
+        - gateway health checks are normal
+        - HTTP 404 is observed
+        negative:
+        - gateway route configuration is already inspected
+        - another confirmed fault explains the route failure
+      precondition: The route and expected backend are known, but the gateway's actual
+        target mapping is not yet evidence.
+      primary_path: GetAppYAML(app_name=<gateway_service>)
+      alternative_paths:
+      - GetResources(resource_type=configmaps, namespace=train-ticket, name=<gateway_route_configmap>,
+        output_yaml=true)
+      - GetErrorLogs(namespace=train-ticket, service_name=<gateway_service>) -> GetAppYAML(app_name=<gateway_service>)
+      expected_evidence_output:
+      - gateway_route_path
+      - expected_backend
+      - configured_backend
+      - route_target_mismatch
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: The gateway rule matching the failing path targets a backend different
+          from the intended service.
+        decision: gateway_misrouted_confirmed=true
+        evidence_output:
+        - gateway_route_path
+        - expected_backend
+        - configured_backend
+        - route_target_mismatch
+        - root_cause_confirmation
+        source_atom_ids:
+        - qwen3.5-plus-service-case1_a5
+        - gpt-5-ca-service-case4_a3
+        - gpt-5-ca-service-case5_a4
+        - gpt-5-ca-service-case8_a8
+        - gpt-5-ca-service-case9_a10
+        - deepseek-v3.2-service-case1_a3
+        - deepseek-v3.2-service-case4_a3
+        - deepseek-v3.2-service-case5_a5
+        - deepseek-v3.2-service-case6_a5
+        - deepseek-v3.2-service-case9_a4
+        - qwen3.5-plus-service-case4_a4
+        - qwen3.5-plus-service-case5_a7
+        - gpt-5-ca-service-case2_a3
+        - gpt-5-ca-service-case3_a4
+        - gpt-5-ca-service-case6_a5
+        - gpt-5-ca-service-case7_a7
+        - gpt-5-ca-service-case10_a7
+        - gemini-2.5-pro-service-case1_a7
+        - gemini-2.5-pro-service-case4_a5
+      quality: clean
+      quality_note: 'Manual global merge: all route-rule confirmations share one evidence
+        state without retaining case-specific routes or services.'
+      source_atom_ids:
+      - qwen3.5-plus-service-case1_a5
+      - gpt-5-ca-service-case4_a3
+      - gpt-5-ca-service-case5_a4
+      - gpt-5-ca-service-case8_a8
+      - gpt-5-ca-service-case9_a10
+      - deepseek-v3.2-service-case1_a3
+      - deepseek-v3.2-service-case4_a3
+      - deepseek-v3.2-service-case5_a5
+      - deepseek-v3.2-service-case6_a5
+      - deepseek-v3.2-service-case9_a4
+      - qwen3.5-plus-service-case4_a4
+      - qwen3.5-plus-service-case5_a7
+      - gpt-5-ca-service-case2_a3
+      - gpt-5-ca-service-case3_a4
+      - gpt-5-ca-service-case6_a5
+      - gpt-5-ca-service-case7_a7
+      - gpt-5-ca-service-case10_a7
+      - gemini-2.5-pro-service-case1_a7
+      - gemini-2.5-pro-service-case4_a5
+    stats:
+      traces: 21
+      total_edges: 29
+      total_transitions: 71
+      unmapped_atoms: 147
+      skipped_candidate_files: 24
+      entry_nodes:
+        m1: 15
+        m2: 6
+      exit_nodes:
+        m7: 16
+        m8: 2
+        m11: 2
+        m12: 1
+      backbone_length: 4
+  service_dns_resolution_failure:
+    backbone_path:
+    - m1
+    - m4
+    - m7
+    - m5
+    trace_count: 31
+    backbone_edges:
+    - from: m1
+      to: m4
+      frequency: 16
+      support: 0.516
+      on_backbone: true
+    - from: m4
+      to: m7
+      frequency: 13
+      support: 0.419
+      on_backbone: true
+    - from: m7
+      to: m5
+      frequency: 7
+      support: 0.226
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the failing pod responsible for the reported service
+        disruption or partial unreachability.
+      merged_description: List all pods, identify the unhealthy pod, and capture its
+        status.
+      when_to_load:
+        hard:
+        - service disruption or partial unreachability reported
+        - failing pod has not been identified
+        soft:
+        - partial service unreachability
+        - HTTP 503 errors
+        - service availability disruption
+        negative:
+        - failing pod already identified
+      precondition: Service disruption is reported and failing pod not yet identified.
+      primary_path: GetResources(resource_type=pods, namespace=train-ticket)
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket)
+      - GetResources(resource_type=pods, namespace=train-ticket) -> DescribeResource(resource_type=pod,
+        name=ts-contacts-service-5cfbc8875-8fwnq, namespace=train-ticket)
+      - GetAlerts() -> GetResources(resource_type=deployments, namespace=train-ticket,
+        name=ts-preserve-service) -> GetResources(resource_type=pods, namespace=train-ticket)
+        -> GetErrorLogs(namespace=train-ticket, service_name=ts-preserve-service)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=train-ticket) ->
+        DescribeResource(resource_type=pod, name=ts-contacts-service-5cfbc8875-8fwnq,
+        namespace=train-ticket)
+      - GetClusterConfiguration() -> GetAlerts() -> GetResources(resource_type=pods,
+        namespace=train-ticket, show_labels=true)
+      - GetClusterConfiguration() -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=train-ticket, output_wide=true)
+        -> DescribeResource(resource_type=pod, name=ts-basic-service-76b4574cb-ttvb6,
+        namespace=train-ticket)
+      expected_evidence_output:
+      - failing_pod_identified
+      - failing_service_identified
+      - pod_status
+      - pod_restart_count
+      - probe_failure_details
+      - symptom_routing_pattern
+      candidate_decision_made:
+      - condition: Pod is in CrashLoopBackOff state with 0/2 ready containers.
+        decision: failing_pod_identified; pod_status=CrashLoopBackOff
+        evidence_output:
+        - failing_pod_identified
+        - pod_status
+        source_atom_ids:
+        - qwen3.5-plus-service-case20_a1
+        - qwen3.5-plus-service-case22_a1
+        - qwen3.5-plus-service-case23_a1
+        - qwen3.5-plus-service-case24_a1
+        - qwen3.5-plus-service-case25_a1
+        - qwen3.5-plus-service-case26_a1
+        - qwen3.5-plus-service-case27_a1
+        - qwen3.5-plus-service-case28_a1
+        - gpt-5-ca-service-case20_a1
+        - gpt-5-ca-service-case21_a1
+        - gpt-5-ca-service-case22_a1
+        - gpt-5-ca-service-case23_a1
+        - gpt-5-ca-service-case24_a1
+        - gpt-5-ca-service-case25_a1
+        - gpt-5-ca-service-case26_a1
+        - gpt-5-ca-service-case27_a1
+        - gpt-5-ca-service-case28_a1
+        - deepseek-v3.2-service-case20_a1
+        - deepseek-v3.2-service-case21_a1
+        - deepseek-v3.2-service-case22_a1
+        - deepseek-v3.2-service-case23_a1
+        - deepseek-v3.2-service-case24_a1
+        - deepseek-v3.2-service-case26_a1
+        - deepseek-v3.2-service-case27_a1
+        - deepseek-v3.2-service-case28_a1
+        - gemini-2.5-pro-service-case21_a1
+        - gemini-2.5-pro-service-case23_a1
+        - gemini-2.5-pro-service-case24_a1
+        - gemini-2.5-pro-service-case26_a1
+        - gemini-2.5-pro-service-case27_a1
+        - gemini-2.5-pro-service-case28_a1
+      - condition: Pod is in Error state with multiple restarts.
+        decision: failing_pod_identified; pod_status=Error
+        evidence_output:
+        - failing_pod_identified
+        - pod_status
+        source_atom_ids:
+        - qwen3.5-plus-service-case20_a1
+        - qwen3.5-plus-service-case22_a1
+        - qwen3.5-plus-service-case23_a1
+        - qwen3.5-plus-service-case24_a1
+        - qwen3.5-plus-service-case25_a1
+        - qwen3.5-plus-service-case26_a1
+        - qwen3.5-plus-service-case27_a1
+        - qwen3.5-plus-service-case28_a1
+        - gpt-5-ca-service-case20_a1
+        - gpt-5-ca-service-case21_a1
+        - gpt-5-ca-service-case22_a1
+        - gpt-5-ca-service-case23_a1
+        - gpt-5-ca-service-case24_a1
+        - gpt-5-ca-service-case25_a1
+        - gpt-5-ca-service-case26_a1
+        - gpt-5-ca-service-case27_a1
+        - gpt-5-ca-service-case28_a1
+        - deepseek-v3.2-service-case20_a1
+        - deepseek-v3.2-service-case21_a1
+        - deepseek-v3.2-service-case22_a1
+        - deepseek-v3.2-service-case23_a1
+        - deepseek-v3.2-service-case24_a1
+        - deepseek-v3.2-service-case26_a1
+        - deepseek-v3.2-service-case27_a1
+        - deepseek-v3.2-service-case28_a1
+        - gemini-2.5-pro-service-case21_a1
+        - gemini-2.5-pro-service-case23_a1
+        - gemini-2.5-pro-service-case24_a1
+        - gemini-2.5-pro-service-case26_a1
+        - gemini-2.5-pro-service-case27_a1
+        - gemini-2.5-pro-service-case28_a1
+      - condition: Pod is Running but not ready; startup/readiness probes failing.
+        decision: failing_pod_identified; pod_status=Running-NotReady; probe_failure
+        evidence_output:
+        - failing_pod_identified
+        - pod_status
+        - probe_failure_details
+        source_atom_ids:
+        - qwen3.5-plus-service-case20_a1
+        - qwen3.5-plus-service-case22_a1
+        - qwen3.5-plus-service-case23_a1
+        - qwen3.5-plus-service-case24_a1
+        - qwen3.5-plus-service-case25_a1
+        - qwen3.5-plus-service-case26_a1
+        - qwen3.5-plus-service-case27_a1
+        - qwen3.5-plus-service-case28_a1
+        - gpt-5-ca-service-case20_a1
+        - gpt-5-ca-service-case21_a1
+        - gpt-5-ca-service-case22_a1
+        - gpt-5-ca-service-case23_a1
+        - gpt-5-ca-service-case24_a1
+        - gpt-5-ca-service-case25_a1
+        - gpt-5-ca-service-case26_a1
+        - gpt-5-ca-service-case27_a1
+        - gpt-5-ca-service-case28_a1
+        - deepseek-v3.2-service-case20_a1
+        - deepseek-v3.2-service-case21_a1
+        - deepseek-v3.2-service-case22_a1
+        - deepseek-v3.2-service-case23_a1
+        - deepseek-v3.2-service-case24_a1
+        - deepseek-v3.2-service-case26_a1
+        - deepseek-v3.2-service-case27_a1
+        - deepseek-v3.2-service-case28_a1
+        - gemini-2.5-pro-service-case21_a1
+        - gemini-2.5-pro-service-case23_a1
+        - gemini-2.5-pro-service-case24_a1
+        - gemini-2.5-pro-service-case26_a1
+        - gemini-2.5-pro-service-case27_a1
+        - gemini-2.5-pro-service-case28_a1
+      quality: clean
+      quality_note: Existing merged atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case20_a1
+      - qwen3.5-plus-service-case22_a1
+      - qwen3.5-plus-service-case23_a1
+      - qwen3.5-plus-service-case24_a1
+      - qwen3.5-plus-service-case25_a1
+      - qwen3.5-plus-service-case26_a1
+      - qwen3.5-plus-service-case27_a1
+      - qwen3.5-plus-service-case28_a1
+      - gpt-5-ca-service-case20_a1
+      - gpt-5-ca-service-case21_a1
+      - gpt-5-ca-service-case22_a1
+      - gpt-5-ca-service-case23_a1
+      - gpt-5-ca-service-case24_a1
+      - gpt-5-ca-service-case25_a1
+      - gpt-5-ca-service-case26_a1
+      - gpt-5-ca-service-case27_a1
+      - gpt-5-ca-service-case28_a1
+      - deepseek-v3.2-service-case20_a1
+      - deepseek-v3.2-service-case21_a1
+      - deepseek-v3.2-service-case22_a1
+      - deepseek-v3.2-service-case23_a1
+      - deepseek-v3.2-service-case24_a1
+      - deepseek-v3.2-service-case26_a1
+      - deepseek-v3.2-service-case27_a1
+      - deepseek-v3.2-service-case28_a1
+      - gemini-2.5-pro-service-case21_a1
+      - gemini-2.5-pro-service-case23_a1
+      - gemini-2.5-pro-service-case24_a1
+      - gemini-2.5-pro-service-case26_a1
+      - gemini-2.5-pro-service-case27_a1
+      - gemini-2.5-pro-service-case28_a1
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the crash cause by inspecting pod logs for DNS resolution
+        failures.
+      merged_description: Retrieve error logs from the failing pod and inspect for
+        DNS errors (UnknownHostException, DNS timeouts).
+      when_to_load:
+        hard:
+        - failing pod identified
+        - pod is in a non-ready state (e.g., CrashLoopBackOff, not Ready)
+        - error logs not inspected
+        - crash cause unknown
+        soft:
+        - istio-proxy readiness failing
+        - container crash observed
+        - istio-proxy sidecar present
+        negative:
+        - error logs already inspected
+        - DNS resolution failure already confirmed
+        - pod is healthy
+      precondition: Failing pod identified with unknown crash cause; inspect logs
+        for DNS errors.
+      primary_path: GetErrorLogs(namespace=train-ticket, service_name=ts-contacts-service)
+      alternative_paths:
+      - GetErrorLogs(namespace=train-ticket, service_name=ts-food-service)
+      - GetErrorLogs(namespace=train-ticket, service_name=ts-order-service)
+      - GetErrorLogs(namespace=train-ticket, service_name=ts-payment-service)
+      - GetErrorLogs(namespace=train-ticket, service_name=ts-gateway-service)
+      - GetRecentLogs(namespace=train-ticket, service_name=ts-food-service)
+      - GetRecentLogs(namespace=train-ticket, service_name=ts-inside-payment-service)
+      - GetRecentLogs(namespace=train-ticket, service_name=ts-order-service)
+      - GetRecentLogs(namespace=train-ticket, service_name=ts-payment-service)
+      - GetErrorLogs(namespace=train-ticket, service_name=ts-cancel-service)
+      - GetErrorLogs(namespace=train-ticket, service_name=ts-assurance-service)
+      - DescribeResource(resource_type=pod, name=ts-gateway-service-5d577b65bb-4p686,
+        namespace=train-ticket)
+      - GetRecentLogs(namespace=train-ticket, service_name=ts-gateway-service)
+      - GetErrorLogs(namespace=train-ticket, service_name=ts-inside-payment-service)
+      - DescribeResource(resource_type=pod, name=ts-assurance-service-7d97f6cf77-xw4dz,
+        namespace=train-ticket) -> GetRecentLogs(namespace=train-ticket, service_name=ts-assurance-service)
+      - GetErrorLogs(namespace=train-ticket, service_name=ts-assurance-service) ->
+        GetErrorLogs(namespace=train-ticket, service_name=ts-food-service)
+      - GetErrorLogs(namespace=train-ticket, service_name=ts-travel-service)
+      - GetErrorLogs(namespace=train-ticket, service_name=ts-basic-service)
+      - DescribeResource(resource_type=pod, namespace=train-ticket, name=ts-cancel-service-758b476b4d-r56v4)
+      - GetRecentLogs(namespace=train-ticket, service_name=ts-cancel-service)
+      - GetRecentLogs(namespace=train-ticket, service_name=ts-contacts-service)
+      - GetRecentLogs(namespace=train-ticket, service_name=ts-basic-service)
+      - DescribeResource(resource_type=pod, name=ts-contacts-service-5cfbc8875-8fwnq,
+        namespace=train-ticket) -> GetRecentLogs(namespace=train-ticket, service_name=ts-contacts-service)
+      expected_evidence_output:
+      - dns_error_logs
+      - dns_resolution_failure_evidence
+      - dns_timeout_evidence
+      - crash_cause_classification
+      candidate_decision_made:
+      - condition: Logs contain UnknownHostException or DNS timeouts for a service
+          hostname.
+        decision: dns_resolution_failure_evidenced
+        evidence_output:
+        - dns_error_logs
+        - dns_resolution_failure_evidence
+        source_atom_ids:
+        - qwen3.5-plus-service-case22_a3
+        - qwen3.5-plus-service-case23_a3
+        - qwen3.5-plus-service-case24_a3
+        - qwen3.5-plus-service-case27_a3
+        - qwen3.5-plus-service-case28_a3
+        - gpt-5-ca-service-case20_a2
+        - gpt-5-ca-service-case23_a2
+        - gpt-5-ca-service-case24_a2
+        - gpt-5-ca-service-case25_a2
+        - gpt-5-ca-service-case25_a3
+        - gpt-5-ca-service-case25_a6
+        - gpt-5-ca-service-case26_a2
+        - gpt-5-ca-service-case28_a2
+        - deepseek-v3.2-service-case20_a2
+        - deepseek-v3.2-service-case20_a5
+        - deepseek-v3.2-service-case21_a2
+        - deepseek-v3.2-service-case21_a3
+        - deepseek-v3.2-service-case22_a2
+        - deepseek-v3.2-service-case22_a3
+        - deepseek-v3.2-service-case23_a2
+        - deepseek-v3.2-service-case24_a2
+        - deepseek-v3.2-service-case26_a3
+        - deepseek-v3.2-service-case27_a3
+        - deepseek-v3.2-service-case28_a3
+        - gemini-2.5-pro-service-case21_a2
+        - gemini-2.5-pro-service-case23_a2
+        - gemini-2.5-pro-service-case24_a3
+        - gemini-2.5-pro-service-case26_a3
+        - gemini-2.5-pro-service-case27_a2
+        - gemini-2.5-pro-service-case28_a2
+        - qwen3.5-plus-service-case25_a3
+        - gpt-5-ca-service-case27_a2
+      - condition: Logs show DNS timeouts to a non-cluster IP, indicating possible
+          custom DNS configuration.
+        decision: dns_resolution_failure_evidenced_with_custom_dns_suspected
+        evidence_output:
+        - dns_error_logs
+        - dns_timeout_evidence
+        source_atom_ids:
+        - qwen3.5-plus-service-case22_a3
+        - qwen3.5-plus-service-case23_a3
+        - qwen3.5-plus-service-case24_a3
+        - qwen3.5-plus-service-case27_a3
+        - qwen3.5-plus-service-case28_a3
+        - gpt-5-ca-service-case20_a2
+        - gpt-5-ca-service-case23_a2
+        - gpt-5-ca-service-case24_a2
+        - gpt-5-ca-service-case25_a2
+        - gpt-5-ca-service-case25_a3
+        - gpt-5-ca-service-case25_a6
+        - gpt-5-ca-service-case26_a2
+        - gpt-5-ca-service-case28_a2
+        - deepseek-v3.2-service-case20_a2
+        - deepseek-v3.2-service-case20_a5
+        - deepseek-v3.2-service-case21_a2
+        - deepseek-v3.2-service-case21_a3
+        - deepseek-v3.2-service-case22_a2
+        - deepseek-v3.2-service-case22_a3
+        - deepseek-v3.2-service-case23_a2
+        - deepseek-v3.2-service-case24_a2
+        - deepseek-v3.2-service-case26_a3
+        - deepseek-v3.2-service-case27_a3
+        - deepseek-v3.2-service-case28_a3
+        - gemini-2.5-pro-service-case21_a2
+        - gemini-2.5-pro-service-case23_a2
+        - gemini-2.5-pro-service-case24_a3
+        - gemini-2.5-pro-service-case26_a3
+        - gemini-2.5-pro-service-case27_a2
+        - gemini-2.5-pro-service-case28_a2
+        - qwen3.5-plus-service-case25_a3
+        - gpt-5-ca-service-case27_a2
+      - condition: Both application and sidecar logs conclusively show DNS resolution
+          failure.
+        decision: dns_resolution_failure_confirmed
+        evidence_output:
+        - dns_error_logs
+        - dns_resolution_failure_evidence
+        - crash_cause_classification
+        source_atom_ids:
+        - qwen3.5-plus-service-case22_a3
+        - qwen3.5-plus-service-case23_a3
+        - qwen3.5-plus-service-case24_a3
+        - qwen3.5-plus-service-case27_a3
+        - qwen3.5-plus-service-case28_a3
+        - gpt-5-ca-service-case20_a2
+        - gpt-5-ca-service-case23_a2
+        - gpt-5-ca-service-case24_a2
+        - gpt-5-ca-service-case25_a2
+        - gpt-5-ca-service-case25_a3
+        - gpt-5-ca-service-case25_a6
+        - gpt-5-ca-service-case26_a2
+        - gpt-5-ca-service-case28_a2
+        - deepseek-v3.2-service-case20_a2
+        - deepseek-v3.2-service-case20_a5
+        - deepseek-v3.2-service-case21_a2
+        - deepseek-v3.2-service-case21_a3
+        - deepseek-v3.2-service-case22_a2
+        - deepseek-v3.2-service-case22_a3
+        - deepseek-v3.2-service-case23_a2
+        - deepseek-v3.2-service-case24_a2
+        - deepseek-v3.2-service-case26_a3
+        - deepseek-v3.2-service-case27_a3
+        - deepseek-v3.2-service-case28_a3
+        - gemini-2.5-pro-service-case21_a2
+        - gemini-2.5-pro-service-case23_a2
+        - gemini-2.5-pro-service-case24_a3
+        - gemini-2.5-pro-service-case26_a3
+        - gemini-2.5-pro-service-case27_a2
+        - gemini-2.5-pro-service-case28_a2
+        - qwen3.5-plus-service-case25_a3
+        - gpt-5-ca-service-case27_a2
+      quality: clean
+      quality_note: Existing merged atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case22_a3
+      - qwen3.5-plus-service-case23_a3
+      - qwen3.5-plus-service-case24_a3
+      - qwen3.5-plus-service-case27_a3
+      - qwen3.5-plus-service-case28_a3
+      - gpt-5-ca-service-case20_a2
+      - gpt-5-ca-service-case23_a2
+      - gpt-5-ca-service-case24_a2
+      - gpt-5-ca-service-case25_a2
+      - gpt-5-ca-service-case25_a3
+      - gpt-5-ca-service-case25_a6
+      - gpt-5-ca-service-case26_a2
+      - gpt-5-ca-service-case28_a2
+      - deepseek-v3.2-service-case20_a2
+      - deepseek-v3.2-service-case20_a5
+      - deepseek-v3.2-service-case21_a2
+      - deepseek-v3.2-service-case21_a3
+      - deepseek-v3.2-service-case22_a2
+      - deepseek-v3.2-service-case22_a3
+      - deepseek-v3.2-service-case23_a2
+      - deepseek-v3.2-service-case24_a2
+      - deepseek-v3.2-service-case26_a3
+      - deepseek-v3.2-service-case27_a3
+      - deepseek-v3.2-service-case28_a3
+      - gemini-2.5-pro-service-case21_a2
+      - gemini-2.5-pro-service-case23_a2
+      - gemini-2.5-pro-service-case24_a3
+      - gemini-2.5-pro-service-case26_a3
+      - gemini-2.5-pro-service-case27_a2
+      - gemini-2.5-pro-service-case28_a2
+      - qwen3.5-plus-service-case25_a3
+      - gpt-5-ca-service-case27_a2
+    - merged_id: m7
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify that the target service whose DNS lookup failed exists
+        and is reachable, ruling out missing-service or network-unavailability causes.
+      merged_description: List services to check target service existence; if present,
+        test connectivity to its port from multiple cluster nodes.
+      when_to_load:
+        hard:
+        - DNS resolution failure for a specific service hostname observed in logs
+          (e.g., UnknownHostException)
+        - Existence and network reachability of the target service have not been verified
+        - The failure could be caused by a missing service or network unreachability
+        soft:
+        - Application pod is crashing or failing to connect
+        - Custom nameserver or DNS timeouts detected
+        - Affected hostnames include tsdb-mysql-leader, istiod, and similar service
+          names
+        negative:
+        - Target service already confirmed to exist and be reachable from the cluster
+      precondition: DNS failure for a service hostname is observed; target service
+        existence and connectivity from the cluster are unknown.
+      primary_path: GetResources(resource_type=services, namespace=train-ticket)
+      alternative_paths:
+      - GetResources(resource_type=services, namespace=train-ticket) -> CheckServiceConnectivity(service_name=tsdb-mysql-leader,
+        port=3306, namespace=train-ticket)
+      - CheckServiceConnectivity(service_name=tsdb-mysql-leader, port=3306, namespace=train-ticket)
+      - GetResources(resource_type=services, namespace=train-ticket, output_wide=true)
+        -> CheckServiceConnectivity(service_name=tsdb-mysql-leader, port=3306, namespace=train-ticket)
+      - CheckServiceConnectivity(service_name=nacos, port=8848, namespace=train-ticket)
+      expected_evidence_output:
+      - target_service_exists
+      - service_reachable
+      candidate_decision_made:
+      - condition: Target service is present in the service list and connectivity
+          test succeeds from all worker nodes.
+        decision: Excluded missing service and service unavailability; evidence points
+          to DNS resolution failure isolated to the calling pod.
+        evidence_output:
+        - target_service_exists
+        - service_reachable
+        source_atom_ids:
+        - qwen3.5-plus-service-case23_a4
+        - gpt-5-ca-service-case26_a3
+        - deepseek-v3.2-service-case20_a3
+        - deepseek-v3.2-service-case22_a4
+        - deepseek-v3.2-service-case23_a3
+        - deepseek-v3.2-service-case24_a5
+        - deepseek-v3.2-service-case26_a4
+        - deepseek-v3.2-service-case27_a4
+        - deepseek-v3.2-service-case28_a4
+        - gpt-5-ca-service-case20_a3
+        - gpt-5-ca-service-case24_a3
+        - gpt-5-ca-service-case28_a3
+        - deepseek-v3.2-service-case24_a3
+        - gemini-2.5-pro-service-case27_a3
+      - condition: Target service appears in the service list but connectivity was
+          not tested.
+        decision: Excluded missing service; target service exists, but reachability
+          not verified; DNS failure likely pod-local.
+        evidence_output:
+        - target_service_exists
+        source_atom_ids:
+        - qwen3.5-plus-service-case23_a4
+        - gpt-5-ca-service-case26_a3
+        - deepseek-v3.2-service-case20_a3
+        - deepseek-v3.2-service-case22_a4
+        - deepseek-v3.2-service-case23_a3
+        - deepseek-v3.2-service-case24_a5
+        - deepseek-v3.2-service-case26_a4
+        - deepseek-v3.2-service-case27_a4
+        - deepseek-v3.2-service-case28_a4
+        - gpt-5-ca-service-case20_a3
+        - gpt-5-ca-service-case24_a3
+        - gpt-5-ca-service-case28_a3
+        - deepseek-v3.2-service-case24_a3
+        - gemini-2.5-pro-service-case27_a3
+      quality: clean
+      quality_note: Existing merged atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case23_a4
+      - gpt-5-ca-service-case26_a3
+      - deepseek-v3.2-service-case20_a3
+      - deepseek-v3.2-service-case22_a4
+      - deepseek-v3.2-service-case23_a3
+      - deepseek-v3.2-service-case24_a5
+      - deepseek-v3.2-service-case26_a4
+      - deepseek-v3.2-service-case27_a4
+      - deepseek-v3.2-service-case28_a4
+      - gpt-5-ca-service-case20_a3
+      - gpt-5-ca-service-case24_a3
+      - gpt-5-ca-service-case28_a3
+      - deepseek-v3.2-service-case24_a3
+      - gemini-2.5-pro-service-case27_a3
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Confirm DNS misconfiguration by inspecting Deployment YAML
+        for dnsPolicy and custom nameservers.
+      merged_description: Retrieve the Deployment YAML and examine spec.template.spec.dnsPolicy
+        and dnsConfig.
+      when_to_load:
+        hard:
+        - DNS resolution failure evidence observed
+        - pod-level DNS configuration not yet inspected
+        - root cause not yet confirmed
+        soft:
+        - sidecar probe failure observed
+        - istio-proxy present
+        - non-cluster DNS timeouts observed
+        negative:
+        - DNS configuration already inspected
+        - root cause already confirmed
+      precondition: DNS resolution failure evidenced; verify DNS configuration via
+        Deployment YAML.
+      primary_path: GetAppYAML(app_name=ts-basic-service)
+      alternative_paths:
+      - GetAppYAML(app_name=ts-cancel-service)
+      - GetAppYAML(app_name=ts-inside-payment-service)
+      - GetAppYAML(app_name=ts-order-service)
+      - GetAppYAML(app_name=ts-food-service)
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=ts-food-service,
+        output_yaml=true)
+      - GetResources(resource_type=deployments, namespace=train-ticket, name=ts-gateway-service,
+        output_yaml=true)
+      - GetAppYAML(app_name=ts-assurance-service)
+      - GetAppYAML(app_name=ts-contacts-service) -> GetAppYAML(app_name=ts-preserve-service)
+      - GetServiceDependencies(service_name=ts-payment-service) -> GetAppYAML(app_name=ts-payment-service)
+      expected_evidence_output:
+      - deployment_dns_config
+      - dns_policy
+      - custom_nameserver_configured
+      - root_cause_confirmed
+      candidate_decision_made:
+      - condition: 'Deployment YAML shows dnsPolicy: None with a custom, unreachable
+          nameserver.'
+        decision: root_cause=service_dns_resolution_failure
+        evidence_output:
+        - deployment_dns_config
+        - dns_policy
+        - custom_nameserver_configured
+        - root_cause_confirmed
+        source_atom_ids:
+        - gpt-5-ca-service-case21_a3
+        - gpt-5-ca-service-case22_a2
+        - gpt-5-ca-service-case24_a5
+        - gpt-5-ca-service-case25_a7
+        - deepseek-v3.2-service-case20_a7
+        - deepseek-v3.2-service-case21_a5
+        - deepseek-v3.2-service-case22_a9
+        - deepseek-v3.2-service-case23_a4
+        - deepseek-v3.2-service-case26_a5
+        - deepseek-v3.2-service-case27_a5
+        - deepseek-v3.2-service-case28_a5
+        - gemini-2.5-pro-service-case21_a3
+        - gemini-2.5-pro-service-case27_a4
+        - gpt-5-ca-service-case26_a4
+        - deepseek-v3.2-service-case24_a7
+        - gemini-2.5-pro-service-case24_a4
+      quality: clean
+      quality_note: Existing merged atom.
+      source_atom_ids:
+      - gpt-5-ca-service-case21_a3
+      - gpt-5-ca-service-case22_a2
+      - gpt-5-ca-service-case24_a5
+      - gpt-5-ca-service-case25_a7
+      - deepseek-v3.2-service-case20_a7
+      - deepseek-v3.2-service-case21_a5
+      - deepseek-v3.2-service-case22_a9
+      - deepseek-v3.2-service-case23_a4
+      - deepseek-v3.2-service-case26_a5
+      - deepseek-v3.2-service-case27_a5
+      - deepseek-v3.2-service-case28_a5
+      - gemini-2.5-pro-service-case21_a3
+      - gemini-2.5-pro-service-case27_a4
+      - gpt-5-ca-service-case26_a4
+      - deepseek-v3.2-service-case24_a7
+      - gemini-2.5-pro-service-case24_a4
+    stats:
+      traces: 31
+      total_edges: 21
+      total_transitions: 85
+      unmapped_atoms: 123
+      skipped_candidate_files: 24
+      entry_nodes:
+        m1: 31
+      exit_nodes:
+        m4: 10
+        m5: 10
+        m10: 4
+        m7: 3
+        m3: 2
+        m9: 1
+        m11: 1
+      backbone_length: 4

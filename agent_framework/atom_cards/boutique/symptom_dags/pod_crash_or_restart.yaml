@@ -1,0 +1,57 @@
+system: boutique
+symptom_id: pod_crash_or_restart
+name: pod crash or restart
+description: Runtime overlay for CrashLoopBackOff, abnormal restarts, container exits, and application
+  panic/runtime exceptions. Cross-category pod localization and crash-evidence inspection are compiled
+  into two shared atoms. Root-cause confirmation remains separated into volume, liveness-probe, and code
+  branches. OOM evidence redirects to oom_or_memory_exhaustion.
+surface_signals:
+- pod status is CrashLoopBackOff
+- pod repeatedly restarts before becoming Ready
+- container exits during startup or runtime
+- application pod crashes or restarts
+- service logs show panic or runtime exception
+entry_atoms:
+- shared.locate_crashing_workload
+nodes:
+  shared.locate_crashing_workload:
+    atom_file: ../atoms/01_locate_crashing_workload.yaml
+    next:
+    - shared.inspect_crash_evidence
+  shared.inspect_crash_evidence:
+    atom_file: ../atoms/02_inspect_crash_evidence.yaml
+    next:
+    - startup.confirm_volume_mount_permission_denied
+    - runtime.confirm_probe_port_mismatch
+    - runtime.confirm_probe_protocol_mismatch
+    - runtime.confirm_liveness_probe_timing
+    - codedefect.classify_missing_parameter_logs
+    - codedefect.locate_relevant_source_files
+  startup.confirm_volume_mount_permission_denied:
+    atom_file: ../atoms/07_confirm_volume_mount_permission_denied.yaml
+    next: []
+  runtime.confirm_probe_port_mismatch:
+    atom_file: ../atoms/05_confirm_probe_port_mismatch.yaml
+    next: []
+  runtime.confirm_probe_protocol_mismatch:
+    atom_file: ../atoms/06_confirm_probe_protocol_mismatch.yaml
+    next: []
+  runtime.confirm_liveness_probe_timing:
+    atom_file: ../atoms/07_confirm_liveness_probe_timing.yaml
+    next: []
+  codedefect.classify_missing_parameter_logs:
+    atom_file: ../atoms/06_classify_missing_parameter_logs.yaml
+    next:
+    - codedefect.locate_relevant_source_files
+    - codedefect.confirm_missing_parameter_code
+  codedefect.locate_relevant_source_files:
+    atom_file: ../atoms/11_locate_relevant_source_files.yaml
+    next:
+    - codedefect.confirm_missing_parameter_code
+    - codedefect.confirm_wrong_argument_order_code
+  codedefect.confirm_missing_parameter_code:
+    atom_file: ../atoms/request_05_confirm_missing_parameter_code.yaml
+    next: []
+  codedefect.confirm_wrong_argument_order_code:
+    atom_file: ../atoms/request_06_confirm_wrong_argument_order_code.yaml
+    next: []

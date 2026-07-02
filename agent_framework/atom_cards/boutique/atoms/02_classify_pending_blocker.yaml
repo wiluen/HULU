@@ -1,0 +1,32 @@
+atom_id: shared.classify_pending_blocker
+name: classify_pending_blocker
+intent: 'Inspect the stalled pod once to classify scheduler constraints, storage dependency, missing scheduler
+  progress, container-runtime failure, or unhealthy-node/platform evidence. Do not attempt to decide selector,
+  affinity, cordon, and taint ownership from the aggregated FailedScheduling sentence alone; route mixed
+  node-placement evidence to the dedicated placement comparison atom.
+
+  '
+core_action: DescribeResource(resource_type=pod, name=<pending_pod>, namespace=<namespace>)
+optional_actions:
+- DescribeResource(resource_type=pod, name=<pending_pod>, namespace=<namespace>) -> GetAppYAML(app_name=<failing_service>)
+- DescribeResource(resource_type=pod, name=<pending_pod>, namespace=<namespace>) -> GetClusterConfiguration()
+- GetResources(resource_type=events, namespace=<namespace>)
+expected_evidence:
+- pod_events
+- pod_event_error_message
+- scheduler_failure_reason
+- pod_node_assignment
+- node_name
+- pod_resource_requests
+- pod_node_selector
+- pod_tolerations
+- insufficient_cpu_event
+- insufficient_memory_event
+- node_affinity_mismatch_indicated
+- pod_anti_affinity_conflict_suspected
+- untolerated_taint_event
+- unschedulable_nodes_event
+- unbound_pvc_identified
+- container_runtime_failure_suspected
+- scheduler_unavailability_suspected
+- node_level_failure_suspected

@@ -1,0 +1,13 @@
+atom_id: startup.confirm_registry_dns_failure
+name: confirm_registry_dns_failure
+intent: Verify that the DNS failure is specific to the failing image registry by comparing registries
+  across services.
+core_action: GetAppYAML(app_name=<failing_service_name>) -> GetAppYAML(app_name=<healthy_service_name>)
+optional_actions:
+- GetAppYAML(app_name=<service_name_1>) -> GetAppYAML(app_name=<service_name_2>) -> GetAppYAML(app_name=<service_name_3>)
+  -> GetAppYAML(app_name=<service_name_4>) -> GetAppYAML(app_name=<service_name_5>)
+expected_evidence:
+- failing_service_image_registry
+- healthy_service_image_registry
+- registry_isolation_confirmed
+- no_image_pull_secret_issue

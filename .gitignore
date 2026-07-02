@@ -1,0 +1,11 @@
+outputs/*
+!outputs/README.md
+!outputs/offline_construction/
+!outputs/offline_construction/**
+!outputs/statistics/
+!outputs/statistics/**
+data/
+configs/llm_config.yaml
+__pycache__/
+*.pyc
+.DS_Store

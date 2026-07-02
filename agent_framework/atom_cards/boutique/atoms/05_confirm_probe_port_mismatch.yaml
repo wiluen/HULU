@@ -1,0 +1,14 @@
+atom_id: runtime.confirm_probe_port_mismatch
+name: confirm_probe_port_mismatch
+intent: Confirm liveness or readiness probe port mismatch from deployment or pod configuration.
+core_action: GetAppYAML(app_name=<failing_app>)
+optional_actions:
+- DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+- GetAppYAML(app_name=<failing_service>) -> DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+expected_evidence:
+- deployment_probe_config
+- readiness_probe_config
+- container_port
+- probe_port_consistency
+- port_mismatch_confirmed
+- root_cause_confirmed

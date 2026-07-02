@@ -1,0 +1,16 @@
+atom_id: scheduling.confirm_pod_anti_affinity_capacity
+name: confirm_pod_anti_affinity_capacity
+intent: 'Confirm pod_anti_affinity_conflict only when required anti-affinity and the current matching-Pod
+  distribution consume every schedulable topology domain, leaving no valid placement for the remaining
+  desired replica.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true) -> GetClusterConfiguration()
+optional_actions:
+- GetClusterConfiguration()
+expected_evidence:
+- desired_replicas
+- schedulable_topology_domains
+- occupied_topology_domains
+- pending_replica_without_valid_domain
+- pod_anti_affinity_conflict_confirmed

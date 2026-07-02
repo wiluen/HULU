@@ -1,0 +1,31 @@
+system: trainticket
+symptom_id: deployment_scaled_to_zero
+name: deployment scaled to zero
+description: A TrainTicket service has no running backend pods or no available endpoints.
+surface_signals:
+- affected service has empty endpoints or no backend pods
+- service logs point to a downstream service with no available instance
+- connectivity to a downstream service fails because no backend is available
+- pods are missing rather than crashing
+- the symptom is visible from Services, Endpoints, Deployments, or pod listings
+entry_atoms:
+- runtime.locate_scaled_to_zero_service_scope
+nodes:
+  runtime.locate_scaled_to_zero_service_scope:
+    atom_file: ../atoms/01_locate_scaled_to_zero_service_scope.yaml
+    next:
+    - runtime.trace_missing_backend_dependency
+    - runtime.exclude_service_selector_or_port_issue
+    - runtime.confirm_deployment_scaled_to_zero
+  runtime.trace_missing_backend_dependency:
+    atom_file: ../atoms/02_trace_missing_backend_dependency.yaml
+    next:
+    - runtime.exclude_service_selector_or_port_issue
+    - runtime.confirm_deployment_scaled_to_zero
+  runtime.exclude_service_selector_or_port_issue:
+    atom_file: ../atoms/03_exclude_service_selector_or_port_issue.yaml
+    next:
+    - runtime.confirm_deployment_scaled_to_zero
+  runtime.confirm_deployment_scaled_to_zero:
+    atom_file: ../atoms/04_confirm_deployment_scaled_to_zero.yaml
+    next: []

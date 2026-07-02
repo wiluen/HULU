@@ -1,0 +1,16 @@
+atom_id: performance.confirm_node_network_delay_from_node_status
+name: confirm_node_network_delay
+intent: 'Confirm node_network_delay only when latency or response-delay degradation is correlated with
+  the same suspect node and that node does not show a meaningful TCP Retransmission increase. Small fluctuations
+  alone are insufficient to establish packet loss.
+
+  '
+core_action: GetAlerts() -> DescribeResource(resource_type=node, name=<node_name>)
+optional_actions:
+- DescribeResource(resource_type=node, name=<node_name>)
+expected_evidence:
+- suspect_node
+- node_correlated_latency_degradation
+- no_high_magnitude_tcp_retransmission_on_suspect_node
+- node_network_components_healthy
+- node_network_delay_supported

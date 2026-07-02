@@ -1,0 +1,23 @@
+system: trainticket
+symptom_id: create_container_config_error
+name: create container config error
+description: A TrainTicket pod is blocked before container startup with CreateContainerConfigError.
+surface_signals:
+- pod status is CreateContainerConfigError
+- container waiting reason is CreateContainerConfigError
+- deployment has unavailable replicas because one pod cannot be configured
+- startup failure appears before the application container begins running
+entry_atoms:
+- startup.locate_create_container_config_error_pod
+nodes:
+  startup.locate_create_container_config_error_pod:
+    atom_file: ../atoms/01_locate_create_container_config_error_pod.yaml
+    next:
+    - startup.inspect_startup_config_error_events
+  startup.inspect_startup_config_error_events:
+    atom_file: ../atoms/02_inspect_startup_config_error_events.yaml
+    next:
+    - startup.confirm_required_secret_absent
+  startup.confirm_required_secret_absent:
+    atom_file: ../atoms/03_confirm_required_secret_absent.yaml
+    next: []

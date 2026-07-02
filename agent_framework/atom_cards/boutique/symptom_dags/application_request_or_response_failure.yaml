@@ -1,0 +1,34 @@
+system: boutique
+symptom_id: application_request_or_response_failure
+name: application request or response failure
+description: Compiled symptom DAG for HTTP 400/500/503, RPC errors, and business request failures while
+  service connectivity remains available. Shared atoms localize code ownership and inspect request-handling
+  source once before preserving missing-parameter, wrong-argument-order, and wrong-return confirmations.
+surface_signals:
+- HTTP 400, HTTP 500, or HTTP 503 is observed while downstream connectivity succeeds
+- RPC request returns an application or business-semantics error
+- downstream Service is reachable but the operation still fails
+- logs show nil, missing, misplaced, or semantically invalid request values
+- application returns an incorrect response despite healthy pods and routing
+entry_atoms:
+- shared.locate_request_failure_owner
+nodes:
+  shared.locate_request_failure_owner:
+    atom_file: ../atoms/03_locate_request_failure_owner.yaml
+    next:
+    - shared.triage_request_source
+  shared.triage_request_source:
+    atom_file: ../atoms/04_triage_request_source.yaml
+    next:
+    - codedefect.confirm_missing_parameter_code
+    - codedefect.confirm_wrong_argument_order_code
+    - codedefect.confirm_wrong_return_code
+  codedefect.confirm_missing_parameter_code:
+    atom_file: ../atoms/request_05_confirm_missing_parameter_code.yaml
+    next: []
+  codedefect.confirm_wrong_argument_order_code:
+    atom_file: ../atoms/request_06_confirm_wrong_argument_order_code.yaml
+    next: []
+  codedefect.confirm_wrong_return_code:
+    atom_file: ../atoms/request_07_confirm_wrong_return_code.yaml
+    next: []

@@ -1,0 +1,10 @@
+atom_id: infrastructure.confirm_scheduler_availability
+name: confirm_scheduler_availability
+intent: Confirm whether the kube-scheduler is unavailable and explains the Pending pod.
+core_action: CheckNodeServiceStatus(node_name=master, service_name=kube-scheduler)
+optional_actions:
+- CheckNodeServiceStatus(node_name=master, service_name=kube-scheduler) -> CheckNodeServiceStatus(node_name=master,
+  service_name=kubelet) -> CheckNodeServiceStatus(node_name=master, service_name=kube-proxy)
+expected_evidence:
+- scheduler_service_status
+- root_cause_confirmed

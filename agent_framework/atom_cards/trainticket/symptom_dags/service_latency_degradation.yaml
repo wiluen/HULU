@@ -1,0 +1,29 @@
+system: trainticket
+symptom_id: service_latency_degradation
+name: service latency degradation
+description: |
+  One or more TrainTicket services show sustained latency degradation or throughput drop.
+surface_signals:
+- alerts report LATENCY_DEGRADATION for TrainTicket services
+- p50 or p90 latency increases sharply compared with normal baseline
+- throughput drops for one latency candidate service
+- multiple services may show degraded latency at the same time
+- affected pods may still appear Running and Ready
+entry_atoms:
+- performance.interpret_latency_degradation_alerts
+nodes:
+  performance.interpret_latency_degradation_alerts:
+    atom_file: ../atoms/01_interpret_latency_degradation_alerts.yaml
+    next:
+    - performance.verify_latency_pod_surface_health
+  performance.verify_latency_pod_surface_health:
+    atom_file: ../atoms/02_verify_latency_pod_surface_health.yaml
+    next:
+    - performance.exclude_latency_application_errors
+  performance.exclude_latency_application_errors:
+    atom_file: ../atoms/03_exclude_latency_application_errors.yaml
+    next:
+    - performance.attribute_pod_network_delay_by_exclusion
+  performance.attribute_pod_network_delay_by_exclusion:
+    atom_file: ../atoms/04_attribute_pod_network_delay_by_exclusion.yaml
+    next: []

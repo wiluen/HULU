@@ -1,0 +1,15 @@
+atom_id: runtime.confirm_database_readonly_from_logs
+name: confirm_database_readonly_from_logs
+intent: 'Confirm database read-only mode by retrieving database-side logs after downstream service
+  logs show write statements being rejected.
+
+  '
+core_action: GetErrorLogs(namespace=<namespace>, service_name=<mysql_service>)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, name=<mysql_workload>)
+- GetResources(resource_type=statefulsets, namespace=<namespace>, name=<mysql_workload>, output_yaml=true)
+expected_evidence:
+- database_error_logs_check_result
+- database_readonly_mode
+- database_write_rejected
+- root_cause_confirmation

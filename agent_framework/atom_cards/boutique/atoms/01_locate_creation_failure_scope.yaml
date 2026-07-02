@@ -1,0 +1,31 @@
+atom_id: shared.locate_creation_failure_scope
+name: locate_creation_failure_scope
+intent: 'Establish whether the observed creation symptom is missing workload pods, zero-ready deployment,
+  or a missing Service object, and identify the affected workload without repeating namespace resource
+  inventory.
+
+  '
+core_action: 'GetResources(resource_type=pods, namespace=<namespace>, output_wide=true) -> GetResources(resource_type=services,
+  namespace=<namespace>) -> GetResources(resource_type=deployments, namespace=<namespace>)
+
+  '
+optional_actions:
+- GetResources(resource_type=deployments, namespace=<namespace>, name=<failing_service>) -> GetResources(resource_type=pods,
+  namespace=<namespace>, label_selector=app=<failing_service>)
+- GetResources(resource_type=services, namespace=<namespace>) -> GetResources(resource_type=deployments,
+  namespace=<namespace>)
+- GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true) -> GetResources(resource_type=services,
+  namespace=<namespace>)
+- DescribeResource(resource_type=service, name=<failing_service>, namespace=<namespace>) -> GetResources(resource_type=deployments,
+  namespace=<namespace>, name=<failing_service>)
+expected_evidence:
+- affected_workload
+- affected_deployment
+- pod_existence_status
+- deployment_readiness
+- pod_creation_failure_indicator
+- service_inventory
+- missing_service_name
+- missing_service_object_confirmed
+- empty_endpoints_due_to_absent_backends
+- admission_creation_suspected

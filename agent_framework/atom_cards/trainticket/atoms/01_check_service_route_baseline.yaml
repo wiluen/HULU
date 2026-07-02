@@ -1,0 +1,21 @@
+atom_id: service.check_service_route_baseline
+name: check_service_route_baseline
+intent: 'Establish whether TrainTicket pods, Services, and Endpoints are broadly healthy before
+  treating an HTTP route failure as a gateway or route-rule problem.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services, namespace=<namespace>) -> GetResources(resource_type=endpoints, namespace=<namespace>)
+optional_actions:
+- GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services,
+  namespace=<namespace>)
+- GetClusterConfiguration() -> GetAlerts(namespace=<namespace>)
+- GetErrorLogs(namespace=<namespace>, service_name=<gateway_service>) -> GetErrorLogs(namespace=<namespace>,
+  service_name=<entry_service>)
+expected_evidence:
+- pod_health_baseline
+- service_discovery_baseline
+- endpoint_baseline
+- alert_summary
+- route_failure_candidates
+- backend_pods_ready
+- service_endpoints_present

@@ -1,0 +1,10 @@
+atom_id: scheduling.confirm_pvc_selector_mismatch
+name: confirm_pvc_selector_mismatch
+intent: Compare the PVC label selector requirements with the available PV labels to confirm a selector
+  mismatch preventing binding.
+core_action: GetAppYAML(app_name=<failing_service_name>)
+optional_actions: []
+expected_evidence:
+- pvc_selector_labels
+- pv_labels
+- selector_mismatch_confirmation

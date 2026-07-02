@@ -1,0 +1,22 @@
+atom_id: runtime.confirm_deployment_scaled_to_zero
+name: confirm_deployment_scaled_to_zero
+intent: 'Confirm that the affected Deployment is configured with zero desired replicas and that
+  this explains the missing backend pods or empty endpoints.
+
+  '
+core_action: GetResources(resource_type=deployments, namespace=<namespace>, name=<affected_workload>, output_yaml=true)
+optional_actions:
+- DescribeResource(resource_type=deployment, name=<affected_workload>, namespace=<namespace>)
+- GetResources(resource_type=deployments, namespace=<namespace>)
+- GetResources(resource_type=pods, namespace=<namespace>) -> DescribeResource(resource_type=deployment,
+  name=<affected_workload>, namespace=<namespace>)
+expected_evidence:
+- affected_deployment
+- deployment_replica_config
+- desired_replicas
+- available_replicas
+- zero_replicas_evidence
+- deployment_scaled_to_zero
+- deployment_events
+- scaling_timeline
+- root_cause_confirmation

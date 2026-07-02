@@ -1,0 +1,25 @@
+atom_id: shared.classify_pod_pvc_dependency
+name: classify_pod_pvc_dependency
+intent: 'Inspect the Pending pod once, identify its referenced PVC, and distinguish a missing PVC object
+  from an existing Pending/unbound PVC.
+
+  '
+core_action: 'DescribeResource(resource_type=pod, name=<pending_pod>, namespace=<namespace>) -> GetResources(resource_type=persistentvolumeclaims,
+  namespace=<namespace>)
+
+  '
+optional_actions:
+- DescribeResource(resource_type=pod, name=<pending_pod>, namespace=<namespace>) -> GetResources(resource_type=persistentvolumeclaims,
+  namespace=<namespace>, name=<pvc_name>)
+- GetAppYAML(app_name=<failing_service>) -> GetResources(resource_type=persistentvolumeclaims, namespace=<namespace>)
+expected_evidence:
+- pod_events
+- pod_pending_cause
+- referenced_pvc_name
+- pvc_object_exists
+- pvc_object_missing
+- pvc_status
+- pending_pvc_identified
+- storage_request
+- missing_pvc_reason
+- storage_quota_verification_candidate

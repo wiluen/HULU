@@ -1,0 +1,3603 @@
+system: boutique
+fault_category: service
+root_causes:
+  service_env_var_address_mismatch:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Verify that all pods in the namespace are healthy and running
+        to exclude pod-level faults.
+      merged_description: List all pods and check their readiness and status.
+      when_to_load:
+        hard:
+        - partial service unreachability reported
+        - pod health status in the namespace is unknown
+        soft: []
+        negative:
+        - pod health already checked
+        - failing pod already identified
+      precondition: Service unreachability reported; pod health not yet checked.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>)
+      expected_evidence_output:
+      - pod_health_status
+      candidate_decision_made:
+      - condition: All pods are Running and Ready.
+        decision: pod-level health issues excluded; no pod anomaly detected.
+        evidence_output:
+        - pod_health_status
+        source_atom_ids:
+        - qwen3.5-plus-service-case1_a1
+        - qwen3.5-plus-service-case3_a1
+        - gpt-5-ca-service-case1_a1
+        - gpt-5-ca-service-case3_a1
+        - gpt-5-ca-service-case4_a1
+        - deepseek-v3.2-service-case1_a1
+        - gemini-2.5-pro-service-case1_a1
+        - gemini-2.5-pro-service-case3_a1
+      quality: clean
+      quality_note: Merged from 8 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case1_a1
+      - qwen3.5-plus-service-case3_a1
+      - gpt-5-ca-service-case1_a1
+      - gpt-5-ca-service-case3_a1
+      - gpt-5-ca-service-case4_a1
+      - deepseek-v3.2-service-case1_a1
+      - gemini-2.5-pro-service-case1_a1
+      - gemini-2.5-pro-service-case3_a1
+    - merged_id: m2
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Verify whether the cluster has obvious pod-level or alert-level
+        health anomalies.
+      merged_description: Check active alerts and list pods to assess baseline cluster
+        health.
+      when_to_load:
+        hard:
+        - partial service unreachability reported
+        - no baseline cluster health check performed (pods and alerts)
+        soft: []
+        negative:
+        - pod health and alerts already checked
+      precondition: Service unreachability reported; baseline cluster health (pods
+        & alerts) not checked yet.
+      primary_path: GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>,
+        output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetAlerts()
+      expected_evidence_output:
+      - pod_health_status
+      - active_alerts
+      candidate_decision_made:
+      - condition: All pods are Running and Ready and no active alerts.
+        decision: No pod-level or alert-level anomalies; redirect to service-layer
+          investigation.
+        evidence_output:
+        - pod_health_status
+        - active_alerts
+        source_atom_ids:
+        - deepseek-v3.2-service-case2_a1
+        - deepseek-v3.2-service-case3_a1
+        - deepseek-v3.2-service-case4_a1
+      quality: clean
+      quality_note: Merged from 3 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-service-case2_a1
+      - deepseek-v3.2-service-case3_a1
+      - deepseek-v3.2-service-case4_a1
+    - merged_id: m3
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Check active alerts for metric anomalies that might indicate
+        the failing service.
+      merged_description: Fetch active alerts to find infrastructure-level anomalies.
+      when_to_load:
+        hard:
+        - pod health and service listing have been checked and appear normal
+        - no alert check performed yet
+        soft: []
+        negative:
+        - alerts already checked
+        - failing service already identified
+      precondition: Pods and services appear normal; alerts may provide clues.
+      primary_path: GetAlerts()
+      alternative_paths: []
+      expected_evidence_output:
+      - active_alerts
+      candidate_decision_made:
+      - condition: No active metric anomalies.
+        decision: No alert-level anomalies; proceed to deeper investigation.
+        evidence_output:
+        - active_alerts
+        source_atom_ids:
+        - qwen3.5-plus-service-case1_a3
+        - qwen3.5-plus-service-case3_a3
+        - deepseek-v3.2-service-case1_a3
+        - gemini-2.5-pro-service-case3_a3
+      quality: clean
+      quality_note: Merged from 4 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case1_a3
+      - qwen3.5-plus-service-case3_a3
+      - deepseek-v3.2-service-case1_a3
+      - gemini-2.5-pro-service-case3_a3
+    - merged_id: m4
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Verify that all expected services exist and are configured
+        correctly at a high level.
+      merged_description: List all services to confirm presence, ClusterIPs, and port
+        mappings.
+      when_to_load:
+        hard:
+        - pod health confirmed normal
+        - service availability not yet checked
+        soft: []
+        negative:
+        - services already checked
+      precondition: All pods running; need to verify service existence and configuration.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_list
+      - service_clusterips
+      candidate_decision_made:
+      - condition: All expected services present with ClusterIPs and standard ports.
+        decision: No anomaly in service listing; redirect to alerts or further checks.
+        evidence_output:
+        - service_list
+        - service_clusterips
+        source_atom_ids:
+        - gemini-2.5-pro-service-case3_a2
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-service-case3_a2
+    - merged_id: m5
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Verify that every service has correctly populated endpoints
+        to ensure backend pods are reachable.
+      merged_description: List all endpoints and check for port discrepancies or missing
+        endpoints.
+      when_to_load:
+        hard:
+        - service configurations have been inspected and appear correct
+        - endpoint health not yet verified
+        soft: []
+        negative:
+        - endpoints already checked
+      precondition: Service configurations appear correct; endpoint connectivity needs
+        verification.
+      primary_path: GetResources(resource_type=endpoints, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - endpoint_list
+      - port_discrepancies
+      candidate_decision_made:
+      - condition: All services have endpoints; suspected downstream service endpoint
+          port 8080 vs service port 5000 noted.
+        decision: Port discrepancy observed for suspected downstream service; investigate
+          further.
+        evidence_output:
+        - endpoint_list
+        - port_discrepancies
+        source_atom_ids:
+        - deepseek-v3.2-service-case1_a7
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-service-case1_a7
+    - merged_id: m6
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Search application error logs from key services to identify
+        failing operations and clues about unreachability.
+      merged_description: Fetch error logs from services like entrypoint service and
+        suspected downstream service to find runtime errors.
+      when_to_load:
+        hard:
+        - service configurations have been checked and no root cause found
+        - runtime error details not yet inspected
+        soft: []
+        negative:
+        - error logs already searched
+      precondition: Configurations checked but inconclusive; need runtime error details.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=suspected_downstream_service)
+        -> GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - error_log_patterns
+      candidate_decision_made:
+      - condition: entrypoint service logs show backing datastore service connection
+          errors to 'invalid_backing_datastore_hostname' and DNS failures.
+        decision: suspected downstream service may have misconfigured backing datastore
+          service address; inspect suspected downstream service configuration.
+        evidence_output:
+        - error_log_patterns
+        source_atom_ids:
+        - deepseek-v3.2-service-case1_a9
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-service-case1_a9
+    - merged_id: m7
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Inspect service configurations to detect selector, port,
+        or endpoint anomalies.
+      merged_description: List all services and examine selectors, ports, and ClusterIPs
+        for misconfigurations.
+      when_to_load:
+        hard:
+        - All pods are Running and Ready
+        - Service-layer routing misconfiguration suspected
+        - Service configuration not yet inspected
+        soft:
+        - No active alerts
+        - Partial unreachability symptom
+        negative:
+        - Failing service already identified
+      precondition: Pods healthy; service configuration needs initial inspection.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_list
+      - service_selectors
+      candidate_decision_made:
+      - condition: No anomalies found in service list, selectors, ports.
+        decision: No service misconfiguration detected; redirect to further investigation
+          (error logs, connectivity).
+        evidence_output:
+        - service_config_clean
+        source_atom_ids:
+        - qwen3.5-plus-service-case1_a2
+        - qwen3.5-plus-service-case3_a2
+        - gpt-5-ca-service-case3_a2
+      quality: clean
+      quality_note: Merged from 3 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case1_a2
+      - qwen3.5-plus-service-case3_a2
+      - gpt-5-ca-service-case3_a2
+    - merged_id: m8
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect entrypoint error logs to identify the failing downstream
+        dependency and error pattern.
+      merged_description: Fetch recent error logs from the entrypoint service or entrypoint
+        service to find which downstream service is failing and what error occurs.
+      when_to_load:
+        hard:
+        - Pods and services appear healthy
+        - Initial structural checks have not revealed the fault
+        - Symptom of partial unreachability persists
+        soft:
+        - Connectivity tests have passed
+        - entrypoint service reports upstream unavailable
+        negative:
+        - Failing downstream already identified
+      precondition: Initial checks clear, but application failure persists; need error
+        logs.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+      alternative_paths:
+      - GetRecentLogs(namespace=<namespace>, service_name=entrypoint_service)
+      expected_evidence_output:
+      - error_logs
+      - failing_downstream_hostname_or_pattern
+      candidate_decision_made:
+      - condition: Error logs show invalid hostname or DNS failure (e.g., invalid_backing_datastore_hostname)
+        decision: Failing downstream identified (suspected_downstream_service) due
+          to invalid hostname.
+        evidence_output:
+        - failing_service_identified
+        - invalid_hostname
+        source_atom_ids:
+        - qwen3.5-plus-service-case1_a5
+      - condition: Error logs show RPC canceled or timeout when calling a downstream
+          order service
+        decision: Failing downstream identified (order service) due to RPC failure.
+        evidence_output:
+        - failing_service_identified
+        - rpc_canceled
+        source_atom_ids:
+        - deepseek-v3.2-service-case2_a4
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case1_a5
+      - deepseek-v3.2-service-case2_a4
+    - merged_id: m9
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Verify if a suspected service's environment variables are
+        misconfigured, causing unreachability.
+      merged_description: Retrieve the deployment YAML of the suspected service and
+        examine environment variables for invalid downstream addresses.
+      when_to_load:
+        hard:
+        - A specific service is suspected of having a misconfigured environment variable
+          address
+        - Suspicion is based on error logs or connectivity evidence pointing to that
+          service
+        soft:
+        - Error logs show DNS failure or invalid hostname
+        - Connectivity checks passed but partial unreachability persists
+        - Previous checks (logs, other configs) rule out other components
+        negative:
+        - No service suspected
+        - Environment variables already verified for this service
+      precondition: A specific service is suspected of an address misconfiguration;
+        its env vars need inspection.
+      primary_path: GetAppYAML(app_name=entrypoint_service)
+      alternative_paths:
+      - GetAppYAML(app_name=suspected_downstream_service)
+      - GetAppYAML(app_name=suspected_downstream_service)
+      - GetAppYAML(app_name=entrypoint_service) -> GetResources(resource_type=services,
+        namespace=<namespace>)
+      expected_evidence_output:
+      - env_var_service_addresses
+      - suspected_invalid_address
+      candidate_decision_made:
+      - condition: Environment variables contain an invalid hostname or typo (e.g.,
+          invalid_backing_datastore_hostname, suspected_downstream_services, non-existent
+          service)
+        decision: 'Root cause confirmed: environment variable address mismatch.'
+        evidence_output:
+        - env_var_address_mismatch
+        - invalid_hostname
+        source_atom_ids:
+        - deepseek-v3.2-service-case1_a10
+        - deepseek-v3.2-service-case2_a8
+        - deepseek-v3.2-service-case3_a3
+      - condition: Environment variables are correctly configured, no mismatch found.
+        decision: Suspect service environment variables are healthy; redirect to other
+          services or deeper inspection.
+        evidence_output:
+        - env_var_correct
+        source_atom_ids:
+        - gpt-5-ca-service-case4_a4
+        - deepseek-v3.2-service-case2_a6
+      quality: clean
+      quality_note: Merged from 5 clean atoms.
+      source_atom_ids:
+      - gpt-5-ca-service-case4_a4
+      - deepseek-v3.2-service-case1_a10
+      - deepseek-v3.2-service-case2_a6
+      - deepseek-v3.2-service-case2_a8
+      - deepseek-v3.2-service-case3_a3
+    - merged_id: m10
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Map the dependency graph of a specific entrypoint service
+        to understand downstream communication targets.
+      merged_description: Fetch the service dependency tree for the entrypoint service
+        to identify which backend services it calls.
+      when_to_load:
+        hard:
+        - All pods are Running and Ready
+        - All services appear normal
+        - No active alerts
+        - Need to understand architecture of an entrypoint service
+        soft:
+        - Symptom points to entrypoint service
+        negative:
+        - Dependency graph already known
+      precondition: Baseline checks clear; need to map dependencies of entrypoint
+        service.
+      primary_path: GetServiceDependencies(service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_dependency_graph
+      candidate_decision_made:
+      - condition: Dependency graph obtained; multiple downstream services identified.
+        decision: entrypoint service calls multiple services; redirect to inspect
+          error logs.
+        evidence_output:
+        - dependency_graph
+        source_atom_ids:
+        - gemini-2.5-pro-service-case3_a4
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-service-case3_a4
+    - merged_id: m11
+      action_verb: inspect
+      atom_type: diagnostic_step
+      diagnostic_intent: Inspect service and deployment YAML of selected services
+        for any port, selector, or environment variable misconfigurations.
+      merged_description: Fetch deployment and service YAML for selected services
+        to check port mappings, probes, and environment variables.
+      when_to_load:
+        hard:
+        - Connectivity tests passed but symptom persists
+        - Service-level misconfiguration suspected
+        soft:
+        - Multiple services need inspection
+        negative:
+        - All service configurations already verified
+      precondition: Connectivity tests passed; need to inspect deep configuration
+        of specific services.
+      primary_path: GetAppYAML(app_name=suspected_downstream_service) -> GetAppYAML(app_name=suspected_downstream_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_config_snapshots
+      - port_mapping
+      candidate_decision_made:
+      - condition: Inspected services' configurations correct; no port/selector/env-var
+          mismatch found.
+        decision: No misconfiguration in these services; redirect to endpoint inspection.
+        evidence_output:
+        - service_config_clean
+        source_atom_ids:
+        - deepseek-v3.2-service-case1_a6
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-service-case1_a6
+    - merged_id: m12
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Verify if a specific service has correct port mapping and
+        selector configuration.
+      merged_description: Retrieve the deployment and service YAML of the target service
+        to check port mapping and selector match.
+      when_to_load:
+        hard:
+        - Other service configurations have been verified
+        - A specific service (e.g., suspected_downstream_service) needs its port/selector
+          inspected
+        soft:
+        - Service called by multiple consumers
+        negative:
+        - Service port/selector already verified
+      precondition: Other services verified; need to check target service port mapping
+        and selector.
+      primary_path: GetAppYAML(app_name=suspected_downstream_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_port_mapping
+      - service_selector_match
+      candidate_decision_made:
+      - condition: Configuration correct; port mapping and selector match.
+        decision: No anomaly; redirect to broader error log investigation.
+        evidence_output:
+        - port_mapping_correct
+        source_atom_ids:
+        - deepseek-v3.2-service-case4_a5
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-service-case4_a5
+    - merged_id: m13
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect the recent logs of a suspected downstream service
+        to see if it received failed requests or has errors.
+      merged_description: Retrieve recent logs from the downstream order service to
+        check for errors after entrypoint shows failures.
+      when_to_load:
+        hard:
+        - Entrypoint logs show RPC canceled errors during calls to a specific downstream
+          service
+        - That downstream service's logs have not been inspected
+        soft: []
+        negative:
+        - Logs already inspected for that service
+      precondition: Entrypoint logs indicate failure calling a specific downstream
+        service; need that service's logs.
+      primary_path: GetRecentLogs(namespace=<namespace>, service_name=suspected_downstream_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - downstream_service_recent_log_entries
+      candidate_decision_made:
+      - condition: Downstream service logs show normal processing without errors.
+        decision: Service logs clean; redirect to configuration inspection.
+        evidence_output:
+        - log_clean
+        source_atom_ids:
+        - deepseek-v3.2-service-case2_a5
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-service-case2_a5
+    - merged_id: m14
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify that each Service's selector matches at least one
+        Pod's labels to rule out selector mismatch.
+      merged_description: Verify service selector labels match pod labels.
+      when_to_load:
+        hard:
+        - services with selectors exist
+        - pods with labels exist
+        - selector mismatch has not been verified
+        soft:
+        - service endpoints empty
+        - partial unavailability
+        negative:
+        - selector mismatch already verified
+      precondition: Services and pods are known; selector mismatch between a service
+        and its pods is a candidate cause.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>, show_labels=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - pod_labels
+      - selector_label_match
+      candidate_decision_made:
+      - condition: Pod labels match all observed service selectors.
+        decision: selector_mismatch_excluded=true
+        evidence_output:
+        - pod_labels
+        - selector_label_match
+        source_atom_ids:
+        - qwen3.5-plus-service-case1_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case1_a4
+    - merged_id: m15
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify whether the suspected downstream service Kubernetes
+        Service object exists and is correctly exposed, ruling out missing or misnamed
+        Service resources.
+      merged_description: Verify the target Service object exists and exposes the
+        expected port.
+      when_to_load:
+        hard:
+        - DNS resolution failure for a specific service observed
+        - existence and port of that Service are unverified
+        soft:
+        - entrypoint service logs show no such host
+        negative:
+        - Service existence and port already verified
+      precondition: A DNS lookup failure for a service indicates the Service object
+        may be missing or misconfigured.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_existence
+      - service_port
+      candidate_decision_made:
+      - condition: Service list includes suspected downstream service with expected
+          port 3550.
+        decision: missing_service_excluded=true
+        evidence_output:
+        - service_existence
+        - service_port
+        source_atom_ids:
+        - gpt-5-ca-service-case4_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-service-case4_a3
+    - merged_id: m16
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify whether a selected downstream service is network-reachable
+        to rule out a connectivity issue.
+      merged_description: Verify connectivity to a downstream service by checking
+        its port and testing connection.
+      when_to_load:
+        hard:
+        - a downstream service is selected from a dependency graph
+        - connectivity to that service is unknown
+        soft:
+        - entrypoint service dependency graph includes the service
+        negative:
+        - connectivity for this service already verified
+      precondition: A downstream service has been identified as a candidate for connectivity
+        testing.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>, name=suspected_downstream_service)
+        -> CheckServiceConnectivity(service_name=suspected_downstream_service, port=9555,
+        namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_port
+      - connectivity_status
+      candidate_decision_made:
+      - condition: Connection to the service's port succeeds.
+        decision: connectivity_issue_excluded_for_this_service=true
+        evidence_output:
+        - service_port
+        - connectivity_status_success
+        source_atom_ids:
+        - gemini-2.5-pro-service-case1_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-service-case1_a3
+    - merged_id: m17
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm that a service's environment variable for a downstream
+        service address is misconfigured to an invalid hostname.
+      merged_description: Fetch the deployment YAML of the suspected failing service
+        and inspect the environment variable that defines the downstream service address.
+      when_to_load:
+        hard:
+        - a specific service pod is failing with connectivity errors
+        - error logs indicate connection attempts to an invalid hostname
+        - deployment YAML for the failing service has not been inspected for environment
+          variable configuration
+        - root cause not yet confirmed
+        soft:
+        - 'symptom: DNS resolution failure'
+        - 'symptom: connection refused or unable to connect'
+        - specific hostname appears invalid (e.g., invalid_backing_datastore_hostname,
+          misspelled suspected_downstream_services)
+        - entrypoint service reports upstream unavailable
+        negative:
+        - environment variable configuration already matched and confirmed correct
+        - root cause already diagnosed as something else
+      precondition: Failing service known, error logs show invalid hostname; env var
+        configuration of downstream address needs verification.
+      primary_path: GetAppYAML(app_name=suspected_downstream_service)
+      alternative_paths:
+      - GetAppYAML(app_name=entrypoint_service)
+      - GetAppYAML(app_name=suspected_downstream_service)
+      - GetAppYAML(app_name=backing_datastore_service)
+      - GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service) -> GetAppYAML(app_name=suspected_downstream_service)
+      expected_evidence_output:
+      - env_var_value
+      - actual_service_name
+      - address_mismatch_confirmed
+      candidate_decision_made:
+      - condition: The inspected environment variable contains an invalid hostname
+          that does not match any existing service name, confirming the root cause
+          as environment variable address mismatch.
+        decision: root_cause_confirmed=service_env_var_address_mismatch
+        evidence_output:
+        - env_var_value
+        - actual_service_name
+        - address_mismatch_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-service-case1_a6
+        - qwen3.5-plus-service-case3_a6
+        - gpt-5-ca-service-case1_a4
+        - gpt-5-ca-service-case4_a5
+        - deepseek-v3.2-service-case1_a11
+        - deepseek-v3.2-service-case3_a4
+        - gemini-2.5-pro-service-case1_a5
+        - gemini-2.5-pro-service-case3_a6
+      quality: clean
+      quality_note: Merged from 8 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case1_a6
+      - qwen3.5-plus-service-case3_a6
+      - gpt-5-ca-service-case1_a4
+      - gpt-5-ca-service-case4_a5
+      - deepseek-v3.2-service-case1_a11
+      - deepseek-v3.2-service-case3_a4
+      - gemini-2.5-pro-service-case1_a5
+      - gemini-2.5-pro-service-case3_a6
+    - merged_id: m18
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Identify unreachable backend from entrypoint service error
+        logs and compare with actual service names to confirm address mismatch.
+      merged_description: Retrieve error logs from the entrypoint service and compare
+        the failing DNS hostname with the list of existing services.
+      when_to_load:
+        hard:
+        - entrypoint service is running and accessible
+        - partial service unreachability observed
+        - list of existing services is available
+        - entrypoint service error logs not yet inspected for DNS hostname mismatches
+        soft:
+        - 'symptom: DNS lookup failure in application errors'
+        - 'symptom: entrypoint service returns upstream connection errors'
+        negative:
+        - root cause already confirmed
+        - deployment YAML already inspected and root cause found
+      precondition: entrypoint service pods healthy, services known, partial unreachability
+        persists; entrypoint service logs need examination for incorrect downstream
+        service names.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - entrypoint service_error_logs
+      - target_service_name_in_logs
+      - actual_service_name
+      - address_mismatch_confirmed
+      candidate_decision_made:
+      - condition: entrypoint service error logs show DNS resolution failures for
+          a hostname that does not match any actual service name, confirming the environment
+          variable address mismatch.
+        decision: root_cause_confirmed=service_env_var_address_mismatch
+        evidence_output:
+        - invalid_hostname_in_logs
+        - correct_service_name
+        - address_mismatch_confirmed
+        source_atom_ids:
+        - gpt-5-ca-service-case3_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gpt-5-ca-service-case3_a3
+    - merged_id: m19
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate unreachable downstream service by testing TCP connectivity.
+      merged_description: Get entrypoint service dependency graph and test TCP connectivity
+        to each downstream service.
+      when_to_load:
+        hard:
+        - all pods Running and Ready
+        - no active alerts
+        - partial service unreachability symptom present
+        - TCP connectivity to downstream services not tested
+        soft:
+        - service dependency graph not yet retrieved
+        negative:
+        - TCP connectivity tests already performed
+        - network reachability already excluded
+      precondition: Pods healthy, no alerts, downstream TCP reachability unknown.
+      primary_path: GetServiceDependencies(service_name=entrypoint_service) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7070, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=8080, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=9555, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=3550, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=5050, namespace=<namespace>)
+      alternative_paths:
+      - GetServiceDependencies(service_name=entrypoint_service) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=9555, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=8080, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=3550, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=5050, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=50051, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7000, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7070, namespace=<namespace>)
+      expected_evidence_output:
+      - dependency_graph
+      - service_connectivity_results
+      candidate_decision_made:
+      - condition: All downstream services respond successfully to TCP connectivity
+          checks.
+        decision: network_unreachability_excluded; redirect to application-level logs
+        evidence_output:
+        - all_services_tcp_reachable
+        source_atom_ids:
+        - qwen3.5-plus-service-case3_a4
+        - deepseek-v3.2-service-case3_a2
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case3_a4
+      - deepseek-v3.2-service-case3_a2
+    - merged_id: m20
+      action_verb: locate
+      atom_type: classifier
+      diagnostic_intent: Identify failing downstream service by inspecting entrypoint
+        service error logs.
+      merged_description: Retrieve entrypoint service error logs to find failed downstream
+        call patterns.
+      when_to_load:
+        hard:
+        - pods are Running and Ready
+        - partial service unreachability or failure present
+        - entrypoint service error logs not yet inspected
+        soft:
+        - TCP connectivity checks performed and all OK
+        - service dependency graph available
+        negative:
+        - entrypoint service error logs already inspected
+        - failing service already identified without logs
+      precondition: Pods healthy, partial unreachability persists, error logs may
+        reveal failing call.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+      alternative_paths:
+      - GetErrorLogs(namespace=<namespace>, service_name=suspected_downstream_service)
+        -> GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+      expected_evidence_output:
+      - error_log_patterns
+      - failing_service_name
+      - dns_resolution_failure_pattern
+      candidate_decision_made:
+      - condition: entrypoint service error logs contain repeated DNS resolution failures
+          for a misspelled downstream service hostname.
+        decision: dns_resolution_failure_detected; suspected service address environment
+          variable misconfiguration; redirect to inspect calling services configuration
+        evidence_output:
+        - failing_service_name=misspelled
+        - dns_error_pattern
+        source_atom_ids:
+        - qwen3.5-plus-service-case3_a5
+        - gpt-5-ca-service-case4_a2
+        - gemini-2.5-pro-service-case3_a5
+      quality: clean
+      quality_note: Merged from 3 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case3_a5
+      - gpt-5-ca-service-case4_a2
+      - gemini-2.5-pro-service-case3_a5
+    - merged_id: m21
+      action_verb: locate
+      atom_type: confirmation
+      diagnostic_intent: Confirm which service has the environment variable address
+        mismatch causing DNS failure.
+      merged_description: Inspect deployment YAML of entrypoint service and downstream
+        services to compare env var addresses and confirm with error logs.
+      when_to_load:
+        hard:
+        - DNS resolution failure for a misspelled service name observed in entrypoint
+          service logs
+        - source of bad service address is unknown across calling services
+        - deployment configurations not yet inspected
+        soft: []
+        negative:
+        - env var mismatch already confirmed or ruled out
+      precondition: DNS errors for misspelled service known; source service misconfiguration
+        not yet located.
+      primary_path: GetAppYAML(app_name=entrypoint_service) -> GetAppYAML(app_name=suspected_downstream_service)
+        -> GetErrorLogs(namespace=<namespace>, service_name=suspected_downstream_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - env_var_address_mismatch_confirmed
+      - correct_service_address
+      - incorrect_service_address
+      - confirmation_error_logs
+      candidate_decision_made:
+      - condition: One downstream deployment has a misspelled service address env
+          var matching entrypoint service DNS errors, while entrypoint service address
+          is correct. suspected downstream service error logs confirm DNS failures.
+        decision: 'root_cause_confirmed: service_env_var_address_mismatch; misconfigured_service=<misspelled_service>'
+        evidence_output:
+        - suspected downstream service_env_var_misspelled
+        - entrypoint service_env_var_correct
+        - suspected downstream service_dns_error_logs
+        source_atom_ids:
+        - deepseek-v3.2-service-case4_a7
+      quality: clean
+      quality_note: Single clean atom; no merge.
+      source_atom_ids:
+      - deepseek-v3.2-service-case4_a7
+    - merged_id: m22
+      action_verb: identify
+      atom_type: discovery
+      diagnostic_intent: Locate the specific dependency failure and detect whether
+        a service hostname mismatch exists by comparing error logs with the actual
+        Service resources.
+      merged_description: Fetch error logs from the entrypoint service to surface
+        connection errors, then list all Services to compare the names used in errors
+        against the real Service resources.
+      when_to_load:
+        hard:
+        - Load after pod health is confirmed and the failing service component needs
+          to be identified from application error logs.
+        soft: []
+        negative: []
+      precondition: All pods are healthy; a service-layer issue is suspected; the
+        exact failing endpoint or misconfiguration is unknown.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+        -> GetResources(resource_type=services, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - error_log_connection_target
+      - existing_service_names
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: Suspected env-var address mismatch; entrypoint service logs show
+          suspected downstream service connecting to 'invalid_backing_datastore_hostname:6379'
+          repeatedly, but only a Service named 'backing_datastore_service' (port 6379)
+          exists in the namespace; redirect to inspect suspected_downstream_service's
+          environment configuration.
+        evidence_output:
+        - error_log_connection_target
+        - existing_service_names
+        source_atom_ids:
+        - gpt-5-ca-service-case1_a2
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - gpt-5-ca-service-case1_a2
+    - merged_id: m23
+      action_verb: exclude
+      atom_type: exclusion
+      diagnostic_intent: Exclude cluster-wide DNS or network problems by actively
+        testing connectivity to a known healthy service.
+      merged_description: Perform an active connectivity check to suspected downstream
+        service Service on its port to verify that cluster DNS and networking are
+        functioning correctly.
+      when_to_load:
+        hard:
+        - Load after an address mismatch is suspected from logs and service resources,
+          but cluster DNS/network health needs to be verified before confirming a
+          configuration fault.
+        soft: []
+        negative: []
+      precondition: A misconfigured address 'invalid_backing_datastore_hostname' is
+        suspected; entrypoint service logs also contained transient DNS errors for
+        other services (e.g., suspected_downstream_service); cluster-level network
+        health has not been verified.
+      primary_path: CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=3550, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - healthy_service_connectivity_result
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: Cluster-wide DNS/network issues excluded; suspected downstream service
+          is reachable; the primary anomaly remains the invalid hostname 'invalid_backing_datastore_hostname'
+          used by suspected downstream service.
+        evidence_output:
+        - healthy_service_connectivity_result
+        source_atom_ids:
+        - gpt-5-ca-service-case1_a3
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - gpt-5-ca-service-case1_a3
+    - merged_id: m24
+      action_verb: list
+      atom_type: discovery
+      diagnostic_intent: Obtain an overview of all services in the namespace and their
+        selector/port configuration to identify any obvious misconfiguration.
+      merged_description: List all services with wide output to see selectors, ports,
+        and types.
+      when_to_load:
+        hard:
+        - Load after pod health is confirmed and the initial service inventory is
+          needed.
+        soft: []
+        negative: []
+      precondition: All pods are healthy; the symptom points to a service-layer issue.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_list
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: All services exist with expected selectors and ports; no immediately
+          obvious anomaly; continue with closer inspection.
+        evidence_output:
+        - service_list
+        source_atom_ids:
+        - deepseek-v3.2-service-case1_a2
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - deepseek-v3.2-service-case1_a2
+    - merged_id: m25
+      action_verb: list
+      atom_type: discovery
+      diagnostic_intent: Check the list of services and their selectors to identify
+        any missing or misconfigured service.
+      merged_description: List all services in the namespace to see their names, ports,
+        and selectors, looking for any anomalies.
+      when_to_load:
+        hard:
+        - Load after pod health is confirmed normal and a service-layer issue is suspected.
+        soft: []
+        negative: []
+      precondition: Pod-level health is normal; no alerts; service-layer must be investigated.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_list_with_selectors
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: No anomaly found in service listing; all expected services appear
+          with selectors; redirect to connectivity and dependency analysis.
+        evidence_output:
+        - service_list_with_selectors
+        source_atom_ids:
+        - deepseek-v3.2-service-case2_a2
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - deepseek-v3.2-service-case2_a2
+    - merged_id: m26
+      action_verb: get
+      atom_type: discovery
+      diagnostic_intent: Understand the service-to-service call topology to identify
+        which downstream services are critical and may be impacted.
+      merged_description: Fetch the dependency graph for the entrypoint service entrypoint
+        to map dependencies.
+      when_to_load:
+        hard:
+        - Load after baseline health checks are clean and the service topology needs
+          to be mapped.
+        soft: []
+        negative: []
+      precondition: No pod or alert anomalies; which service is partially unreachable
+        remains unknown.
+      primary_path: GetServiceDependencies(service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - call_dependency_tree
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: Dependency graph reveals a tree of calls; this topology will guide
+          targeted connectivity tests downstream.
+        evidence_output:
+        - call_dependency_tree
+        source_atom_ids:
+        - deepseek-v3.2-service-case1_a4
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - deepseek-v3.2-service-case1_a4
+    - merged_id: m27
+      action_verb: investigate
+      atom_type: diagnostic_step
+      diagnostic_intent: Examine the service whose endpoint port differs from its
+        declared service port to verify whether there is a misconfiguration.
+      merged_description: Fetch the suspected downstream service deployment and service
+        YAML to check the port/targetPort mapping.
+      when_to_load:
+        hard:
+        - Load after an endpoint port discrepancy is discovered and the corresponding
+          service configuration needs to be examined.
+        soft: []
+        negative: []
+      precondition: Endpoint list shows suspected downstream service target port 8080
+        while service port is 5000; the suspected downstream service configuration
+        has not been inspected.
+      primary_path: GetAppYAML(app_name=suspected_downstream_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_port_mapping
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: 'The suspected downstream service is correctly configured: service
+          port 5000 maps to containerPort 8080 via targetPort; no misconfiguration;
+          redirect to error logs.'
+        evidence_output:
+        - service_port_mapping
+        source_atom_ids:
+        - deepseek-v3.2-service-case1_a8
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - deepseek-v3.2-service-case1_a8
+    - merged_id: m28
+      action_verb: test
+      atom_type: diagnostic_step
+      diagnostic_intent: Determine whether the entrypoint can reach its downstream
+        services from a network perspective.
+      merged_description: Fetch the entrypoint's service dependencies and then run
+        TCP connectivity checks to several downstream services.
+      when_to_load:
+        hard:
+        - Load after service list is verified and network-level connectivity between
+          the entrypoint and its dependencies needs checking.
+        soft: []
+        negative: []
+      precondition: Service listing showed no anomalies; dependency structure and
+        connectivity need examination.
+      primary_path: GetServiceDependencies(service_name=entrypoint_service) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7070, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=8080, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=3550, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=5050, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - dependency_graph
+      - connectivity_status_to_downstream_services
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: All connectivity checks from the entrypoint to its downstream services
+          succeeded; no network blockage; redirect to application-level logs for evidence
+          of the reported partial unreachability.
+        evidence_output:
+        - dependency_graph
+        - connectivity_status_to_downstream_services
+        source_atom_ids:
+        - deepseek-v3.2-service-case2_a3
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - deepseek-v3.2-service-case2_a3
+    - merged_id: m29
+      action_verb: survey
+      atom_type: exclusion
+      diagnostic_intent: Survey the available services and their dependency graph
+        to check for missing services or topology anomalies.
+      merged_description: List all services in the namespace and fetch the dependency
+        graph to verify that all expected services exist and are wired correctly.
+      when_to_load:
+        hard:
+        - Load after pod health is confirmed normal and a Service-layer investigation
+          is warranted.
+        soft: []
+        negative: []
+      precondition: Pod health and alerts are normal; Service-layer issue is suspected.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>) ->
+        GetServiceDependencies(service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_list
+      - service_dependency_graph
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: No anomaly found; all expected services are present with complete
+          dependency topology; redirect to connectivity testing.
+        evidence_output:
+        - service_list
+        - service_dependency_graph
+        source_atom_ids:
+        - deepseek-v3.2-service-case4_a2
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - deepseek-v3.2-service-case4_a2
+    - merged_id: m30
+      action_verb: discover
+      atom_type: confirmation
+      diagnostic_intent: Check entrypoint service error logs for connectivity failures
+        to downstream services that could reveal the root cause of partial unreachability.
+      merged_description: Fetch error logs for the entrypoint service to identify
+        any application-level connectivity errors.
+      when_to_load:
+        hard:
+        - Load after other service inspections find no issues and the entrypoint service
+          logs need to be examined for connectivity errors.
+        soft: []
+        negative: []
+      precondition: Multiple service configurations verified as correct; need broader
+        error log evidence from the entrypoint service.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - dns_resolution_errors
+      - misspelled_service_address
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: Localized to DNS resolution failure for a misspelled downstream
+          service name in entrypoint service logs; suspected env-var address mismatch
+          in a service that calls suspected downstream service; redirect to inspect
+          configurations of services that call suspected downstream service.
+        evidence_output:
+        - dns_resolution_errors
+        - misspelled_service_address
+        source_atom_ids:
+        - deepseek-v3.2-service-case4_a6
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - deepseek-v3.2-service-case4_a6
+    - merged_id: m31
+      action_verb: map
+      atom_type: discovery
+      diagnostic_intent: Understand the service dependency graph to identify all potential
+        downstream failure points contributing to partial unreachability.
+      merged_description: Fetch the dependency structure of the entrypoint service
+        to map its downstream dependencies.
+      when_to_load:
+        hard:
+        - Load when a partial service unreachability symptom is reported and the service
+          dependency topology is unknown.
+        soft: []
+        negative: []
+      precondition: Pod health is normal. The symptom is 'Partial Service Unreachability',
+        indicating a service-level issue. The dependency structure is unknown.
+      primary_path: GetServiceDependencies(service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_dependency_graph
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: No anomaly found; the dependency graph appears as expected, providing
+          necessary context for further targeted investigation.
+        evidence_output:
+        - service_dependency_graph
+        source_atom_ids:
+        - gemini-2.5-pro-service-case1_a2
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - gemini-2.5-pro-service-case1_a2
+    - merged_id: m32
+      action_verb: examine
+      atom_type: discovery
+      diagnostic_intent: Analyze the entrypoint service's error logs to locate the
+        specific failing downstream service and error patterns.
+      merged_description: Retrieve error logs from the entrypoint service to identify
+        communication failures with its dependencies.
+      when_to_load:
+        hard:
+        - Load after common connectivity issues have been excluded and the failing
+          dependency needs to be pinpointed from application error logs.
+        soft: []
+        negative: []
+      precondition: Pod health is normal, and a connectivity test to one downstream
+        service succeeded. The root cause likely lies in another service interaction.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - error_log_patterns
+      - failing_service_identifier
+      - suspected_env_var_mismatch
+      candidate_decision_made:
+      - condition: Observed evidence matches this source atom's diagnostic outcome.
+        decision: Localized to a downstream service with an incorrect service address;
+          logs show connection failures to an invalid hostname, suggesting an env-var
+          address mismatch. Suspected ServiceEnvVarAddressMismatch. Redirect to inspect
+          the failing application's environment configuration.
+        evidence_output:
+        - error_log_patterns
+        - failing_service_identifier
+        - suspected_env_var_mismatch
+        source_atom_ids:
+        - gemini-2.5-pro-service-case1_a4
+      quality: clean
+      quality_note: Singleton from 1 clean atom
+      source_atom_ids:
+      - gemini-2.5-pro-service-case1_a4
+  service_port_mapping_mismatch:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Verify whether the cluster has obvious pod-level, service-level,
+        or alert-level health anomalies that could explain the reported service disruption.
+      merged_description: Check pod readiness, list services, and fetch active alerts
+        to rule out infrastructure-level anomalies.
+      when_to_load:
+        hard:
+        - service availability disruption or partial unreachability is reported
+        - no baseline cluster health check has been performed
+        soft:
+        - partial service unreachability
+        - namespace is the application namespace
+        negative:
+        - baseline health check already performed
+        - infrastructure failures already identified
+      precondition: A service disruption has been reported and no prior health check
+        has been done.
+      primary_path: GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>,
+        output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=<namespace>)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>)
+      - GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<namespace>,
+        output_wide=true) -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=services, namespace=<namespace>) -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services,
+        namespace=<namespace>, show_labels=true) -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetAlerts()
+      expected_evidence_output:
+      - pod_health_status
+      - service_list
+      - active_alerts
+      - node_health_status
+      candidate_decision_made:
+      - condition: All pods Running/Ready, expected services present, no active alerts
+          or metric anomalies.
+        decision: no_infrastructure_anomalies_detected
+        evidence_output:
+        - no_infrastructure_anomalies_detected
+        source_atom_ids:
+        - qwen3.5-plus-service-case9_a1
+        - qwen3.5-plus-service-case10_a1
+        - qwen3.5-plus-service-case11_a1
+        - qwen3.5-plus-service-case12_a1
+        - qwen3.5-plus-service-case13_a1
+        - qwen3.5-plus-service-case14_a1
+        - qwen3.5-plus-service-case15_a1
+        - gpt-5-ca-service-case10_a1
+        - gpt-5-ca-service-case11_a1
+        - gpt-5-ca-service-case12_a1
+        - deepseek-v3.2-service-case10_a1
+        - deepseek-v3.2-service-case11_a1
+        - deepseek-v3.2-service-case12_a1
+        - deepseek-v3.2-service-case13_a1
+        - deepseek-v3.2-service-case14_a1
+        - deepseek-v3.2-service-case15_a1
+        - gemini-2.5-pro-service-case10_a1
+        - gemini-2.5-pro-service-case11_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case9_a1
+      - qwen3.5-plus-service-case10_a1
+      - qwen3.5-plus-service-case11_a1
+      - qwen3.5-plus-service-case12_a1
+      - qwen3.5-plus-service-case13_a1
+      - qwen3.5-plus-service-case14_a1
+      - qwen3.5-plus-service-case15_a1
+      - gpt-5-ca-service-case10_a1
+      - gpt-5-ca-service-case11_a1
+      - gpt-5-ca-service-case12_a1
+      - deepseek-v3.2-service-case10_a1
+      - deepseek-v3.2-service-case11_a1
+      - deepseek-v3.2-service-case12_a1
+      - deepseek-v3.2-service-case13_a1
+      - deepseek-v3.2-service-case14_a1
+      - deepseek-v3.2-service-case15_a1
+      - gemini-2.5-pro-service-case10_a1
+      - gemini-2.5-pro-service-case11_a1
+    - merged_id: m2
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify which backend service is unreachable and causing
+        the service disruption.
+      merged_description: Inspect service dependency graph, test connectivity to downstream
+        services, and examine entrypoint service error logs to locate the failing
+        service.
+      when_to_load:
+        hard:
+        - service disruption or unreachability observed
+        - failing service not yet identified
+        - dependency graph for entrypoint is mapped or known
+        - pod health and infrastructure checks indicate no pod-level misconfiguration
+        - entrypoint configuration verified correct (no env-level issues)
+        soft:
+        - entrypoint service error logs available
+        - connection refused or timeout observed in logs
+        - some backend services verified healthy
+        negative:
+        - failing service already identified and confirmed
+        - all downstream services confirmed reachable
+        - pod health or node issue already confirmed
+      precondition: Service disruption persists, dependency graph known, failing service
+        not yet identified; use connectivity tests and error logs to locate unreachable
+        service.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+      alternative_paths:
+      - CheckServiceConnectivity(service_name=entrypoint_service, port=80, namespace=<namespace>)
+        -> CheckServiceConnectivity(service_name=suspected_downstream_service, port=3550,
+        namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7070, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=8080, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=9555, namespace=<namespace>)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=7070,
+        namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=3550, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=8080, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=9555, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=5050, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=50051, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7000, namespace=<namespace>)
+      - GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service) -> GetRecentLogs(namespace=<namespace>,
+        service_name=suspected_downstream_service)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=9555,
+        namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=3550, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=8080, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7070, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7000, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=5050, namespace=<namespace>)
+      - GetServiceDependencies(service_name=entrypoint_service) -> GetErrorLogs(namespace=<namespace>,
+        service_name=entrypoint_service) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=3550, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=9555, namespace=<namespace>)
+      - GetServiceDependencies(service_name=entrypoint_service)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=9555,
+        namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=3550, namespace=<namespace>)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=9555,
+        namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=50051, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=50051, namespace=<namespace>)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=3550,
+        namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7070, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=8080, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=50051, namespace=<namespace>) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7000, namespace=<namespace>)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=9555,
+        namespace=<namespace>)
+      expected_evidence_output:
+      - failing_service
+      - failing_service_port
+      - error_pattern
+      - connectivity_results
+      - unreachable_service_name
+      - entrypoint service_dependencies
+      candidate_decision_made:
+      - condition: Connectivity test or error logs show connection refused to suspected
+          downstream service on port 9555.
+        decision: failing_service=suspected_downstream_service
+        evidence_output:
+        - failing_service
+        source_atom_ids:
+        - qwen3.5-plus-service-case9_a2
+        - qwen3.5-plus-service-case10_a7
+        - qwen3.5-plus-service-case11_a4
+        - qwen3.5-plus-service-case12_a2
+        - qwen3.5-plus-service-case13_a3
+        - qwen3.5-plus-service-case15_a5
+        - gpt-5-ca-service-case10_a3
+        - gpt-5-ca-service-case11_a4
+        - deepseek-v3.2-service-case10_a3
+        - deepseek-v3.2-service-case12_a3
+        - deepseek-v3.2-service-case15_a3
+        - gemini-2.5-pro-service-case10_a2
+        - qwen3.5-plus-service-case14_a3
+        - gpt-5-ca-service-case12_a3
+        - deepseek-v3.2-service-case13_a3
+        - gemini-2.5-pro-service-case10_a3
+        - gemini-2.5-pro-service-case11_a5
+        - deepseek-v3.2-service-case14_a3
+      - condition: Connectivity test or error logs show connection refused to suspected
+          downstream service on port 5050.
+        decision: failing_service=suspected_downstream_service
+        evidence_output:
+        - failing_service
+        source_atom_ids:
+        - qwen3.5-plus-service-case9_a2
+        - qwen3.5-plus-service-case10_a7
+        - qwen3.5-plus-service-case11_a4
+        - qwen3.5-plus-service-case12_a2
+        - qwen3.5-plus-service-case13_a3
+        - qwen3.5-plus-service-case15_a5
+        - gpt-5-ca-service-case10_a3
+        - gpt-5-ca-service-case11_a4
+        - deepseek-v3.2-service-case10_a3
+        - deepseek-v3.2-service-case12_a3
+        - deepseek-v3.2-service-case15_a3
+        - gemini-2.5-pro-service-case10_a2
+        - qwen3.5-plus-service-case14_a3
+        - gpt-5-ca-service-case12_a3
+        - deepseek-v3.2-service-case13_a3
+        - gemini-2.5-pro-service-case10_a3
+        - gemini-2.5-pro-service-case11_a5
+        - deepseek-v3.2-service-case14_a3
+      - condition: Connectivity test or error logs show connection refused to suspected
+          downstream service on port 7000.
+        decision: failing_service=suspected_downstream_service
+        evidence_output:
+        - failing_service
+        source_atom_ids:
+        - qwen3.5-plus-service-case9_a2
+        - qwen3.5-plus-service-case10_a7
+        - qwen3.5-plus-service-case11_a4
+        - qwen3.5-plus-service-case12_a2
+        - qwen3.5-plus-service-case13_a3
+        - qwen3.5-plus-service-case15_a5
+        - gpt-5-ca-service-case10_a3
+        - gpt-5-ca-service-case11_a4
+        - deepseek-v3.2-service-case10_a3
+        - deepseek-v3.2-service-case12_a3
+        - deepseek-v3.2-service-case15_a3
+        - gemini-2.5-pro-service-case10_a2
+        - qwen3.5-plus-service-case14_a3
+        - gpt-5-ca-service-case12_a3
+        - deepseek-v3.2-service-case13_a3
+        - gemini-2.5-pro-service-case10_a3
+        - gemini-2.5-pro-service-case11_a5
+        - deepseek-v3.2-service-case14_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case9_a2
+      - qwen3.5-plus-service-case10_a7
+      - qwen3.5-plus-service-case11_a4
+      - qwen3.5-plus-service-case12_a2
+      - qwen3.5-plus-service-case13_a3
+      - qwen3.5-plus-service-case15_a5
+      - gpt-5-ca-service-case10_a3
+      - gpt-5-ca-service-case11_a4
+      - deepseek-v3.2-service-case10_a3
+      - deepseek-v3.2-service-case12_a3
+      - deepseek-v3.2-service-case15_a3
+      - gemini-2.5-pro-service-case10_a2
+      - qwen3.5-plus-service-case14_a3
+      - gpt-5-ca-service-case12_a3
+      - deepseek-v3.2-service-case13_a3
+      - gemini-2.5-pro-service-case10_a3
+      - gemini-2.5-pro-service-case11_a5
+      - deepseek-v3.2-service-case14_a3
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Inspect service mesh to identify misconfiguration, missing
+        services, endpoint issues, or unusual port configurations.
+      merged_description: List all services, endpoints, labels, and ports; fetch dependency
+        graph for entrypoint to examine service configurations.
+      when_to_load:
+        hard:
+        - service disruption detected
+        - all pods are Running and Ready
+        - service configurations (list, endpoints, labels) have not been inspected
+        - no specific failing service identified
+        soft:
+        - partial service unreachability reported
+        negative:
+        - specific failing service already identified
+        - service list and labels already examined
+      precondition: After confirming pods healthy and service disruption ongoing,
+        need to inspect service configurations for misconfiguration.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=services, namespace=<namespace>) -> DescribeResource(resource_type=service,
+        name=entrypoint_service, namespace=<namespace>) -> DescribeResource(resource_type=service,
+        name=suspected_downstream_service, namespace=<namespace>)
+      - GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      - DescribeResource(resource_type=service, name=entrypoint_service, namespace=<namespace>)
+        -> DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>)
+      - GetResources(resource_type=services, namespace=<namespace>) -> DescribeResource(resource_type=service,
+        name=entrypoint_service, namespace=<namespace>)
+      - GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> GetServiceDependencies(service_name=entrypoint_service)
+      - GetResources(resource_type=services, namespace=<namespace>) -> GetResources(resource_type=endpoints,
+        namespace=<namespace>) -> GetServiceDependencies(service_name=entrypoint_service)
+      - GetServiceDependencies(service_name=entrypoint_service)
+      - GetResources(resource_type=services, namespace=<namespace>, show_labels=true)
+      expected_evidence_output:
+      - service_list_with_labels
+      - endpoint_status
+      - service_dependency_graph
+      - service_cluster_ips
+      - service_ports
+      candidate_decision_made:
+      - condition: All expected services present, have ClusterIPs, selectors match
+          pod labels, endpoints populated, no port misconfigurations.
+        decision: no_service_misconfiguration_found
+        evidence_output:
+        - no_service_misconfiguration_found
+        source_atom_ids:
+        - qwen3.5-plus-service-case11_a2
+        - qwen3.5-plus-service-case13_a2
+        - qwen3.5-plus-service-case15_a4
+        - gpt-5-ca-service-case12_a2
+        - deepseek-v3.2-service-case10_a2
+        - deepseek-v3.2-service-case13_a2
+        - deepseek-v3.2-service-case14_a2
+        - deepseek-v3.2-service-case15_a2
+        - gemini-2.5-pro-service-case11_a2
+        - qwen3.5-plus-service-case10_a3
+        - qwen3.5-plus-service-case15_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case11_a2
+      - qwen3.5-plus-service-case13_a2
+      - qwen3.5-plus-service-case15_a4
+      - gpt-5-ca-service-case12_a2
+      - deepseek-v3.2-service-case10_a2
+      - deepseek-v3.2-service-case13_a2
+      - deepseek-v3.2-service-case14_a2
+      - deepseek-v3.2-service-case15_a2
+      - gemini-2.5-pro-service-case11_a2
+      - qwen3.5-plus-service-case10_a3
+      - qwen3.5-plus-service-case15_a2
+    - merged_id: m4
+      action_verb: compare
+      atom_type: confirmation
+      diagnostic_intent: Verify whether a specific service's selector matches existing
+        pod labels and has active endpoints to confirm or exclude a routing failure.
+      merged_description: Compare service selectors against pod labels and check endpoint
+        activity for a specific service.
+      when_to_load:
+        hard:
+        - service connectivity disruption suspected
+        - service overview indicates no obvious misconfiguration
+        - a specific service selected for verification
+        - selector and endpoints of that service not yet inspected
+        - service and pod resources accessible
+        soft:
+        - all pods Running and Ready
+        - targeted downstream service identified
+        negative:
+        - selector and endpoints already verified
+        - selector mismatch already known
+        - pod not running
+      precondition: A specific service is suspected; its selector and endpoints have
+        not been compared with pod labels.
+      primary_path: DescribeResource(resource_type=service, name=entrypoint_service,
+        namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>,
+        show_labels=true)
+      - GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=pods, namespace=<namespace>, show_labels=true)
+      expected_evidence_output:
+      - service_selector
+      - service_endpoints
+      - matching_pod_labels
+      - selector_mismatch_verdict
+      candidate_decision_made:
+      - condition: Service selector matches pod labels and endpoints are active.
+        decision: selector_mismatch_excluded
+        evidence_output:
+        - selector_mismatch_excluded
+        source_atom_ids:
+        - gemini-2.5-pro-service-case11_a3
+        - qwen3.5-plus-service-case10_a4
+        - qwen3.5-plus-service-case14_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-service-case11_a3
+      - qwen3.5-plus-service-case10_a4
+      - qwen3.5-plus-service-case14_a2
+    - merged_id: m5
+      action_verb: test
+      atom_type: confirmation
+      diagnostic_intent: Verify connectivity to a specific downstream service suspected
+        of unreachability.
+      merged_description: Test network connectivity to the specific downstream service
+        on its expected port to confirm reachability status.
+      when_to_load:
+        hard:
+        - a specific downstream service is suspected to have connectivity issues (e.g.,
+          error logs show connection refused)
+        - service port is known
+        - connectivity to that service has not been tested
+        soft:
+        - connection timeouts or refused in logs
+        - DNS resolution errors
+        negative:
+        - connectivity status already known
+      precondition: A downstream service is suspected of unreachability based on logs,
+        and connectivity has not been tested.
+      primary_path: CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=7070, namespace=<namespace>)
+      alternative_paths:
+      - CheckServiceConnectivity(service_name=backing_datastore_service, port=6379,
+        namespace=<namespace>)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=5050,
+        namespace=<namespace>)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=3550,
+        namespace=<namespace>) -> CheckServiceConnectivity(service_name=backing_datastore_service,
+        port=6379, namespace=<namespace>)
+      expected_evidence_output:
+      - connectivity_status
+      - unreachable_service
+      candidate_decision_made:
+      - condition: Connectivity test succeeds.
+        decision: connectivity_status=reachable; service is healthy
+        evidence_output:
+        - connectivity_status
+        source_atom_ids:
+        - qwen3.5-plus-service-case10_a6
+        - deepseek-v3.2-service-case14_a7
+        - qwen3.5-plus-service-case10_a8
+        - qwen3.5-plus-service-case14_a4
+      - condition: Connectivity test fails.
+        decision: service_unreachable=true; unreachable_service=<service_name>
+        evidence_output:
+        - unreachable_service
+        source_atom_ids:
+        - qwen3.5-plus-service-case10_a6
+        - deepseek-v3.2-service-case14_a7
+        - qwen3.5-plus-service-case10_a8
+        - qwen3.5-plus-service-case14_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case10_a6
+      - deepseek-v3.2-service-case14_a7
+      - qwen3.5-plus-service-case10_a8
+      - qwen3.5-plus-service-case14_a4
+    - merged_id: m6
+      action_verb: check
+      atom_type: classifier
+      diagnostic_intent: Determine if the inspected downstream service has runtime
+        errors that could explain unreachability.
+      merged_description: Retrieve error logs from the selected downstream service
+        to detect application-level failures.
+      when_to_load:
+        hard:
+        - a specific downstream service has been selected for inspection
+        - its selector and labels have been verified to match
+        soft:
+        - service unreachability still unexplained
+        negative:
+        - error logs already checked for this service
+        - root cause already known
+      precondition: A downstream service is under suspicion after selector validation,
+        and its runtime errors have not been inspected.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=suspected_downstream_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - error_log_status
+      candidate_decision_made:
+      - condition: No error logs found for the service; it appears healthy at application
+          level.
+        decision: no_runtime_errors_detected
+        evidence_output:
+        - no_runtime_errors_detected
+        source_atom_ids:
+        - qwen3.5-plus-service-case10_a5
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case10_a5
+    - merged_id: m7
+      action_verb: check
+      atom_type: classifier
+      diagnostic_intent: Inspect application logs of the entrypoint service to identify
+        dependency errors, particularly from missing services.
+      merged_description: Fetch recent logs from the entrypoint service to detect
+        cascading dependency failures.
+      when_to_load:
+        hard:
+        - a specific service (e.g., shoppingassistantservice) is missing or failing
+        - entrypoint service (entrypoint_service) is known and accessible
+        soft:
+        - service availability disruption
+        negative:
+        - application logs already inspected for this path
+        - root cause already confirmed
+      precondition: A dependency service is missing, and logs from the entrypoint
+        service may reveal cascading errors.
+      primary_path: GetRecentLogs(namespace=<namespace>, service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - application_error_logs
+      candidate_decision_made:
+      - condition: Logs show repeated backing datastore service connection timeouts
+          (UnableToConnect on backing_datastore_service:6379) and no errors about
+          missing shoppingassistantservice.
+        decision: backing datastore service_connectivity_failure_indicated
+        evidence_output:
+        - backing datastore service_connectivity_failure_indicated
+        source_atom_ids:
+        - deepseek-v3.2-service-case14_a6
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-service-case14_a6
+    - merged_id: m8
+      action_verb: check
+      atom_type: confirmation
+      diagnostic_intent: Verify whether any active alerts indicate metrics anomalies
+        after pod and service health have been confirmed.
+      merged_description: Fetch active alerts to check for metric anomalies after
+        basic health checks.
+      when_to_load:
+        hard:
+        - all pods are Running and Ready
+        - all expected services are present
+        - root cause not yet identified
+        soft:
+        - service availability disruption
+        negative:
+        - active alerts already checked recently
+        - alert anomalies already ruled out
+      precondition: Pods and services are healthy, but the symptom persists; check
+        active alerts.
+      primary_path: GetAlerts()
+      alternative_paths: []
+      expected_evidence_output:
+      - active_alerts_status
+      candidate_decision_made:
+      - condition: No active metric anomalies or alerts detected.
+        decision: no_alert_anomalies_detected
+        evidence_output:
+        - no_alert_anomalies_detected
+        source_atom_ids:
+        - qwen3.5-plus-service-case15_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case15_a3
+    - merged_id: m9
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Inspect entrypoint deployment YAML for environment variables
+        pointing to missing services.
+      merged_description: Retrieve YAML definition of entrypoint deployment to check
+        environment variables.
+      when_to_load:
+        hard:
+        - no specific failing service identified
+        - network connectivity to some services confirmed working
+        - entrypoint deployment YAML not yet inspected
+        soft:
+        - broad service landscape inspection did not reveal misconfigurations
+        negative:
+        - failing service already identified via logs or tests
+      precondition: Some connectivity OK; inspect entrypoint deployment config for
+        missing dependencies.
+      primary_path: GetAppYAML(app_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - env_var_service_address
+      candidate_decision_made:
+      - condition: Entrypoint environment variable references a service name that
+          does not exist.
+        decision: missing_service_suspected
+        evidence_output:
+        - missing_service_suspected
+        source_atom_ids:
+        - deepseek-v3.2-service-case14_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-service-case14_a4
+    - merged_id: m10
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect the failing service's pod configuration, service
+        specification, and error logs to classify the cause of connectivity failure,
+        focusing on port mapping mismatch.
+      merged_description: Describe the failing service's pod and service resource,
+        and fetch its error logs.
+      when_to_load:
+        hard:
+        - a specific service has been identified as failing
+        - pod configuration, service specification, and logs have not been inspected
+        soft:
+        - connectivity failure to a specific service port
+        - error logs show connection refused, DNS failure, or timeout
+        - connection refused errors from upstream
+        negative:
+        - pod is not Running
+        - pod configuration already inspected
+        - service spec already inspected
+      precondition: Failing service identified; need to inspect pod, service spec,
+        and logs to diagnose the cause.
+      primary_path: DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>)
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=suspected_downstream_service-84dbdf99d-46plm,
+        namespace=<namespace>)
+      - GetErrorLogs(namespace=<namespace>, service_name=suspected_downstream_service)
+        -> GetResources(resource_type=services, namespace=<namespace>, name=suspected_downstream_service)
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=suspected_downstream_service-8445f8b6cb-pvh7z,
+        namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=suspected_downstream_service-75686c9564-5cfsh,
+        namespace=<namespace>)
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=backing_datastore_service-68db7b6f97-szfvx,
+        namespace=<namespace>)
+      - GetAppYAML(app_name=backing_datastore_service)
+      - DescribeResource(resource_type=pod, name=suspected_downstream_service-567f888bb-5jjhb,
+        namespace=<namespace>)
+      expected_evidence_output:
+      - container_port
+      - probe_configuration
+      - probe_failure_events
+      - service_targetPort
+      - service_port
+      - service_selector
+      candidate_decision_made:
+      - condition: Pod events show liveness/readiness probe failures even though containerPort
+          matches probe port.
+        decision: probe_failure_detected
+        evidence_output:
+        - probe_failure_detected
+        source_atom_ids:
+        - qwen3.5-plus-service-case9_a3
+        - qwen3.5-plus-service-case12_a4
+        - qwen3.5-plus-service-case15_a6
+        - gpt-5-ca-service-case10_a4
+        - gpt-5-ca-service-case12_a4
+        - deepseek-v3.2-service-case10_a4
+        - deepseek-v3.2-service-case11_a3
+        - deepseek-v3.2-service-case11_a4
+        - deepseek-v3.2-service-case12_a4
+        - deepseek-v3.2-service-case12_a5
+        - deepseek-v3.2-service-case14_a8
+        - deepseek-v3.2-service-case14_a9
+        - deepseek-v3.2-service-case15_a4
+        - deepseek-v3.2-service-case15_a5
+        - gemini-2.5-pro-service-case11_a6
+      - condition: Service targetPort is a numeric value that does not match the pod
+          container port.
+        decision: port_mapping_mismatch=numeric_port_mismatch
+        evidence_output:
+        - port_mapping_mismatch
+        source_atom_ids:
+        - qwen3.5-plus-service-case9_a3
+        - qwen3.5-plus-service-case12_a4
+        - qwen3.5-plus-service-case15_a6
+        - gpt-5-ca-service-case10_a4
+        - gpt-5-ca-service-case12_a4
+        - deepseek-v3.2-service-case10_a4
+        - deepseek-v3.2-service-case11_a3
+        - deepseek-v3.2-service-case11_a4
+        - deepseek-v3.2-service-case12_a4
+        - deepseek-v3.2-service-case12_a5
+        - deepseek-v3.2-service-case14_a8
+        - deepseek-v3.2-service-case14_a9
+        - deepseek-v3.2-service-case15_a4
+        - deepseek-v3.2-service-case15_a5
+        - gemini-2.5-pro-service-case11_a6
+      - condition: Service targetPort uses a named port that does not correspond to
+          the pod's port name.
+        decision: port_mapping_mismatch=port_name_mismatch
+        evidence_output:
+        - port_mapping_mismatch
+        source_atom_ids:
+        - qwen3.5-plus-service-case9_a3
+        - qwen3.5-plus-service-case12_a4
+        - qwen3.5-plus-service-case15_a6
+        - gpt-5-ca-service-case10_a4
+        - gpt-5-ca-service-case12_a4
+        - deepseek-v3.2-service-case10_a4
+        - deepseek-v3.2-service-case11_a3
+        - deepseek-v3.2-service-case11_a4
+        - deepseek-v3.2-service-case12_a4
+        - deepseek-v3.2-service-case12_a5
+        - deepseek-v3.2-service-case14_a8
+        - deepseek-v3.2-service-case14_a9
+        - deepseek-v3.2-service-case15_a4
+        - deepseek-v3.2-service-case15_a5
+        - gemini-2.5-pro-service-case11_a6
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case9_a3
+      - qwen3.5-plus-service-case12_a4
+      - qwen3.5-plus-service-case15_a6
+      - gpt-5-ca-service-case10_a4
+      - gpt-5-ca-service-case12_a4
+      - deepseek-v3.2-service-case10_a4
+      - deepseek-v3.2-service-case11_a3
+      - deepseek-v3.2-service-case11_a4
+      - deepseek-v3.2-service-case12_a4
+      - deepseek-v3.2-service-case12_a5
+      - deepseek-v3.2-service-case14_a8
+      - deepseek-v3.2-service-case14_a9
+      - deepseek-v3.2-service-case15_a4
+      - deepseek-v3.2-service-case15_a5
+      - gemini-2.5-pro-service-case11_a6
+    - merged_id: m11
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect logs of a suspect central service and its downstream
+        to find configuration clues or traffic absence.
+      merged_description: Retrieve error and recent logs for suspect service and a
+        downstream service.
+      when_to_load:
+        hard:
+        - connectivity tests to some downstream services succeeded but partial unreachability
+          persists
+        - a central service is suspected as failure point
+        - logs for suspect service not yet examined
+        soft: []
+        negative:
+        - logs already inspected for this service in current session
+      precondition: Partial connectivity success; suspect central service targeted
+        for log inspection.
+      primary_path: GetErrorLogs(service_name=suspected_downstream_service, namespace=<namespace>)
+        -> GetRecentLogs(service_name=suspected_downstream_service, namespace=<namespace>)
+        -> GetRecentLogs(service_name=suspected_downstream_service, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - central_service_log_config
+      - downstream_service_traffic_absence
+      candidate_decision_made:
+      - condition: No error logs in suspect service, downstream shows no incoming
+          traffic, central service listens on specific port with service addresses
+          configured.
+        decision: configuration_discrepancy_suspected
+        evidence_output:
+        - configuration_discrepancy_suspected
+        source_atom_ids:
+        - gemini-2.5-pro-service-case10_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-service-case10_a4
+    - merged_id: m12
+      action_verb: compare
+      atom_type: confirmation
+      diagnostic_intent: Compare the Service targetPort with the container's listening
+        port to confirm a port mapping mismatch.
+      merged_description: Obtain container port from Pod and targetPort from Service,
+        then compare to verify if they match.
+      when_to_load:
+        hard:
+        - failing service identified
+        - service connectivity failure observed (e.g., connection refused, failing
+          probes)
+        - suspected port mapping mismatch
+        - backend pod is running
+        - container port and service targetPort have not been compared
+        - service and deployment configurations are available for inspection
+        soft:
+        - service logs show its listening port
+        - pod is in Running and Ready state
+        - client logs contain connection refused to service
+        - port mapping looks unusual from listing
+        - connectivity test has been performed
+        - Service targetPort differs from the service port
+        negative:
+        - port mapping mismatch already confirmed or excluded
+        - pod is not running
+        - port mapping already verified
+      precondition: Failing service identified, connectivity failure observed, suspected
+        port mismatch, backend pod running, container port and targetPort not compared.
+      primary_path: GetAppYAML(app_name=suspected_downstream_service)
+      alternative_paths:
+      - GetAppYAML(app_name=suspected_downstream_service)
+      - GetAppYAML(app_name=suspected_downstream_service)
+      - DescribeResource(resource_type=pod, name=suspected_downstream_service-78c5996648-g98k2,
+        namespace=<namespace>) -> GetAppYAML(app_name=suspected_downstream_service)
+      - DescribeResource(resource_type=pod, name=backing_datastore_service-68db7b6f97-szfvx,
+        namespace=<namespace>) -> DescribeResource(resource_type=service, name=backing_datastore_service,
+        namespace=<namespace>)
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>) -> GetAppYAML(app_name=suspected_downstream_service)
+        -> GetAppYAML(app_name=suspected_downstream_service)
+      - GetAppYAML(app_name=suspected_downstream_service)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=50051,
+        namespace=<namespace>) -> GetAppYAML(app_name=suspected_downstream_service)
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>) -> GetAppYAML(app_name=suspected_downstream_service)
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>) -> DescribeResource(resource_type=pod, name=suspected_downstream_service-75686c9564-5cfsh,
+        namespace=<namespace>)
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=suspected_downstream_service-567f888bb-5jjhb,
+        namespace=<namespace>) -> GetAppYAML(app_name=suspected_downstream_service)
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=<namespace>) -> GetAppYAML(app_name=suspected_downstream_service)
+        -> GetRecentLogs(namespace=<namespace>, service_name=suspected_downstream_service)
+        -> GetResources(resource_type=endpoints, namespace=<namespace>, name=suspected_downstream_service)
+      - GetAppYAML(app_name=suspected_downstream_service) -> GetResources(resource_type=pods,
+        namespace=<namespace>, label_selector=app=suspected_downstream_service)
+      - DescribeResource(resource_type=service, name=backing_datastore_service, namespace=<namespace>)
+        -> GetResources(resource_type=endpoints, namespace=<namespace>, name=backing_datastore_service)
+      expected_evidence_output:
+      - container_port
+      - service_targetPort
+      - port_mismatch_verdict
+      candidate_decision_made:
+      - condition: Service targetPort differs from the container's listening port.
+        decision: port_mapping_mismatch_confirmed; root_cause=service_port_mapping_mismatch
+        evidence_output:
+        - port_mapping_mismatch_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-service-case9_a4
+        - qwen3.5-plus-service-case12_a5
+        - qwen3.5-plus-service-case14_a5
+        - gemini-2.5-pro-service-case10_a5
+        - gpt-5-ca-service-case11_a3
+        - gpt-5-ca-service-case12_a5
+        - deepseek-v3.2-service-case12_a7
+        - qwen3.5-plus-service-case10_a9
+        - qwen3.5-plus-service-case11_a5
+        - qwen3.5-plus-service-case13_a5
+        - qwen3.5-plus-service-case15_a7
+        - gpt-5-ca-service-case10_a5
+        - deepseek-v3.2-service-case10_a5
+        - deepseek-v3.2-service-case11_a5
+        - deepseek-v3.2-service-case12_a6
+        - deepseek-v3.2-service-case14_a10
+        - deepseek-v3.2-service-case15_a6
+        - gemini-2.5-pro-service-case11_a7
+      - condition: Service port, targetPort, containerPort, and client expected port
+          all match, or connectivity test succeeds and containerPort matches targetPort.
+        decision: port_mapping_consistent=true; no port mismatch
+        evidence_output:
+        - port_mapping_consistent
+        source_atom_ids:
+        - gpt-5-ca-service-case11_a3
+        - gpt-5-ca-service-case12_a5
+        - deepseek-v3.2-service-case12_a7
+        - qwen3.5-plus-service-case10_a9
+        - qwen3.5-plus-service-case11_a5
+        - qwen3.5-plus-service-case13_a5
+        - qwen3.5-plus-service-case15_a7
+        - gpt-5-ca-service-case10_a5
+        - deepseek-v3.2-service-case10_a5
+        - deepseek-v3.2-service-case11_a5
+        - deepseek-v3.2-service-case12_a6
+        - deepseek-v3.2-service-case14_a10
+        - deepseek-v3.2-service-case15_a6
+        - gemini-2.5-pro-service-case11_a7
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case9_a4
+      - qwen3.5-plus-service-case12_a5
+      - qwen3.5-plus-service-case14_a5
+      - gemini-2.5-pro-service-case10_a5
+      - gpt-5-ca-service-case11_a3
+      - gpt-5-ca-service-case12_a5
+      - deepseek-v3.2-service-case12_a7
+      - qwen3.5-plus-service-case10_a9
+      - qwen3.5-plus-service-case11_a5
+      - qwen3.5-plus-service-case13_a5
+      - qwen3.5-plus-service-case15_a7
+      - gpt-5-ca-service-case10_a5
+      - deepseek-v3.2-service-case10_a5
+      - deepseek-v3.2-service-case11_a5
+      - deepseek-v3.2-service-case12_a6
+      - deepseek-v3.2-service-case14_a10
+      - deepseek-v3.2-service-case15_a6
+      - gemini-2.5-pro-service-case11_a7
+    - merged_id: m13
+      action_verb: verify
+      atom_type: diagnostic_step
+      diagnostic_intent: Verify the health of a service that has DNS resolution errors
+        to look for misconfiguration.
+      merged_description: Check connectivity, error logs, and configuration of the
+        suspected service.
+      when_to_load:
+        hard:
+        - error logs show DNS resolution failure for a specific service
+        - health of that service has not been verified
+        soft:
+        - DNS errors for multiple services observed
+        negative:
+        - service already confirmed healthy or unhealthy
+      precondition: DNS resolution error logged for a service; need to check its health.
+      primary_path: CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=50051, namespace=<namespace>) -> GetErrorLogs(namespace=<namespace>,
+        service_name=suspected_downstream_service) -> GetResources(resource_type=services,
+        namespace=<namespace>, name=suspected_downstream_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_connectivity_status
+      - service_error_logs
+      - service_configuration
+      candidate_decision_made:
+      - condition: Connectivity succeeded, no error logs, configuration appears normal.
+        decision: service_healthy=true; no service-level fault found
+        evidence_output:
+        - service_healthy
+        source_atom_ids:
+        - qwen3.5-plus-service-case12_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case12_a3
+    - merged_id: m14
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify whether the Service selector matches the labels of
+        backend pods to exclude selector mismatch.
+      merged_description: Compare Service selector with pod labels to check for mismatch.
+      when_to_load:
+        hard:
+        - a failing downstream service has been identified
+        - Service selector information is available
+        - selector match not yet verified
+        soft:
+        - service is running but unreachable
+        negative:
+        - selector match already verified
+      precondition: Failing service identified; Service selector is known; need to
+        verify against pod labels.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=suspected_downstream_service,
+        show_labels=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - selector_label_match_verdict
+      candidate_decision_made:
+      - condition: Pod labels match the Service selector.
+        decision: selector_mismatch_excluded
+        evidence_output:
+        - selector_mismatch_excluded
+        source_atom_ids:
+        - qwen3.5-plus-service-case13_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case13_a4
+    - merged_id: m15
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether a service referenced by an env var exists
+        in the cluster.
+      merged_description: Query if the service name exists.
+      when_to_load:
+        hard:
+        - an environment variable references a service
+        - existence of that service is unknown
+        soft:
+        - entrypoint service logs indicate failure connecting to that service
+        negative:
+        - service existence already confirmed
+      precondition: Environment variable references a service name; need to verify
+        existence.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>, name=shoppingassistantservice)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_existence
+      candidate_decision_made:
+      - condition: Service not found.
+        decision: service_missing=true
+        evidence_output:
+        - service_missing
+        source_atom_ids:
+        - deepseek-v3.2-service-case14_a5
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-service-case14_a5
+    - merged_id: m16
+      action_verb: retrieve
+      atom_type: discovery
+      diagnostic_intent: Obtain the dependency graph for the entrypoint service to
+        identify downstream services for connectivity testing.
+      merged_description: Retrieve the service dependency graph for the entrypoint
+        service to identify all downstream services that need connectivity testing.
+      when_to_load:
+        hard:
+        - entrypoint service/entrypoint service is verified healthy
+        - initial endpoint inspection shows no anomalies
+        - dependency graph needed to isolate unreachable downstream services
+        soft: []
+        negative: []
+      precondition: entrypoint service is healthy; endpoints are fine; need to map
+        downstream dependencies to locate unreachable service.
+      primary_path: GetServiceDependencies(service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - entrypoint service_dependency_graph
+      candidate_decision_made:
+      - condition: Dependency graph successfully retrieved.
+        decision: identified_downstream_services
+        evidence_output:
+        - identified_downstream_services
+        source_atom_ids:
+        - qwen3.5-plus-service-case11_a3
+        - gemini-2.5-pro-service-case11_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-service-case11_a3
+      - gemini-2.5-pro-service-case11_a4
+  service_protocol_mismatch:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Verify whether the cluster has obvious pod-level or alert-level
+        health anomalies.
+      merged_description: List all pods to check readiness and status, and optionally
+        check active alerts, to rule out infrastructure-level issues.
+      when_to_load:
+        hard:
+        - service connectivity issue reported (partial unreachability, availability
+          disruption)
+        - no baseline cluster health check performed yet
+        soft:
+        - partial service unreachability
+        - service availability disruption
+        negative:
+        - pod health or alerts already checked
+      precondition: Service connectivity issue reported and no baseline health check
+        performed.
+      primary_path: GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+        -> GetAlerts()
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique)
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique)
+      - GetResources(resource_type=pods, namespace=boutique) -> GetAlerts()
+      expected_evidence_output:
+      - pod_health_status
+      - active_alerts
+      candidate_decision_made:
+      - condition: All pods are Running and Ready (no alert check performed)
+        decision: Excluded pod-level anomalies; redirect to service layer
+        evidence_output:
+        - pod_health_status
+        source_atom_ids:
+        - qwen3.5-plus-service-case23_a1
+        - qwen3.5-plus-service-case24_a1
+        - qwen3.5-plus-service-case25_a1
+        - qwen3.5-plus-service-case26_a1
+        - gpt-5-ca-service-case23_a1
+        - gpt-5-ca-service-case24_a1
+        - gpt-5-ca-service-case25_a1
+        - gpt-5-ca-service-case26_a1
+        - deepseek-v3.2-service-case23_a1
+        - deepseek-v3.2-service-case24_a1
+        - deepseek-v3.2-service-case25_a1
+        - deepseek-v3.2-service-case26_a1
+        - gemini-2.5-pro-service-case23_a1
+        - gemini-2.5-pro-service-case24_a1
+        - gemini-2.5-pro-service-case25_a1
+      - condition: All pods are Running and Ready, and no active alerts detected
+        decision: Excluded pod and alert anomalies; redirect to service layer
+        evidence_output:
+        - pod_health_status
+        - active_alerts
+        source_atom_ids:
+        - qwen3.5-plus-service-case23_a1
+        - qwen3.5-plus-service-case24_a1
+        - qwen3.5-plus-service-case25_a1
+        - qwen3.5-plus-service-case26_a1
+        - gpt-5-ca-service-case23_a1
+        - gpt-5-ca-service-case24_a1
+        - gpt-5-ca-service-case25_a1
+        - gpt-5-ca-service-case26_a1
+        - deepseek-v3.2-service-case23_a1
+        - deepseek-v3.2-service-case24_a1
+        - deepseek-v3.2-service-case25_a1
+        - deepseek-v3.2-service-case26_a1
+        - gemini-2.5-pro-service-case23_a1
+        - gemini-2.5-pro-service-case24_a1
+        - gemini-2.5-pro-service-case25_a1
+      quality: clean
+      quality_note: Assumed clean; source quality info not provided
+      source_atom_ids:
+      - qwen3.5-plus-service-case23_a1
+      - qwen3.5-plus-service-case24_a1
+      - qwen3.5-plus-service-case25_a1
+      - qwen3.5-plus-service-case26_a1
+      - gpt-5-ca-service-case23_a1
+      - gpt-5-ca-service-case24_a1
+      - gpt-5-ca-service-case25_a1
+      - gpt-5-ca-service-case26_a1
+      - deepseek-v3.2-service-case23_a1
+      - deepseek-v3.2-service-case24_a1
+      - deepseek-v3.2-service-case25_a1
+      - deepseek-v3.2-service-case26_a1
+      - gemini-2.5-pro-service-case23_a1
+      - gemini-2.5-pro-service-case24_a1
+      - gemini-2.5-pro-service-case25_a1
+    - merged_id: m2
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Check if the failing downstream service is logging internal
+        errors that indicate application failures.
+      merged_description: Fetch error logs for the failing downstream service to detect
+        any application errors.
+      when_to_load:
+        hard:
+        - downstream services appear healthy
+        - failing downstream service is under suspicion
+        - error logs not yet inspected
+        soft:
+        - no error logs found yet
+        negative:
+        - error logs already inspected
+      precondition: Downstream services are healthy and failing downstream service
+        error logs not yet checked.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=suspected_downstream_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - suspected_downstream_service_error_logs
+      candidate_decision_made:
+      - condition: No error logs found for failing downstream service
+        decision: Application errors excluded; redirect to configuration inspection
+        evidence_output:
+        - suspected_downstream_service_error_logs
+        source_atom_ids:
+        - deepseek-v3.2-service-case25_a5
+      quality: clean
+      quality_note: Assumed clean; source quality info not provided
+      source_atom_ids:
+      - deepseek-v3.2-service-case25_a5
+    - merged_id: m3
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Verify whether all services exist and all deployments have
+        the expected replicas.
+      merged_description: List all services and deployments in the namespace to confirm
+        presence and replica readiness.
+      when_to_load:
+        hard:
+        - baseline pod and alert health confirmed normal
+        - service and deployment status not yet verified
+        soft:
+        - service availability disruption symptom persists
+        negative:
+        - service/deployment status already checked
+      precondition: Pods and alerts healthy, but service and deployment status not
+        yet verified.
+      primary_path: GetResources(resource_type=services, namespace=boutique) -> GetResources(resource_type=deployments,
+        namespace=boutique)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_list
+      - deployment_replica_status
+      candidate_decision_made:
+      - condition: All expected services present and deployments have 1/1 replicas
+        decision: No service/deployment anomalies found; redirect to investigate internal
+          connectivity or misconfiguration
+        evidence_output:
+        - service_list
+        - deployment_replica_status
+        source_atom_ids:
+        - deepseek-v3.2-service-case26_a2
+      quality: clean
+      quality_note: Assumed clean; source quality info not provided
+      source_atom_ids:
+      - deepseek-v3.2-service-case26_a2
+    - merged_id: m4
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the failing service or a service-layer anomaly (protocol
+        mismatch) when pods are healthy.
+      merged_description: Survey services and their configurations, inspect error
+        logs, check connectivity, or map dependencies to locate the failing service
+        and detect protocol anomalies.
+      when_to_load:
+        hard:
+        - all pods are Running and Ready
+        - service-layer connectivity issue is suspected
+        - failing service not yet located
+        soft:
+        - service availability disruption
+        - partial unreachability
+        - connection refused in client logs
+        negative:
+        - failing service already identified
+        - service configuration already examined
+      precondition: Pods healthy, service-layer issue suspected, failing service unknown.
+      primary_path: GetResources(resource_type=services, namespace=boutique, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=services, namespace=boutique)
+      - GetResources(resource_type=services, namespace=boutique, output_wide=true)
+        -> CheckServiceConnectivity(service_name=suspected_downstream_service, port=9555,
+        namespace=boutique)
+      - GetErrorLogs(namespace=boutique, service_name=entrypoint_service)
+      - GetServiceDependencies(service_name=entrypoint_service) -> CheckServiceConnectivity(service_name=suspected_downstream_service,
+        port=9555, namespace=boutique)
+      - CheckServiceConnectivity(service_name=downstream_service_1, port=7070, namespace=boutique)
+        -> GetErrorLogs(namespace=boutique, service_name=entrypoint_service) -> CheckServiceConnectivity(service_name=downstream_service_2,
+        port=7000, namespace=boutique)
+      - GetErrorLogs(namespace=boutique, service_name=entrypoint_service) -> GetResources(resource_type=services,
+        namespace=boutique)
+      - GetServiceDependencies(service_name=entrypoint_service)
+      expected_evidence_output:
+      - failing_service_identified
+      - protocol_anomaly_detected
+      - connectivity_failure
+      - error_log_pattern
+      - service_dependency_graph
+      candidate_decision_made:
+      - condition: Service listing shows a downstream service with a UDP port and
+          connectivity to that service fails
+        decision: failing_service=the service with UDP port; suspected protocol mismatch
+        evidence_output:
+        - failing_service_identified
+        - protocol_anomaly_detected
+        source_atom_ids:
+        - qwen3.5-plus-service-case23_a2
+        - gpt-5-ca-service-case25_a2
+        - gpt-5-ca-service-case26_a2
+        - gemini-2.5-pro-service-case23_a2
+        - gemini-2.5-pro-service-case24_a2
+        - gemini-2.5-pro-service-case25_a2
+        - deepseek-v3.2-service-case23_a3
+        - deepseek-v3.2-service-case26_a4
+        - gpt-5-ca-service-case23_a2
+        - qwen3.5-plus-service-case24_a2
+        - qwen3.5-plus-service-case26_a2
+        - qwen3.5-plus-service-case25_a2
+        - deepseek-v3.2-service-case24_a2
+        - deepseek-v3.2-service-case26_a3
+        - deepseek-v3.2-service-case23_a2
+        - deepseek-v3.2-service-case25_a2
+      - condition: Service listing shows a downstream service with a UDP port
+        decision: failing_service=the service with UDP port; suspected protocol mismatch
+        evidence_output:
+        - failing_service_identified
+        - protocol_anomaly_detected
+        source_atom_ids:
+        - qwen3.5-plus-service-case23_a2
+        - gpt-5-ca-service-case25_a2
+        - gpt-5-ca-service-case26_a2
+        - gemini-2.5-pro-service-case23_a2
+        - gemini-2.5-pro-service-case24_a2
+        - gemini-2.5-pro-service-case25_a2
+        - deepseek-v3.2-service-case23_a3
+        - deepseek-v3.2-service-case26_a4
+        - gpt-5-ca-service-case23_a2
+        - qwen3.5-plus-service-case24_a2
+        - qwen3.5-plus-service-case26_a2
+        - qwen3.5-plus-service-case25_a2
+        - deepseek-v3.2-service-case24_a2
+        - deepseek-v3.2-service-case26_a3
+        - deepseek-v3.2-service-case23_a2
+        - deepseek-v3.2-service-case25_a2
+      - condition: Service listing shows a downstream service with a UDP port and
+          connectivity to that service fails
+        decision: failing_service=the service with UDP port; suspected protocol mismatch
+        evidence_output:
+        - failing_service_identified
+        - protocol_anomaly_detected
+        source_atom_ids:
+        - qwen3.5-plus-service-case23_a2
+        - gpt-5-ca-service-case25_a2
+        - gpt-5-ca-service-case26_a2
+        - gemini-2.5-pro-service-case23_a2
+        - gemini-2.5-pro-service-case24_a2
+        - gemini-2.5-pro-service-case25_a2
+        - deepseek-v3.2-service-case23_a3
+        - deepseek-v3.2-service-case26_a4
+        - gpt-5-ca-service-case23_a2
+        - qwen3.5-plus-service-case24_a2
+        - qwen3.5-plus-service-case26_a2
+        - qwen3.5-plus-service-case25_a2
+        - deepseek-v3.2-service-case24_a2
+        - deepseek-v3.2-service-case26_a3
+        - deepseek-v3.2-service-case23_a2
+        - deepseek-v3.2-service-case25_a2
+      quality: clean
+      quality_note: Assumed clean; source quality info not provided
+      source_atom_ids:
+      - qwen3.5-plus-service-case23_a2
+      - gpt-5-ca-service-case25_a2
+      - gpt-5-ca-service-case26_a2
+      - gemini-2.5-pro-service-case23_a2
+      - gemini-2.5-pro-service-case24_a2
+      - gemini-2.5-pro-service-case25_a2
+      - deepseek-v3.2-service-case23_a3
+      - deepseek-v3.2-service-case26_a4
+      - gpt-5-ca-service-case23_a2
+      - qwen3.5-plus-service-case24_a2
+      - qwen3.5-plus-service-case26_a2
+      - qwen3.5-plus-service-case25_a2
+      - deepseek-v3.2-service-case24_a2
+      - deepseek-v3.2-service-case26_a3
+      - deepseek-v3.2-service-case23_a2
+      - deepseek-v3.2-service-case25_a2
+    - merged_id: m5
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm that a service protocol mismatch (UDP vs TCP/gRPC)
+        is the root cause.
+      merged_description: Inspect service YAML, compare with container expectations,
+        test TCP connectivity, or verify client‑side expected protocol to confirm
+        mismatch.
+      when_to_load:
+        hard:
+        - a failing or suspicious service has been identified
+        - service port protocol is anomalous (e.g., UDP)
+        - protocol mismatch is plausible
+        - confirmation needed
+        soft:
+        - failing downstream service name is known
+        - client errors indicate connection refused
+        negative:
+        - protocol mismatch already confirmed
+        - service protocol matches application expectation
+      precondition: A suspicious service with anomalous UDP protocol has been identified;
+        protocol mismatch needs confirmation.
+      primary_path: GetAppYAML(app_name=suspected_downstream_service)
+      alternative_paths:
+      - GetAppYAML(app_name=suspected_downstream_service)
+      - GetAppYAML(app_name=suspected_downstream_service)
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=boutique)
+      - GetAppYAML(app_name=suspected_downstream_service)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=5050,
+        namespace=boutique)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=7000,
+        namespace=boutique)
+      - CheckServiceConnectivity(service_name=related_downstream_service, port=3550,
+        namespace=boutique) -> GetAppYAML(app_name=related_downstream_service) ->
+        CheckServiceConnectivity(service_name=suspected_downstream_service, port=7070,
+        namespace=boutique)
+      - GetErrorLogs(namespace=boutique, service_name=entrypoint_service) -> GetResources(resource_type=services,
+        namespace=boutique, name=suspected_downstream_service)
+      - DescribeResource(resource_type=service, name=suspected_downstream_service,
+        namespace=boutique)
+      - GetRecentLogs(namespace=boutique, service_name=suspected_downstream_service)
+        -> GetAppYAML(app_name=suspected_downstream_service)
+      - GetResources(resource_type=services, namespace=boutique)
+      - GetRecentLogs(namespace=boutique, service_name=suspected_downstream_service)
+      - GetAppYAML(app_name=entrypoint_service)
+      - CheckServiceConnectivity(service_name=suspected_downstream_service, port=7070,
+        namespace=boutique)
+      expected_evidence_output:
+      - service_protocol
+      - container_protocol
+      - client_expected_protocol
+      - connectivity_failure
+      - protocol_mismatch_confirmed
+      candidate_decision_made:
+      - condition: Service config or connectivity test confirms UDP while application
+          expects TCP/gRPC
+        decision: confirmed service_protocol_mismatch
+        evidence_output:
+        - protocol_mismatch_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-service-case23_a3
+        - qwen3.5-plus-service-case24_a3
+        - qwen3.5-plus-service-case25_a3
+        - qwen3.5-plus-service-case26_a3
+        - gpt-5-ca-service-case25_a3
+        - gpt-5-ca-service-case26_a3
+        - deepseek-v3.2-service-case23_a5
+        - deepseek-v3.2-service-case25_a9
+        - gemini-2.5-pro-service-case23_a3
+        - gemini-2.5-pro-service-case24_a3
+        - deepseek-v3.2-service-case24_a4
+        - deepseek-v3.2-service-case25_a6
+        - deepseek-v3.2-service-case23_a4
+        - deepseek-v3.2-service-case26_a5
+        - gemini-2.5-pro-service-case25_a3
+        - deepseek-v3.2-service-case24_a8
+        - deepseek-v3.2-service-case24_a5
+        - deepseek-v3.2-service-case25_a7
+        - deepseek-v3.2-service-case24_a6
+        - deepseek-v3.2-service-case24_a9
+      - condition: Service port is defined with UDP, while container configuration
+          (port specification, gRPC probes, or logs) indicates TCP
+        decision: root_cause=service_protocol_mismatch
+        evidence_output:
+        - protocol_mismatch_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-service-case23_a3
+        - qwen3.5-plus-service-case24_a3
+        - qwen3.5-plus-service-case25_a3
+        - qwen3.5-plus-service-case26_a3
+        - gpt-5-ca-service-case25_a3
+        - gpt-5-ca-service-case26_a3
+        - deepseek-v3.2-service-case23_a5
+        - deepseek-v3.2-service-case25_a9
+        - gemini-2.5-pro-service-case23_a3
+        - gemini-2.5-pro-service-case24_a3
+        - deepseek-v3.2-service-case24_a4
+        - deepseek-v3.2-service-case25_a6
+        - deepseek-v3.2-service-case23_a4
+        - deepseek-v3.2-service-case26_a5
+        - gemini-2.5-pro-service-case25_a3
+        - deepseek-v3.2-service-case24_a8
+        - deepseek-v3.2-service-case24_a5
+        - deepseek-v3.2-service-case25_a7
+        - deepseek-v3.2-service-case24_a6
+        - deepseek-v3.2-service-case24_a9
+      - condition: Client service environment variable specifies the service address
+          without protocol override, indicating TCP expectation
+        decision: confirmed protocol_mismatch; client expects TCP, service is UDP
+        evidence_output:
+        - protocol_mismatch_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-service-case23_a3
+        - qwen3.5-plus-service-case24_a3
+        - qwen3.5-plus-service-case25_a3
+        - qwen3.5-plus-service-case26_a3
+        - gpt-5-ca-service-case25_a3
+        - gpt-5-ca-service-case26_a3
+        - deepseek-v3.2-service-case23_a5
+        - deepseek-v3.2-service-case25_a9
+        - gemini-2.5-pro-service-case23_a3
+        - gemini-2.5-pro-service-case24_a3
+        - deepseek-v3.2-service-case24_a4
+        - deepseek-v3.2-service-case25_a6
+        - deepseek-v3.2-service-case23_a4
+        - deepseek-v3.2-service-case26_a5
+        - gemini-2.5-pro-service-case25_a3
+        - deepseek-v3.2-service-case24_a8
+        - deepseek-v3.2-service-case24_a5
+        - deepseek-v3.2-service-case25_a7
+        - deepseek-v3.2-service-case24_a6
+        - deepseek-v3.2-service-case24_a9
+      quality: clean
+      quality_note: Assumed clean; source quality info not provided
+      source_atom_ids:
+      - qwen3.5-plus-service-case23_a3
+      - qwen3.5-plus-service-case24_a3
+      - qwen3.5-plus-service-case25_a3
+      - qwen3.5-plus-service-case26_a3
+      - gpt-5-ca-service-case25_a3
+      - gpt-5-ca-service-case26_a3
+      - deepseek-v3.2-service-case23_a5
+      - deepseek-v3.2-service-case25_a9
+      - gemini-2.5-pro-service-case23_a3
+      - gemini-2.5-pro-service-case24_a3
+      - deepseek-v3.2-service-case24_a4
+      - deepseek-v3.2-service-case25_a6
+      - deepseek-v3.2-service-case23_a4
+      - deepseek-v3.2-service-case26_a5
+      - gemini-2.5-pro-service-case25_a3
+      - deepseek-v3.2-service-case24_a8
+      - deepseek-v3.2-service-case24_a5
+      - deepseek-v3.2-service-case25_a7
+      - deepseek-v3.2-service-case24_a6
+      - deepseek-v3.2-service-case24_a9
+    - merged_id: m6
+      action_verb: analyze
+      atom_type: discovery
+      diagnostic_intent: Examine the dependency graph of the entrypoint service to
+        identify which services could cause partial unreachability if they fail.
+      merged_description: Fetch the service dependency tree of the entrypoint service
+        to understand how the suspicious service is called and by whom.
+      when_to_load:
+        hard:
+        - a suspicious service has been identified
+        - its impact on other services needs assessment
+        soft: []
+        negative: []
+      precondition: A suspicious service with unusual protocol has been identified;
+        the impact of its potential failure needs assessment.
+      primary_path: GetServiceDependencies(service_name=entrypoint_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_dependency_tree
+      - affected_downstream_users
+      candidate_decision_made:
+      - condition: Observed evidence matches dependency analysis
+        decision: Identified that the suspicious service is a downstream dependency
+          of multiple services
+        evidence_output:
+        - service_dependency_tree
+        - affected_downstream_users
+        source_atom_ids:
+        - deepseek-v3.2-service-case24_a3
+      quality: clean
+      quality_note: Assumed clean; source quality info not provided
+      source_atom_ids:
+      - deepseek-v3.2-service-case24_a3
+    - merged_id: m7
+      action_verb: test
+      atom_type: diagnostic_step
+      diagnostic_intent: Verify that the entrypoint service is reachable internally.
+      merged_description: Perform a connectivity check to the entrypoint service on
+        port 80.
+      when_to_load:
+        hard:
+        - service list has been inspected
+        - the entrypoint service is the entry point
+        soft: []
+        negative: []
+      precondition: Baseline health normal; service survey completed; need to narrow
+        down the affected service.
+      primary_path: CheckServiceConnectivity(service_name=entrypoint_service, port=80,
+        namespace=boutique)
+      alternative_paths: []
+      expected_evidence_output:
+      - entrypoint_connectivity_status
+      candidate_decision_made:
+      - condition: Entrypoint connectivity succeeded
+        decision: Disruption is internal to backend service communication; redirect
+          to downstream dependencies
+        evidence_output:
+        - entrypoint_connectivity_status
+        source_atom_ids:
+        - deepseek-v3.2-service-case25_a3
+      quality: clean
+      quality_note: Assumed clean; source quality info not provided
+      source_atom_ids:
+      - deepseek-v3.2-service-case25_a3
+    - merged_id: m8
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify connectivity to a control service to rule out network‑wide
+        issues and confirm failure is isolated.
+      merged_description: Run a connectivity check to a different, known‑good service
+        to confirm the scope of the failure.
+      when_to_load:
+        hard:
+        - a connectivity failure or error is observed for at least one suspect service
+        - the scope of the failure (network‑wide vs isolated) is unknown
+        soft:
+        - entrypoint service is reachable
+        - multiple services show errors in logs
+        negative:
+        - a general network issue has already been confirmed
+        - failure scope is already known to be isolated
+      precondition: A connectivity failure exists and it is unknown whether the failure
+        is general or service‑specific.
+      primary_path: CheckServiceConnectivity(service_name=control_downstream_service,
+        port=3550, namespace=boutique)
+      alternative_paths:
+      - GetServiceDependencies(service_name=suspected_downstream_service) -> CheckServiceConnectivity(service_name=another_downstream_service,
+        port=7070, namespace=boutique) -> CheckServiceConnectivity(service_name=control_downstream_service,
+        port=3550, namespace=boutique)
+      expected_evidence_output:
+      - control_connectivity_status
+      candidate_decision_made:
+      - condition: control service connectivity check returns success
+        decision: connectivity_scope=isolated_to_suspect_service; general network
+          is functional
+        evidence_output:
+        - control_connectivity_status
+        source_atom_ids:
+        - deepseek-v3.2-service-case24_a7
+        - deepseek-v3.2-service-case25_a4
+        - deepseek-v3.2-service-case26_a6
+      quality: clean
+      quality_note: Assumed clean; source quality info not provided
+      source_atom_ids:
+      - deepseek-v3.2-service-case24_a7
+      - deepseek-v3.2-service-case25_a4
+      - deepseek-v3.2-service-case26_a6
+    - merged_id: m9
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify the suspect service has healthy endpoints, excluding
+        missing endpoint or selector issues.
+      merged_description: Fetch endpoints of the suspect service to confirm they are
+        registered and healthy.
+      when_to_load:
+        hard:
+        - suspect service has been identified
+        - connectivity issue is present but endpoint availability is unknown
+        soft:
+        - entrypoint service expects connection to the suspect service
+        - protocol mismatch is suspected
+        negative:
+        - endpoints already confirmed healthy for this service
+      precondition: Suspect service has connectivity problems; need to rule out missing
+        endpoints as the cause.
+      primary_path: GetResources(resource_type=endpoints, namespace=boutique, name=suspected_downstream_service)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_endpoint_status
+      candidate_decision_made:
+      - condition: endpoint for suspect service exists (IP:port registered)
+        decision: endpoint_available=true; missing endpoints excluded
+        evidence_output:
+        - service_endpoint_status
+        source_atom_ids:
+        - deepseek-v3.2-service-case25_a8
+      quality: clean
+      quality_note: Assumed clean; source quality info not provided
+      source_atom_ids:
+      - deepseek-v3.2-service-case25_a8
+  service_selector_mismatch:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Establish a baseline that pods, alerts, and service inventory
+        do not explain the disruption.
+      merged_description: Check pod readiness, active alerts, and the basic Service
+        inventory before focusing on selector-level routing.
+      when_to_load:
+        hard:
+        - service disruption or partial unreachability is reported
+        - baseline pod/alert/service health has not been checked
+        soft:
+        - all pods are expected to be Running and Ready
+        - service-layer issue suspected
+        negative:
+        - baseline health check already completed
+        - pod-level or alert-level root cause already confirmed
+      precondition: A service disruption is reported and no baseline health check
+        has been performed.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetAlerts() -> GetResources(resource_type=services, namespace=<namespace>)
+      alternative_paths:
+      - Get pod health status and check for active alerts.
+      - Retrieve active alerts from monitoring system.
+      - kubectl get services -n <namespace>
+      - GetResources(resource_type=Service, namespace=<namespace>)
+      - GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      expected_evidence_output:
+      - pod_health_status
+      - active_alerts
+      - service_inventory
+      candidate_decision_made:
+      - condition: Pods are Running/Ready, no active alerts explain the disruption,
+          and expected Services exist.
+        decision: Baseline infrastructure and pod-level issues are unlikely; continue
+          service-layer selector investigation.
+        evidence_output:
+        - pod_health_status
+        - active_alerts
+        - service_inventory
+        source_atom_ids:
+        - qwen3.5-plus-service-case31_a1
+        - qwen3.5-plus-service-case32_a1
+        - qwen3.5-plus-service-case33_a1
+        - qwen3.5-plus-service-case34_a1
+        - qwen3.5-plus-service-case35_a1
+        - qwen3.5-plus-service-case36_a1
+        - qwen3.5-plus-service-case38_a1
+        - qwen3.5-plus-service-case39_a1
+        - qwen3.5-plus-service-case40_a1
+        - qwen3.5-plus-service-case41_a1
+        - qwen3.5-plus-service-case42_a1
+        - gpt-5-ca-service-case31_a1
+        - gpt-5-ca-service-case33_a1
+        - gpt-5-ca-service-case34_a1
+        - gpt-5-ca-service-case35_a1
+        - gpt-5-ca-service-case36_a1
+        - gpt-5-ca-service-case37_a1
+        - gpt-5-ca-service-case38_a1
+        - gpt-5-ca-service-case40_a1
+        - gpt-5-ca-service-case42_a1
+        - deepseek-v3.2-service-case31_a1
+        - deepseek-v3.2-service-case32_a1
+        - deepseek-v3.2-service-case33_a1
+        - deepseek-v3.2-service-case34_a1
+        - deepseek-v3.2-service-case35_a1
+        - deepseek-v3.2-service-case36_a1
+        - deepseek-v3.2-service-case37_a1
+        - deepseek-v3.2-service-case38_a1
+        - deepseek-v3.2-service-case39_a1
+        - deepseek-v3.2-service-case41_a1
+        - deepseek-v3.2-service-case42_a1
+        - gemini-2.5-pro-service-case31_a1
+        - gemini-2.5-pro-service-case32_a1
+        - gemini-2.5-pro-service-case33_a1
+        - gemini-2.5-pro-service-case34_a1
+        - gemini-2.5-pro-service-case36_a1
+        - gemini-2.5-pro-service-case38_a1
+        - gemini-2.5-pro-service-case39_a1
+        - gemini-2.5-pro-service-case40_a1
+        - gemini-2.5-pro-service-case41_a1
+        - gpt-5-ca-service-case33_a4
+        - deepseek-v3.2-service-case38_a3
+        - gemini-2.5-pro-service-case38_a3
+        - gemini-2.5-pro-service-case38_a2
+        - qwen3.5-plus-service-case32_a2
+        - gpt-5-ca-service-case33_a2
+        - gpt-5-ca-service-case38_a2
+        - deepseek-v3.2-service-case38_a2
+      quality: clean
+      quality_note: Manual semantic merge from intermediate atoms m1, m2, m4, m8,
+        m40, covering 48 source atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case31_a1
+      - qwen3.5-plus-service-case32_a1
+      - qwen3.5-plus-service-case33_a1
+      - qwen3.5-plus-service-case34_a1
+      - qwen3.5-plus-service-case35_a1
+      - qwen3.5-plus-service-case36_a1
+      - qwen3.5-plus-service-case38_a1
+      - qwen3.5-plus-service-case39_a1
+      - qwen3.5-plus-service-case40_a1
+      - qwen3.5-plus-service-case41_a1
+      - qwen3.5-plus-service-case42_a1
+      - gpt-5-ca-service-case31_a1
+      - gpt-5-ca-service-case33_a1
+      - gpt-5-ca-service-case34_a1
+      - gpt-5-ca-service-case35_a1
+      - gpt-5-ca-service-case36_a1
+      - gpt-5-ca-service-case37_a1
+      - gpt-5-ca-service-case38_a1
+      - gpt-5-ca-service-case40_a1
+      - gpt-5-ca-service-case42_a1
+      - deepseek-v3.2-service-case31_a1
+      - deepseek-v3.2-service-case32_a1
+      - deepseek-v3.2-service-case33_a1
+      - deepseek-v3.2-service-case34_a1
+      - deepseek-v3.2-service-case35_a1
+      - deepseek-v3.2-service-case36_a1
+      - deepseek-v3.2-service-case37_a1
+      - deepseek-v3.2-service-case38_a1
+      - deepseek-v3.2-service-case39_a1
+      - deepseek-v3.2-service-case41_a1
+      - deepseek-v3.2-service-case42_a1
+      - gemini-2.5-pro-service-case31_a1
+      - gemini-2.5-pro-service-case32_a1
+      - gemini-2.5-pro-service-case33_a1
+      - gemini-2.5-pro-service-case34_a1
+      - gemini-2.5-pro-service-case36_a1
+      - gemini-2.5-pro-service-case38_a1
+      - gemini-2.5-pro-service-case39_a1
+      - gemini-2.5-pro-service-case40_a1
+      - gemini-2.5-pro-service-case41_a1
+      - gpt-5-ca-service-case33_a4
+      - deepseek-v3.2-service-case38_a3
+      - gemini-2.5-pro-service-case38_a3
+      - gemini-2.5-pro-service-case38_a2
+      - qwen3.5-plus-service-case32_a2
+      - gpt-5-ca-service-case33_a2
+      - gpt-5-ca-service-case38_a2
+      - deepseek-v3.2-service-case38_a2
+    - merged_id: m2
+      action_verb: map
+      atom_type: discovery
+      diagnostic_intent: Map service dependencies to identify downstream services
+        that could explain partial unreachability.
+      merged_description: Retrieve the entrypoint service dependency graph and list
+        services to understand possible failure targets.
+      when_to_load:
+        hard:
+        - baseline health is clean
+        - service-level issue is suspected
+        - dependency topology is unknown
+        soft:
+        - partial unreachability affects only some user-facing paths
+        negative:
+        - failing downstream service already identified
+      precondition: Pods and alerts look healthy, but the failing downstream service
+        has not been localized.
+      primary_path: GetServiceDependencies(service_name=entrypoint_service) -> GetResources(resource_type=services,
+        namespace=<namespace>)
+      alternative_paths:
+      - ListServices(namespace=<namespace>); GetDependencyGraph()
+      - GetServiceDependencies(service_name=entrypoint_service)
+      - GetResources(resource_type=services, namespace=<namespace>) -> GetServiceDependencies(service_name=entrypoint_service)
+      expected_evidence_output:
+      - dependency_graph
+      - downstream_service_candidates
+      candidate_decision_made:
+      - condition: Dependency graph identifies downstream services that can affect
+          the observed entrypoint behavior.
+        decision: Use dependency graph and service inventory to choose downstream
+          services for log/connectivity checks.
+        evidence_output:
+        - dependency_graph
+        - downstream_service_candidates
+        source_atom_ids:
+        - deepseek-v3.2-service-case33_a2
+        - deepseek-v3.2-service-case34_a2
+        - deepseek-v3.2-service-case33_a4
+        - deepseek-v3.2-service-case34_a3
+        - deepseek-v3.2-service-case35_a3
+        - deepseek-v3.2-service-case41_a2
+        - deepseek-v3.2-service-case42_a2
+        - deepseek-v3.2-service-case31_a2
+        - deepseek-v3.2-service-case37_a2
+      quality: clean
+      quality_note: Manual semantic merge from intermediate atoms m13, m36, m39, covering
+        9 source atoms.
+      source_atom_ids:
+      - deepseek-v3.2-service-case33_a2
+      - deepseek-v3.2-service-case34_a2
+      - deepseek-v3.2-service-case33_a4
+      - deepseek-v3.2-service-case34_a3
+      - deepseek-v3.2-service-case35_a3
+      - deepseek-v3.2-service-case41_a2
+      - deepseek-v3.2-service-case42_a2
+      - deepseek-v3.2-service-case31_a2
+      - deepseek-v3.2-service-case37_a2
+    - merged_id: m3
+      action_verb: locate
+      atom_type: classifier
+      diagnostic_intent: Locate the failing downstream service using entrypoint logs,
+        service IP/port mapping, and connectivity checks.
+      merged_description: Inspect entrypoint error logs, map error targets to Services,
+        and test downstream connectivity to identify the unreachable service.
+      when_to_load:
+        hard:
+        - baseline health is clean
+        - dependency graph or service inventory is available
+        - failing downstream service is not yet identified
+        soft:
+        - entrypoint logs show connection refused, timeout, DNS, or target IP/port
+          errors
+        - connectivity tests can be run against downstream services
+        negative:
+        - failing downstream service already identified
+        - all downstream services confirmed reachable
+      precondition: The service disruption persists after baseline checks and the
+        failing downstream service is still unknown.
+      primary_path: GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+        -> GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> CheckServiceConnectivity(service_name=<suspected_downstream_service>, namespace=<namespace>,
+        port=<service_port>)
+      alternative_paths:
+      - GetErrorLogs(namespace=<namespace>, service_name=entrypoint_service)
+      - Retrieve error logs from entrypoint service.
+      - GetPodLogs(pod=<entrypoint_pod>, namespace=<namespace>)
+      - GetErrorLogs(resource_type=deployment, name=<entrypoint_service>, namespace=<namespace>);
+        optionally GetResources to map service IPs
+      - GetServiceDependencies(entrypoint_service) before GetErrorLogs
+      - GetErrorLogs(entrypoint_service) to identify connection refused patterns;
+        then CheckServiceConnectivity(target=<suspected_downstream_service>, port=<port>)
+      - GetErrorLogs(entrypoint_service); then CheckServiceConnectivity(target=<suspected_downstream_service>,
+        port=<port>)
+      - GetServiceDependencies(entrypoint_service); then CheckServiceConnectivity
+        for each downstream service
+      - TestServiceConnectivity(services=<downstream_services>)
+      - CheckServiceConnectivity(ip=<target_ip>, port=<target_port>, namespace=<namespace>)
+      - GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=services, name=<suspected_downstream_service>,
+        namespace=<namespace>)
+      expected_evidence_output:
+      - failing_service
+      - failing_service_port
+      - error_pattern
+      - connectivity_result
+      candidate_decision_made:
+      - condition: Logs or connectivity tests identify one downstream service/IP/port
+          as unreachable or refusing connections.
+        decision: Set failing_service to the suspected downstream service and inspect
+          its Service selector/endpoints.
+        evidence_output:
+        - failing_service
+        - failing_service_port
+        - error_pattern
+        - connectivity_result
+        source_atom_ids:
+        - gpt-5-ca-service-case40_a3
+        - qwen3.5-plus-service-case32_a4
+        - deepseek-v3.2-service-case35_a5
+        - deepseek-v3.2-service-case37_a7
+        - deepseek-v3.2-service-case34_a4
+        - gemini-2.5-pro-service-case41_a3
+        - qwen3.5-plus-service-case36_a2
+        - qwen3.5-plus-service-case40_a3
+        - gpt-5-ca-service-case34_a3
+        - gpt-5-ca-service-case38_a3
+        - gpt-5-ca-service-case42_a3
+        - deepseek-v3.2-service-case38_a4
+        - gemini-2.5-pro-service-case32_a2
+        - gemini-2.5-pro-service-case33_a2
+        - gemini-2.5-pro-service-case34_a2
+        - gemini-2.5-pro-service-case36_a3
+        - gemini-2.5-pro-service-case40_a2
+        - deepseek-v3.2-service-case41_a3
+        - deepseek-v3.2-service-case42_a4
+        - gemini-2.5-pro-service-case38_a4
+        - deepseek-v3.2-service-case31_a3
+        - deepseek-v3.2-service-case33_a5
+        - deepseek-v3.2-service-case35_a4
+        - deepseek-v3.2-service-case34_a5
+        - gemini-2.5-pro-service-case41_a4
+        - gemini-2.5-pro-service-case40_a3
+        - deepseek-v3.2-service-case37_a8
+      quality: clean
+      quality_note: Manual semantic merge from intermediate atoms m35, m3, m12, m21,
+        m24, m25, m26, m37, m29, m42, m33, m38, covering 27 source atoms.
+      source_atom_ids:
+      - gpt-5-ca-service-case40_a3
+      - qwen3.5-plus-service-case32_a4
+      - deepseek-v3.2-service-case35_a5
+      - deepseek-v3.2-service-case37_a7
+      - deepseek-v3.2-service-case34_a4
+      - gemini-2.5-pro-service-case41_a3
+      - qwen3.5-plus-service-case36_a2
+      - qwen3.5-plus-service-case40_a3
+      - gpt-5-ca-service-case34_a3
+      - gpt-5-ca-service-case38_a3
+      - gpt-5-ca-service-case42_a3
+      - deepseek-v3.2-service-case38_a4
+      - gemini-2.5-pro-service-case32_a2
+      - gemini-2.5-pro-service-case33_a2
+      - gemini-2.5-pro-service-case34_a2
+      - gemini-2.5-pro-service-case36_a3
+      - gemini-2.5-pro-service-case40_a2
+      - deepseek-v3.2-service-case41_a3
+      - deepseek-v3.2-service-case42_a4
+      - gemini-2.5-pro-service-case38_a4
+      - deepseek-v3.2-service-case31_a3
+      - deepseek-v3.2-service-case33_a5
+      - deepseek-v3.2-service-case35_a4
+      - deepseek-v3.2-service-case34_a5
+      - gemini-2.5-pro-service-case41_a4
+      - gemini-2.5-pro-service-case40_a3
+      - deepseek-v3.2-service-case37_a8
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect service selectors, endpoints, and deployment readiness
+        to find a selector/endpoints anomaly.
+      merged_description: List Services, Endpoints, and deployments to detect a Service
+        whose selector does not route to the intended pods.
+      when_to_load:
+        hard:
+        - pods are Running and Ready
+        - service-layer routing issue is suspected
+        - service selectors/endpoints have not been inspected
+        soft:
+        - a failing service is not yet fully localized
+        - service inventory may reveal empty endpoints or unusual selectors
+        negative:
+        - selector and endpoints already inspected
+        - pod-level failure confirmed
+      precondition: Baseline checks are clean and selector/endpoints state is unknown.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=endpoints, namespace=<namespace>) -> GetResources(resource_type=deployments,
+        namespace=<namespace>, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=services, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=services, namespace=<namespace>)
+      - GetResources(resource_type=services, namespace=<namespace>); GetResources(resource_type=endpoints,
+        namespace=<namespace>)
+      - DescribeService(selector=<suspected>)
+      - ListServices(wide=true); ListDeployments(wide=true)
+      expected_evidence_output:
+      - service_selectors
+      - endpoint_status
+      - deployment_readiness
+      - suspected_selector_anomaly
+      candidate_decision_made:
+      - condition: A Service has missing/empty endpoints or a selector that appears
+          inconsistent with expected pod labels.
+        decision: Suspect Service selector mismatch and inspect the specific Service
+          and backing pod labels.
+        evidence_output:
+        - service_selectors
+        - endpoint_status
+        - deployment_readiness
+        - suspected_selector_anomaly
+        source_atom_ids:
+        - qwen3.5-plus-service-case31_a2
+        - gpt-5-ca-service-case37_a2
+        - qwen3.5-plus-service-case38_a2
+        - qwen3.5-plus-service-case42_a2
+        - deepseek-v3.2-service-case32_a2
+        - deepseek-v3.2-service-case33_a6
+        - deepseek-v3.2-service-case36_a2
+        - deepseek-v3.2-service-case39_a2
+        - qwen3.5-plus-service-case33_a2
+        - qwen3.5-plus-service-case34_a2
+        - qwen3.5-plus-service-case35_a2
+        - qwen3.5-plus-service-case39_a2
+        - qwen3.5-plus-service-case41_a2
+        - gpt-5-ca-service-case35_a2
+        - gpt-5-ca-service-case36_a2
+        - gemini-2.5-pro-service-case31_a2
+        - deepseek-v3.2-service-case35_a2
+      quality: clean
+      quality_note: Manual semantic merge from intermediate atoms m6, m34, m23, m22,
+        m9, m18, covering 17 source atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case31_a2
+      - gpt-5-ca-service-case37_a2
+      - qwen3.5-plus-service-case38_a2
+      - qwen3.5-plus-service-case42_a2
+      - deepseek-v3.2-service-case32_a2
+      - deepseek-v3.2-service-case33_a6
+      - deepseek-v3.2-service-case36_a2
+      - deepseek-v3.2-service-case39_a2
+      - qwen3.5-plus-service-case33_a2
+      - qwen3.5-plus-service-case34_a2
+      - qwen3.5-plus-service-case35_a2
+      - qwen3.5-plus-service-case39_a2
+      - qwen3.5-plus-service-case41_a2
+      - gpt-5-ca-service-case35_a2
+      - gpt-5-ca-service-case36_a2
+      - gemini-2.5-pro-service-case31_a2
+      - deepseek-v3.2-service-case35_a2
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect the suspected Service specification and backing pods
+        to gather selector and endpoint evidence.
+      merged_description: Describe the suspected Service, inspect its selector/endpoints,
+        and list candidate backend pods with labels.
+      when_to_load:
+        hard:
+        - a suspected downstream service has been identified
+        - its Service-to-Pod label mapping has not been verified
+        soft:
+        - endpoint list is empty or suspicious
+        - error logs point to a specific downstream Service
+        negative:
+        - Service selector and pod labels already compared
+      precondition: A downstream Service is suspected but its selector and backend
+        pod labels are not yet compared.
+      primary_path: DescribeResource(resource_type=service, name=<suspected_downstream_service>,
+        namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>,
+        show_labels=true)
+      alternative_paths:
+      - DescribeResource(resource_type=Service, name=<failing_service>, namespace=<namespace>)
+      - DescribeResource(resource_type=Service, name=<suspected_downstream_service>,
+        namespace=<namespace>); ListPods(selector=<selector>)
+      - DescribeResource(resource_type=Service, name=entrypoint_service, namespace=<namespace>)
+      - DescribeResource(resource_type=Service, name=<secondary_service>, namespace=<namespace>)
+      expected_evidence_output:
+      - service_selector
+      - service_endpoints
+      - candidate_pod_labels
+      candidate_decision_made:
+      - condition: The suspected Service selector and candidate pod labels are available
+          for comparison.
+        decision: Proceed to compare selector keys/values against pod labels to confirm
+          or reject selector mismatch.
+        evidence_output:
+        - service_selector
+        - service_endpoints
+        - candidate_pod_labels
+        source_atom_ids:
+        - gpt-5-ca-service-case34_a4
+        - gpt-5-ca-service-case40_a4
+        - gpt-5-ca-service-case42_a4
+        - deepseek-v3.2-service-case31_a4
+        - deepseek-v3.2-service-case32_a3
+        - deepseek-v3.2-service-case34_a6
+        - deepseek-v3.2-service-case36_a3
+        - deepseek-v3.2-service-case39_a3
+        - deepseek-v3.2-service-case42_a6
+        - gemini-2.5-pro-service-case38_a5
+        - gemini-2.5-pro-service-case39_a3
+        - gemini-2.5-pro-service-case41_a5
+        - gemini-2.5-pro-service-case34_a3
+        - deepseek-v3.2-service-case37_a9
+        - qwen3.5-plus-service-case32_a3
+        - gpt-5-ca-service-case40_a2
+        - gpt-5-ca-service-case42_a2
+        - deepseek-v3.2-service-case34_a8
+        - gemini-2.5-pro-service-case32_a3
+      quality: clean
+      quality_note: Manual semantic merge from intermediate atoms m10, m17, m14, m16,
+        covering 19 source atoms.
+      source_atom_ids:
+      - gpt-5-ca-service-case34_a4
+      - gpt-5-ca-service-case40_a4
+      - gpt-5-ca-service-case42_a4
+      - deepseek-v3.2-service-case31_a4
+      - deepseek-v3.2-service-case32_a3
+      - deepseek-v3.2-service-case34_a6
+      - deepseek-v3.2-service-case36_a3
+      - deepseek-v3.2-service-case39_a3
+      - deepseek-v3.2-service-case42_a6
+      - gemini-2.5-pro-service-case38_a5
+      - gemini-2.5-pro-service-case39_a3
+      - gemini-2.5-pro-service-case41_a5
+      - gemini-2.5-pro-service-case34_a3
+      - deepseek-v3.2-service-case37_a9
+      - qwen3.5-plus-service-case32_a3
+      - gpt-5-ca-service-case40_a2
+      - gpt-5-ca-service-case42_a2
+      - deepseek-v3.2-service-case34_a8
+      - gemini-2.5-pro-service-case32_a3
+    - merged_id: m6
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm service selector mismatch by proving the Service
+        selector does not match backend pod labels.
+      merged_description: Compare the Service selector with pod labels and endpoints
+        to verify that traffic cannot route to the intended backend pods.
+      when_to_load:
+        hard:
+        - suspected downstream Service selector is known
+        - candidate backend pod labels are available
+        - selector mismatch has not yet been confirmed
+        soft:
+        - Service has empty endpoints
+        - pods for the workload are Running but not selected by the Service
+        negative:
+        - selector matches backend pod labels
+        - endpoints are healthy and populated
+      precondition: The suspected Service and candidate backend pods have both been
+        inspected.
+      primary_path: DescribeResource(resource_type=service, name=<suspected_downstream_service>,
+        namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>,
+        show_labels=true) -> GetResources(resource_type=endpoints, namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=service, name=<failing_service>, namespace=<namespace>)
+        then GetResources(resource_type=pod, label_selector=<expected_label>, namespace=<namespace>)
+      - DescribeResource(resource_type=service, name=<failing_service>, namespace=<namespace>)
+        to get selector; then GetResources(resource_type=pods, label_selector=<expected_label>)
+        with labels shown to compare.
+      - GetAppYAML of the deployment to view the service selector and pod template
+        labels side by side.
+      - ListPods(selector=<service_selector>, namespace=<namespace>)
+      - GetResources(resource_type=pods, label_selector=<suspected_selector>, namespace=<namespace>)
+      - GetResources(resource_type=endpoints, name=<suspected_downstream_service>,
+        namespace=<namespace>)
+      - GetErrorLogs(namespace=<namespace>, service_name=suspected_downstream_service)
+        -> GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=suspected_downstream_service,
+        show_labels=true) -> DescribeResource(resource_type=service, namespace=<namespace>,
+        name=suspected_downstream_service)
+      expected_evidence_output:
+      - selector_value
+      - pod_label_value
+      - selector_label_mismatch
+      - empty_or_wrong_endpoints
+      - root_cause_confirmed
+      candidate_decision_made:
+      - condition: Service selector key/value does not match any intended backend
+          pod labels, or endpoints are empty because no pods match the selector.
+        decision: Confirm root_cause=service_selector_mismatch for the suspected downstream
+          Service.
+        evidence_output:
+        - selector_value
+        - pod_label_value
+        - selector_label_mismatch
+        - empty_or_wrong_endpoints
+        - root_cause_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-service-case31_a3
+        - qwen3.5-plus-service-case33_a3
+        - qwen3.5-plus-service-case34_a3
+        - qwen3.5-plus-service-case38_a3
+        - qwen3.5-plus-service-case39_a3
+        - gpt-5-ca-service-case34_a5
+        - gpt-5-ca-service-case40_a5
+        - deepseek-v3.2-service-case32_a4
+        - deepseek-v3.2-service-case33_a7
+        - deepseek-v3.2-service-case34_a7
+        - gemini-2.5-pro-service-case31_a3
+        - gemini-2.5-pro-service-case32_a5
+        - gemini-2.5-pro-service-case36_a4
+        - gemini-2.5-pro-service-case38_a6
+        - gemini-2.5-pro-service-case39_a4
+        - gemini-2.5-pro-service-case41_a6
+        - qwen3.5-plus-service-case35_a3
+        - qwen3.5-plus-service-case40_a5
+        - qwen3.5-plus-service-case41_a3
+        - qwen3.5-plus-service-case42_a3
+        - gpt-5-ca-service-case36_a3
+        - gpt-5-ca-service-case37_a3
+        - gpt-5-ca-service-case42_a5
+        - deepseek-v3.2-service-case31_a5
+        - deepseek-v3.2-service-case35_a7
+        - deepseek-v3.2-service-case36_a4
+        - deepseek-v3.2-service-case37_a10
+        - deepseek-v3.2-service-case39_a5
+        - deepseek-v3.2-service-case41_a5
+        - gemini-2.5-pro-service-case33_a3
+        - gemini-2.5-pro-service-case34_a4
+        - gemini-2.5-pro-service-case40_a7
+        - qwen3.5-plus-service-case32_a5
+        - qwen3.5-plus-service-case36_a4
+        - deepseek-v3.2-service-case39_a4
+        - deepseek-v3.2-service-case42_a5
+        - gpt-5-ca-service-case35_a3
+        - deepseek-v3.2-service-case35_a6
+        - gemini-2.5-pro-service-case40_a6
+      quality: clean
+      quality_note: Manual semantic merge from intermediate atoms m7, m20, m11, m28,
+        m41, covering 39 source atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case31_a3
+      - qwen3.5-plus-service-case33_a3
+      - qwen3.5-plus-service-case34_a3
+      - qwen3.5-plus-service-case38_a3
+      - qwen3.5-plus-service-case39_a3
+      - gpt-5-ca-service-case34_a5
+      - gpt-5-ca-service-case40_a5
+      - deepseek-v3.2-service-case32_a4
+      - deepseek-v3.2-service-case33_a7
+      - deepseek-v3.2-service-case34_a7
+      - gemini-2.5-pro-service-case31_a3
+      - gemini-2.5-pro-service-case32_a5
+      - gemini-2.5-pro-service-case36_a4
+      - gemini-2.5-pro-service-case38_a6
+      - gemini-2.5-pro-service-case39_a4
+      - gemini-2.5-pro-service-case41_a6
+      - qwen3.5-plus-service-case35_a3
+      - qwen3.5-plus-service-case40_a5
+      - qwen3.5-plus-service-case41_a3
+      - qwen3.5-plus-service-case42_a3
+      - gpt-5-ca-service-case36_a3
+      - gpt-5-ca-service-case37_a3
+      - gpt-5-ca-service-case42_a5
+      - deepseek-v3.2-service-case31_a5
+      - deepseek-v3.2-service-case35_a7
+      - deepseek-v3.2-service-case36_a4
+      - deepseek-v3.2-service-case37_a10
+      - deepseek-v3.2-service-case39_a5
+      - deepseek-v3.2-service-case41_a5
+      - gemini-2.5-pro-service-case33_a3
+      - gemini-2.5-pro-service-case34_a4
+      - gemini-2.5-pro-service-case40_a7
+      - qwen3.5-plus-service-case32_a5
+      - qwen3.5-plus-service-case36_a4
+      - deepseek-v3.2-service-case39_a4
+      - deepseek-v3.2-service-case42_a5
+      - gpt-5-ca-service-case35_a3
+      - deepseek-v3.2-service-case35_a6
+      - gemini-2.5-pro-service-case40_a6
+    - merged_id: m7
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Exclude target pod or application-level failures after a
+        downstream service is suspected.
+      merged_description: Check target pod readiness, logs, and reachability to ensure
+        the issue is not caused by pod crash or application errors.
+      when_to_load:
+        hard:
+        - a specific downstream service or pod is suspected
+        - pod/application-level cause has not been excluded
+        soft:
+        - connection refused could be caused by pod or application failure
+        - backend pod is expected to be Running
+        negative:
+        - pod/application failure already confirmed
+        - selector mismatch already confirmed
+      precondition: A target service/pod has been identified, but pod/app health evidence
+        is incomplete.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+        -> GetErrorLogs(namespace=<namespace>, service_name=<suspected_downstream_service>)
+        -> CheckServiceConnectivity(service_name=<suspected_downstream_service>, namespace=<namespace>,
+        port=<service_port>)
+      alternative_paths:
+      - Retrieve logs for <failing_service>
+      - DescribeResource(resource_type=Pod, name=<failing_pod>, namespace=<namespace>)
+      - GetErrorLogs(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - GetRecentLogs(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      expected_evidence_output:
+      - target_pod_health
+      - target_service_logs
+      - target_connectivity_result
+      candidate_decision_made:
+      - condition: Target pods are Running/Ready and logs do not show an application
+          crash that explains the failure.
+        decision: Pod/application-level failure is unlikely; continue selector/endpoints
+          confirmation.
+        evidence_output:
+        - target_pod_health
+        - target_service_logs
+        - target_connectivity_result
+        source_atom_ids:
+        - qwen3.5-plus-service-case40_a4
+        - deepseek-v3.2-service-case41_a4
+        - gemini-2.5-pro-service-case40_a4
+        - qwen3.5-plus-service-case36_a3
+        - deepseek-v3.2-service-case38_a5
+      quality: clean
+      quality_note: Manual semantic merge from intermediate atoms m5, m15, m27, m31,
+        covering 5 source atoms.
+      source_atom_ids:
+      - qwen3.5-plus-service-case40_a4
+      - deepseek-v3.2-service-case41_a4
+      - gemini-2.5-pro-service-case40_a4
+      - qwen3.5-plus-service-case36_a3
+      - deepseek-v3.2-service-case38_a5
+    - merged_id: m8
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Check related services to confirm the selector problem is
+        isolated to the suspected Service.
+      merged_description: Verify secondary downstream services and other Service selectors/endpoints
+        to rule out broader service-layer failure.
+      when_to_load:
+        hard:
+        - one Service selector mismatch is suspected or confirmed
+        - blast radius or related-service health is unknown
+        soft:
+        - logs mention additional downstream services
+        - need to distinguish isolated selector mismatch from broad service issue
+        negative:
+        - broader service-layer failure already confirmed
+        - isolation already verified
+      precondition: A selector mismatch is suspected, but related service health has
+        not been checked.
+      primary_path: GetResources(resource_type=services, namespace=<namespace>) ->
+        GetResources(resource_type=endpoints, namespace=<namespace>) -> CheckServiceConnectivity(service_name=<related_downstream_service>,
+        namespace=<namespace>, port=<service_port>)
+      alternative_paths:
+      - CheckServiceConnectivity(service=<suspected_downstream_service>, port=<port>,
+        namespace=<namespace>)
+      - GetResources(resource_type=services, namespace=<namespace>)
+      expected_evidence_output:
+      - related_service_health
+      - selector_mismatch_isolation
+      candidate_decision_made:
+      - condition: Related services have valid selectors/endpoints and are reachable
+          while the suspected Service remains misrouted.
+        decision: Failure is isolated to the suspected Service selector mismatch rather
+          than a broad service-layer outage.
+        evidence_output:
+        - related_service_health
+        - selector_mismatch_isolation
+        source_atom_ids:
+        - deepseek-v3.2-service-case34_a9
+        - deepseek-v3.2-service-case41_a6
+      quality: clean
+      quality_note: Manual semantic merge from intermediate atoms m30, m32, covering
+        2 source atoms.
+      source_atom_ids:
+      - deepseek-v3.2-service-case34_a9
+      - deepseek-v3.2-service-case41_a6
+    - merged_id: m9
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Exclude downstream-address environment variable misconfiguration
+        when logs suggest an address issue.
+      merged_description: Inspect the entrypoint deployment environment variables
+        only when error evidence suggests the caller may be using a wrong downstream
+        address.
+      when_to_load:
+        hard:
+        - logs or observed target IP/port suggest the caller may be using an unexpected
+          downstream address
+        - environment variables have not been checked
+        soft:
+        - selector evidence is inconclusive
+        - connection target does not match the expected Service address
+        negative:
+        - Service selector mismatch already confirmed
+        - environment-variable address mismatch already excluded
+      precondition: Address-level evidence is ambiguous and could indicate either
+        selector mismatch or caller configuration error.
+      primary_path: GetAppYAML(app_name=entrypoint_service) -> inspect downstream-address
+        environment variables
+      alternative_paths:
+      - DescribeResource(resource_type=Deployment, name=entrypoint_service, namespace=<namespace>)
+      expected_evidence_output:
+      - downstream_address_env_vars
+      - address_mismatch_excluded_or_suspected
+      candidate_decision_made:
+      - condition: Caller environment variables point to the expected downstream Service
+          address, or no env-var address anomaly explains the failure.
+        decision: Environment-variable address mismatch is unlikely; continue selector/endpoints
+          diagnosis.
+        evidence_output:
+        - downstream_address_env_vars
+        - address_mismatch_excluded_or_suspected
+        source_atom_ids:
+        - gemini-2.5-pro-service-case32_a4
+      quality: clean
+      quality_note: Manual semantic merge from intermediate atoms m19, covering 1
+        source atoms.
+      source_atom_ids:
+      - gemini-2.5-pro-service-case32_a4

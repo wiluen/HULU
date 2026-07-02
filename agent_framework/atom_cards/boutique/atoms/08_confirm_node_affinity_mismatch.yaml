@@ -1,0 +1,15 @@
+atom_id: scheduling.confirm_node_affinity_mismatch
+name: confirm_node_affinity_mismatch
+intent: 'Confirm node_affinity_mismatch only when no node satisfies the workload''s requiredDuringScheduling
+  node-affinity expression. If a matching node exists but is cordoned or blocked by a taint, affinity
+  mismatch is refuted.
+
+  '
+core_action: GetAppYAML(app_name=<failing_service>) -> GetClusterConfiguration()
+optional_actions:
+- GetClusterConfiguration()
+expected_evidence:
+- required_node_affinity
+- node_labels
+- affinity_matching_nodes
+- node_affinity_mismatch_confirmed

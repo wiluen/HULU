@@ -1,0 +1,16 @@
+atom_id: runtime.locate_multi_service_crashloop_scope
+name: locate_multi_service_crashloop_scope
+intent: 'Detect a wide CrashLoopBackOff pattern across multiple TrainTicket services, which suggests
+  a shared backend dependency rather than an isolated application configuration error.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>)
+optional_actions:
+- GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>)
+- GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+expected_evidence:
+- pod_health_baseline
+- affected_workloads
+- crash_loop_backoff_pods
+- multi_service_crashloop_detected
+- shared_dependency_suspected

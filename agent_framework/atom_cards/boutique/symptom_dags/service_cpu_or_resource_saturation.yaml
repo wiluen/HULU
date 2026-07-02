@@ -1,0 +1,33 @@
+system: boutique
+symptom_id: service_cpu_or_resource_saturation
+name: service cpu or resource saturation
+description: Compiled symptom DAG for service CPU throttling or CPU saturation. Shared atoms localize
+  the CPU-affected service, inspect pod/log/resource context once, and require source-code triage before
+  choosing busy-loop confirmation or exclusion-based observed CPU-overload attribution.
+surface_signals:
+- service has CPU throttling alert
+- application service has CPU saturation
+- pod CPU usage or throttling is abnormally high
+- service performance degradation is dominated by CPU pressure
+entry_atoms:
+- shared.locate_service_cpu_scope
+nodes:
+  shared.locate_service_cpu_scope:
+    atom_file: ../atoms/01_locate_service_cpu_scope.yaml
+    next:
+    - shared.inspect_cpu_service_context
+  shared.inspect_cpu_service_context:
+    atom_file: ../atoms/04_inspect_cpu_service_context.yaml
+    next:
+    - shared.triage_performance_source
+  shared.triage_performance_source:
+    atom_file: ../atoms/03_triage_performance_source.yaml
+    next:
+    - codedefect.confirm_busy_loop_code
+    - shared.attribute_observed_cpu_overload
+  codedefect.confirm_busy_loop_code:
+    atom_file: ../atoms/13_confirm_busy_loop_code.yaml
+    next: []
+  shared.attribute_observed_cpu_overload:
+    atom_file: ../atoms/07_attribute_observed_cpu_overload.yaml
+    next: []

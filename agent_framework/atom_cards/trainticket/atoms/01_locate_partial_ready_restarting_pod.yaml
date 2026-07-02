@@ -1,0 +1,21 @@
+atom_id: runtime.locate_partial_ready_restarting_pod
+name: locate_partial_ready_restarting_pod
+intent: 'Locate a TrainTicket pod with partial readiness, abnormal restarts, or 1/N Ready state,
+  preserving the failing service identity for sidecar, container-port, and DNS-resolution diagnosis.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+- GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>)
+- GetResources(resource_type=deployments, namespace=<namespace>, name=<affected_service>) -> GetResources(resource_type=pods,
+  namespace=<namespace>, show_labels=true)
+expected_evidence:
+- failing_pod_identified
+- failing_pod_name
+- affected_service
+- pod_readiness_status
+- restart_count
+- partial_ready_pod
+- sidecar_present
+- repeated_startup_failure

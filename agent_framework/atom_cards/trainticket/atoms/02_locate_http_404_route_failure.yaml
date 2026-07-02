@@ -1,0 +1,20 @@
+atom_id: service.locate_http_404_route_failure
+name: locate_route_level_http_failure
+intent: 'Use active alerts or route-level logs to identify the failing business route, entry service,
+  observed HTTP status, and gateway-facing request path. Treat 404, 500, and 503 as routing
+  signals to be explained by later evidence rather than as final root-cause labels.
+
+  '
+core_action: GetAlerts(namespace=<namespace>)
+optional_actions:
+- GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>)
+- GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services,
+  namespace=<namespace>) -> GetAlerts(namespace=<namespace>)
+- GetErrorLogs(namespace=<namespace>, service_name=<entry_service>)
+expected_evidence:
+- failed_business_route
+- affected_entry_service
+- route_http_status
+- route_level_http_error_signal
+- secondary_failed_routes
+- gateway_service

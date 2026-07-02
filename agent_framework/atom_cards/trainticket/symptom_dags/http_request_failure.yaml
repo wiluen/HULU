@@ -1,0 +1,60 @@
+system: trainticket
+symptom_id: http_request_failure
+name: http request failure
+description: |
+  One or more TrainTicket business requests fail with HTTP error responses.
+surface_signals:
+- alerts report HTTP 4xx or 5xx responses for TrainTicket business actions
+- a user-facing or internal business API returns an HTTP error
+- alert data includes an entry service, request path, business action, or failed URL
+- request failure is observed at the service-call or business-operation level
+- pod status alone does not fully explain the request failure
+entry_atoms:
+- service.check_service_route_baseline
+nodes:
+  service.check_service_route_baseline:
+    atom_file: ../atoms/01_check_service_route_baseline.yaml
+    next:
+    - service.locate_http_404_route_failure
+    - shared.locate_http_5xx_downstream_scope
+  service.locate_http_404_route_failure:
+    atom_file: ../atoms/02_locate_http_404_route_failure.yaml
+    next:
+    - service.exclude_backend_route_owner_failure
+    - service.confirm_gateway_route_misroute
+  service.exclude_backend_route_owner_failure:
+    atom_file: ../atoms/03_exclude_backend_route_owner_failure.yaml
+    next:
+    - service.confirm_gateway_route_misroute
+  service.confirm_gateway_route_misroute:
+    atom_file: ../atoms/04_confirm_gateway_route_misroute.yaml
+    next: []
+  shared.locate_http_5xx_downstream_scope:
+    atom_file: ../atoms/01_locate_http_5xx_downstream_scope.yaml
+    next:
+    - shared.trace_http_5xx_downstream_source
+    - service.confirm_gateway_route_misroute
+  shared.trace_http_5xx_downstream_source:
+    atom_file: ../atoms/02_trace_http_5xx_downstream_source.yaml
+    next:
+    - service.confirm_gateway_route_misroute
+    - runtime.inspect_downstream_db_write_error
+    - service.classify_dns_resolution_failure_logs
+  runtime.inspect_downstream_db_write_error:
+    atom_file: ../atoms/03_inspect_downstream_db_write_error.yaml
+    next:
+    - runtime.confirm_database_readonly_from_logs
+  runtime.confirm_database_readonly_from_logs:
+    atom_file: ../atoms/04_confirm_database_readonly_from_logs.yaml
+    next: []
+  service.classify_dns_resolution_failure_logs:
+    atom_file: ../atoms/03_classify_dns_resolution_failure_logs.yaml
+    next:
+    - service.verify_dns_target_service_exists
+  service.verify_dns_target_service_exists:
+    atom_file: ../atoms/04_verify_dns_target_service_exists.yaml
+    next:
+    - service.confirm_pod_dns_misconfiguration
+  service.confirm_pod_dns_misconfiguration:
+    atom_file: ../atoms/05_confirm_pod_dns_misconfiguration.yaml
+    next: []

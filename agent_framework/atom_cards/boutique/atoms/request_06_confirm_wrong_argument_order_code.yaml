@@ -1,0 +1,18 @@
+atom_id: codedefect.confirm_wrong_argument_order_code
+name: confirm_wrong_argument_order_code
+intent: 'Confirm code_wrong_argument_order only when two or more existing meaningful values are supplied
+  to the wrong parameter or request-field positions, such as value A being passed where B belongs and
+  value B where A belongs. A value merely cleared, omitted, nil, empty, or defaulted is code_missing_parameter,
+  not wrong argument order.
+
+  '
+core_action: GetSourceCode(app_name=<service_name>, file_path=<candidate_source_file>)
+optional_actions:
+- GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+- GetSourceCode(app_name=<service_name>, file_path=rpc.go)
+- GetSourceCode(app_name=<service_name>, file_path=main.go)
+expected_evidence:
+- source_code_evidence
+- request_or_call_site
+- swapped_arguments
+- code_wrong_argument_order_confirmed

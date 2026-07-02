@@ -1,0 +1,18 @@
+atom_id: scheduling.confirm_pod_resource_capacity_mismatch
+name: confirm_pod_resource_capacity_mismatch
+intent: 'Confirm CPU or memory capacity mismatch only when the Pod request exceeds the allocatable capacity
+  of every node that is otherwise eligible: label constraints match, the node is schedulable, and relevant
+  taints are tolerated. An insufficient-memory phrase in an aggregated scheduler event is not enough when
+  a cordon, selector, affinity, or taint blocker independently explains the Pod.
+
+  '
+core_action: GetAppYAML(app_name=<failing_service>) -> GetClusterConfiguration()
+optional_actions:
+- GetClusterConfiguration()
+expected_evidence:
+- pod_cpu_request
+- pod_memory_request
+- otherwise_eligible_nodes
+- eligible_node_allocatable_resources
+- cpu_capacity_mismatch_confirmed
+- memory_capacity_mismatch_confirmed

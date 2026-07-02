@@ -1,0 +1,194 @@
+root_cause: containerd_unavailable
+backbone:
+- m3
+- m5
+- m6
+backbone_atoms:
+- merged_id: m3
+  action_verb: check
+  atom_type: discovery
+  diagnostic_intent: Verify whether initial pod status reveals failing pods, detect
+    failure patterns, and guide next diagnostic steps.
+  merged_description: List pods in the target namespace to identify unhealthy pods
+    and detect failure patterns, including either a single stuck pod or multiple pods
+    stuck in Init/ContainerCreating on the same node.
+  when_to_load:
+    hard:
+    - service disruption reported
+    - pod health status in target namespace has not been checked
+    soft:
+    - one pod is stuck in Init, Pending, or ContainerCreating
+    - multiple pods are stuck in Init:0/1 or ContainerCreating
+    - pods on a particular node show the same symptom
+    - service availability disruption or partial service unreachability
+    negative:
+    - pod health status already collected in the target namespace
+  precondition: A service disruption is reported and no baseline pod health has been
+    collected.
+  primary_path: GetResources(resource_type=pods, namespace=boutique)
+  alternative_paths:
+  - GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+  - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+  - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique)
+  - GetAlerts() -> GetClusterConfiguration()
+  expected_evidence_output:
+  - pod_health_status
+  - stuck_pod_pattern
+  - localized_failing_node
+  candidate_decision_made:
+  - condition: One or more pods are stuck in Init/ContainerCreating/Pending while
+      other pods are Running, optionally concentrated on a single node.
+    decision: stuck_pod_pattern_detected; localize affected pod(s) and node if visible
+    evidence_output:
+    - stuck_pod_pattern
+    - localized_failing_node
+    source_atom_ids: &id001
+    - qwen3.5-plus-infrastructure-case2_a1
+    - qwen3.5-plus-infrastructure-case3_a1
+    - qwen3.5-plus-infrastructure-case4_a1
+    - gpt-5-ca-infrastructure-case1_a1
+    - gpt-5-ca-infrastructure-case2_a1
+    - gpt-5-ca-infrastructure-case3_a1
+    - gpt-5-ca-infrastructure-case4_a1
+    - gpt-5-ca-infrastructure-case5_a1
+    - deepseek-v3.2-infrastructure-case1_a1
+    - deepseek-v3.2-infrastructure-case2_a1
+    - deepseek-v3.2-infrastructure-case3_a1
+    - deepseek-v3.2-infrastructure-case5_a1
+    - gemini-2.5-pro-infrastructure-case1_a1
+    - gemini-2.5-pro-infrastructure-case2_a1
+    - gemini-2.5-pro-infrastructure-case3_a1
+    - gemini-2.5-pro-infrastructure-case4_a1
+    - gemini-2.5-pro-infrastructure-case5_a1
+  quality: clean
+  quality_note: Preserved from intermediate merge. Manually clarified that containerd_unavailable
+    may present as either a single stuck pod or multiple stuck pods.
+  source_atom_ids: *id001
+- merged_id: m5
+  action_verb: inspect
+  atom_type: classifier
+  diagnostic_intent: Classify the reason for one or more pod initialization failures
+    by inspecting pod events.
+  merged_description: Describe a representative stuck pod to retrieve events and identify
+    whether init/container creation fails because containerd is unreachable.
+  when_to_load:
+    hard:
+    - one or more pods are stuck in Init, Pending, or ContainerCreating state
+    - the specific reason for pod initialization or container creation failure is
+      unknown
+    soft:
+    - a single pod is stuck on a node while other pods are Running
+    - multiple pods are stuck in Init:0/1
+    - pods on a particular node all show the same symptom
+    - service availability disruption
+    negative:
+    - pod initialization failure reason already identified
+    - pod is Running and Ready
+  precondition: At least one pod is stuck in Init/ContainerCreating/Pending and the
+    cause needs to be determined by inspecting pod events.
+  primary_path: DescribeResource(resource_type=pod, name=checkoutservice-dbcdcb5fb-hgk6l,
+    namespace=boutique)
+  alternative_paths:
+  - DescribeResource(resource_type=pod, name=frontend-6778bd7b8b-gxx44, namespace=boutique)
+  - DescribeResource(resource_type=pod, name=adservice-d68dfc56-bcmdq, namespace=boutique)
+  - DescribeResource(resource_type=pod, name=adservice-d68dfc56-lbl9p, namespace=boutique)
+  - DescribeResource(resource_type=pod, name=checkoutservice-dbcdcb5fb-4t69w, namespace=boutique)
+  - DescribeResource(resource_type=pod, namespace=boutique, name=frontend-6778bd7b8b-gxx44)
+  - DescribeResource(resource_type=pod, namespace=boutique, name=checkoutservice-dbcdcb5fb-hgk6l)
+  expected_evidence_output:
+  - pod_event_error_message
+  - failure_reason
+  - node_name
+  candidate_decision_made:
+  - condition: Pod events from a representative stuck pod show FailedCreatePodSandBox
+      or container creation failure with containerd socket/connectivity errors.
+    decision: containerd_unavailable_suspected
+    evidence_output:
+    - containerd_unavailable_suspected
+    source_atom_ids: &id002
+    - qwen3.5-plus-infrastructure-case4_a2
+    - gpt-5-ca-infrastructure-case3_a2
+    - gpt-5-ca-infrastructure-case5_a2
+    - deepseek-v3.2-infrastructure-case1_a2
+    - deepseek-v3.2-infrastructure-case2_a2
+    - deepseek-v3.2-infrastructure-case3_a2
+    - deepseek-v3.2-infrastructure-case4_a2
+    - gemini-2.5-pro-infrastructure-case1_a2
+    - gemini-2.5-pro-infrastructure-case2_a2
+    - gemini-2.5-pro-infrastructure-case3_a2
+    - gemini-2.5-pro-infrastructure-case4_a2
+    - gemini-2.5-pro-infrastructure-case5_a2
+  quality: clean
+  quality_note: Preserved from intermediate merge. Manually clarified that the classifier
+    applies to single-pod and multi-pod stuck patterns.
+  source_atom_ids: *id002
+- merged_id: m6
+  action_verb: confirm
+  atom_type: confirmation
+  diagnostic_intent: Confirm the container runtime (containerd) is unavailable on
+    the target node by checking service status, pod events, or kubelet logs.
+  merged_description: Check containerd service status, pod events, or kubelet logs
+    on the failing node to confirm containerd is unavailable.
+  when_to_load:
+    hard:
+    - a failing node or stuck pod pattern has been identified
+    - container runtime (containerd) status not yet directly verified
+    soft:
+    - node is NotReady
+    - one or more pods are stuck in Init or ContainerCreating state
+    - not-ready taints present on node
+    - pod events mention containerd socket or container runtime errors
+    negative:
+    - containerd status already confirmed
+    - specific component failure already identified
+  precondition: A failing node is suspected and containerd status needs direct verification.
+  primary_path: CheckNodeServiceStatus(node_name=worker-01, service_name=containerd)
+  alternative_paths:
+  - CheckNodeServiceStatus(node_name=worker-02, service_name=containerd)
+  - CheckNodeServiceStatus(node_name=worker-01, service_name=kubelet)
+  - CheckNodeServiceStatus(node_name=worker-02, service_name=kubelet)
+  - DescribeResource(resource_type=pod, name=productcatalogservice-6fb89f98f8-ptjsz,
+    namespace=boutique)
+  - DescribeResource(resource_type=pod, name=currencyservice-5cd6467fc4-5snk4, namespace=boutique)
+  - DescribeResource(resource_type=pod, name=productcatalogservice-6fb89f98f8-vxfzt,
+    namespace=boutique)
+  - CheckNodeServiceStatus(node_name=worker-02, service_name=containerd) -> CheckNodeServiceStatus(node_name=worker-02,
+    service_name=kubelet)
+  expected_evidence_output:
+  - container_runtime_status
+  - pod_event_containerd_errors
+  - kubelet_containerd_errors
+  - root_cause_confirmation
+  candidate_decision_made:
+  - condition: Containerd service is inactive/dead, pod events show containerd socket
+      connection failure, or kubelet logs show containerd socket/container runtime
+      errors.
+    decision: containerd_unavailable
+    evidence_output:
+    - containerd_unavailable
+    - root_cause_confirmation
+    source_atom_ids: &id003
+    - qwen3.5-plus-infrastructure-case1_a2
+    - qwen3.5-plus-infrastructure-case2_a3
+    - qwen3.5-plus-infrastructure-case4_a3
+    - qwen3.5-plus-infrastructure-case5_a3
+    - gpt-5-ca-infrastructure-case1_a2
+    - gpt-5-ca-infrastructure-case2_a2
+    - gpt-5-ca-infrastructure-case4_a2
+    - gpt-5-ca-infrastructure-case5_a3
+    - deepseek-v3.2-infrastructure-case1_a3
+    - deepseek-v3.2-infrastructure-case2_a3
+    - deepseek-v3.2-infrastructure-case3_a3
+    - deepseek-v3.2-infrastructure-case4_a3
+    - gemini-2.5-pro-infrastructure-case1_a3
+    - gemini-2.5-pro-infrastructure-case2_a3
+    - gemini-2.5-pro-infrastructure-case3_a3
+    - gemini-2.5-pro-infrastructure-case4_a3
+    - gemini-2.5-pro-infrastructure-case5_a3
+    - qwen3.5-plus-infrastructure-case3_a3
+    - qwen3.5-plus-infrastructure-case5_a2
+    - deepseek-v3.2-infrastructure-case5_a3
+  quality: clean
+  quality_note: Preserved from intermediate merge. Manually clarified confirmation
+    can follow either single-pod or multi-pod stuck evidence.
+  source_atom_ids: *id003

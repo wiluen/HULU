@@ -1,0 +1,19 @@
+atom_id: codedefect.classify_missing_parameter_logs
+name: classify_missing_parameter_logs
+intent: Inspect runtime and error logs of a suspected service to classify error pattern or exclude the
+  service.
+core_action: GetRecentLogs(namespace=<application_namespace>, service_name=<service_name>) -> GetErrorLogs(namespace=<application_namespace>,
+  service_name=<service_name>)
+optional_actions:
+- GetRecentLogs(namespace=<application_namespace>, service_name=<service_name>)
+- GetErrorLogs(namespace=<application_namespace>, service_name=<service_name>)
+- CheckServiceConnectivity(service_name=<service_name>, port=7000, namespace=<application_namespace>)
+  -> GetErrorLogs(namespace=<application_namespace>, service_name=<service_name>)
+- GetErrorLogs(namespace=<application_namespace>, service_name=<service_name>) -> GetErrorLogs(namespace=<application_namespace>,
+  service_name=<service_name>) -> GetErrorLogs(namespace=<application_namespace>, service_name=<service_name>)
+expected_evidence:
+- error_log_pattern
+- error_type
+- service_logs_clean
+- failing_service
+- missing_parameter_hint

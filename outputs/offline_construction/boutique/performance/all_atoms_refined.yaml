@@ -1,0 +1,2720 @@
+candidate_atoms:
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant latency, CPU, or network anomaly and localize the
+    most anomalous service.
+  precondition_summary: 'Symptom: Service latency increased significantly; no performance evidence has been collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reported significant service latency increase.
+  action_summary: Inspect system-wide alerts and summarize which services show CPU saturation, latency degradation, or other
+    anomalies.
+  decision_made: Localized the target service as the primary anomalous service because it shows CPU saturation (throttling
+    0.811s, CPU cores +544.6%) and latency degradation (+678.2%), while the target service and the entrypoint service only
+    show latency increases, suggesting upstream propagation.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show cartservice has CPU saturation, throttling, and latency degradation; checkoutservice and frontend
+      only have latency degradation.
+  load_condition_seed: Load when service latency increase is reported and performance alerts have not been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_anomalous_service
+  - evidence_of_cpu_saturation_and_latency
+  quality: clean
+  quality_reason: Single intent to inspect alerts and localize the anomalous service based on alert evidence.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case2
+  ground_truth:
+    fault_object: app/cartservice
+    root_cause: pod_cpu_overload
+- anchor_id: a2
+  anchor_name: check_target_service_pod_health
+  diagnostic_intent: Verify the health and readiness of the localized service's pods to exclude crashes, restarts, or readiness
+    failures as explanations for the CPU anomaly.
+  precondition_summary: the target service identified as the most anomalous service with CPU saturation and latency; pod health
+    unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show cartservice has CPU saturation, throttling, and latency degradation, while other services only show
+      latency.
+  action_summary: List the target service pods with wide output to check readiness, restarts, and node assignment.
+  decision_made: Pod is Running, 2/2 containers ready, with no restarts; pod health is normal, excluding ordinary Kubernetes
+    health issues.
+  decision_evidence:
+  - step_id: 2
+    evidence: cartservice-7c5f46fc47-5jrjd is Running, 2/2 Ready, no restarts.
+  load_condition_seed: Load after alerts identify the target service as the dominant anomaly and before attribute the likely
+    root cause, to check if pod health issues are contributing.
+  expected_evidence_output:
+  - pod_health_status
+  - pod_ready_state
+  quality: clean
+  quality_reason: Single-intent pod health check directly after service localization, evidence matches decision.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      label_selector: app=cartservice
+      output_wide: true
+  source_case: qwen3.5-plus-performance-case2
+  ground_truth:
+    fault_object: app/cartservice
+    root_cause: pod_cpu_overload
+- anchor_id: a3
+  anchor_name: check_target_service_error_logs
+  diagnostic_intent: Exclude application-level errors (e.g., bugs causing high CPU) as the cause of the CPU saturation.
+  precondition_summary: the target service pod is healthy (Running, Ready) but has CPU saturation; error logs have not been
+    inspected.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show cartservice CPU saturation and latency degradation.
+  - step_id: 2
+    evidence: cartservice pod is Running, 2/2 Ready, no restarts.
+  action_summary: Retrieve error logs for the target service to check for application errors that might explain high CPU usage.
+  decision_made: No error logs found, ruling out code errors as the direct cause of CPU saturation.
+  decision_evidence:
+  - step_id: 3
+    evidence: No error logs found for cartservice in boutique namespace.
+  load_condition_seed: Load after pod health is confirmed normal for the anomalous service and before considering resource
+    configuration, to exclude code-level errors.
+  expected_evidence_output:
+  - error_log_status
+  - code_error_excluded
+  quality: clean
+  quality_reason: Straightforward error log check, decision directly supported by observation.
+  source_action:
+  - step_id: 3
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: cartservice
+  source_case: qwen3.5-plus-performance-case2
+  ground_truth:
+    fault_object: app/cartservice
+    root_cause: pod_cpu_overload
+- anchor_id: a4
+  anchor_name: inspect_target_service_resource_limits
+  diagnostic_intent: Verify the pod's CPU limits to assess whether the observed performance symptom is attributable to insufficient
+    allocated CPU resources, attributing the root cause to pod_cpu_overload.
+  precondition_summary: the target service has CPU saturation and throttling, pod is healthy, and no error logs found. The
+    suspicion is that CPU limits are too low relative to demand.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show cartservice CPU saturation, throttling (0.811s), and latency degradation.
+  - step_id: 2
+    evidence: cartservice pod is Running, 2/2 Ready, no restarts.
+  - step_id: 3
+    evidence: No error logs found, ruling out code errors.
+  action_summary: Retrieve the the target service deployment YAML to inspect the CPU resource limits.
+  decision_made: Confirmed that the CPU limit is set to 200m, which is insufficient given the observed CPU usage (0.16 cores)
+    and throttling, therefore attributing the root cause to pod_cpu_overload.
+  decision_evidence:
+  - step_id: 4
+    evidence: 'App YAML shows resources: limits cpu: 200m.'
+  load_condition_seed: Load when the target service is localized with CPU saturation, pod health is normal, and error logs
+    show no issues, to check if resource limits are the cause.
+  expected_evidence_output:
+  - cpu_limit_value
+  - resource_configuration
+  - confirmed_root_cause_pod_cpu_overload
+  quality: clean
+  quality_reason: Clear final inspection step that confirms resource limits and attributes root cause, building on prior exclusion
+    evidence.
+  source_action:
+  - step_id: 4
+    action_name: GetAppYAML
+    action_input:
+      app_name: cartservice
+  source_case: qwen3.5-plus-performance-case2
+  ground_truth:
+    fault_object: app/cartservice
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: locate_anomalous_service
+  diagnostic_intent: Inspect performance alerts to identify the service with the strongest latency or resource anomaly.
+  precondition_summary: 'Symptom: increased service latency; no detailed performance evidence has been collected.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reported service latency increased significantly.
+  action_summary: Inspected active alerts and identified the service with the most severe CPU saturation, throttling, and
+    latency degradation.
+  decision_made: Localized the target service as the primary suspect because its alerts show extreme CPU saturation (4182.4%
+    increase, CPU throttling) and a 1532.7% latency degradation, overshadowing other anomalies.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alert for emailservice shows RESOURCE_SATURATION (cpu_cfs throttling, cpu core 0.00→0.15 cores +4182.4%), LATENCY_DEGRADATION
+      (p95 4.80ms→78.30ms +1532.7%).
+  load_condition_seed: Load when increased service latency is reported and no performance alerts have been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - anomalous_service
+  quality: clean
+  quality_reason: Single alert-inspection intent, decision is evidence-driven and correctly localizes the most anomalous service.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a2
+  anchor_name: attribute_pod_cpu_overload
+  diagnostic_intent: Determine the root cause of the localized service's CPU overload by checking pod health, logs, and resource
+    configuration.
+  precondition_summary: the target service has been identified as the service with severe CPU saturation and latency degradation;
+    no diagnostic checks on that pod have been performed yet.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show emailservice has severe CPU saturation, CPU throttling, and latency degradation.
+  action_summary: Checked the the target service pod status, error logs, recent logs, and application YAML to collect evidence
+    and attribute the cause.
+  decision_made: 'Attributed the likely root cause to pod CPU overload: the pod is healthy (2/2 Ready, 0 restarts), logs contain
+    no errors or code-defect patterns, and the YAML shows a CPU limit of 200m, indicating the application is experiencing
+    CPU overload within its resource limits.'
+  decision_evidence:
+  - step_id: 2
+    evidence: Pod emailservice-7dc7d85bcb-sgrck is Running, 2/2 Ready, 0 restarts, on node worker-02.
+  - step_id: 3
+    evidence: No error logs found for emailservice.
+  - step_id: 4
+    evidence: Recent logs show a high rate of incoming email requests but no errors; only INFO-level messages.
+  - step_id: 5
+    evidence: App YAML shows container CPU request 100m, limit 200m.
+  load_condition_seed: Load after a service with severe CPU saturation has been localized and no pod health, log, or resource
+    configuration checks have been performed on that service.
+  expected_evidence_output:
+  - pod_health_status
+  - error_logs_status
+  - recent_logs_pattern
+  - resource_limit_configuration
+  - likely_performance_root_cause
+  quality: clean
+  quality_reason: Single investigative intent across multiple tool calls; evidence supports attribution without overclaiming;
+    no redundancy or irrelevant checks.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      label_selector: app=emailservice
+      output_wide: true
+  - step_id: 3
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: emailservice
+  - step_id: 4
+    action_name: GetRecentLogs
+    action_input:
+      namespace: boutique
+      service_name: emailservice
+  - step_id: 5
+    action_name: GetAppYAML
+    action_input:
+      app_name: emailservice
+  source_case: qwen3.5-plus-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: check_alerts_identify_anomalous_service
+  diagnostic_intent: Inspect performance alerts to identify the service with the dominant latency, CPU, or network anomaly.
+  precondition_summary: 'Symptom: service latency increased significantly. No performance evidence has been collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reported service latency increased significantly.
+  action_summary: Request system alerts and observe the alert severity and type for any anomalous service.
+  decision_made: Localized the investigation to the the entrypoint service service based on alerts showing CPU throttling
+    (1.333s throttled, CPU usage +138.1%) and severe latency degradation (p95 +880.8%).
+  decision_evidence:
+  - step_id: 1
+    evidence: Alert indicates frontend service is ABNORMAL with RESOURCE_SATURATION [cpu_cfs] throttled 1.333s, CPU core increased
+      138.1%, and LATENCY_DEGRADATION p50 +183.6% p95 +880.8%.
+  load_condition_seed: Load when high service latency is reported and no performance alerts have been inspected yet.
+  expected_evidence_output:
+  - anomalous_service_identified
+  - alert_cpu_throttling
+  - alert_latency_degradation
+  quality: clean
+  quality_reason: Single intent, directly localizes the investigation to the the entrypoint service with clear metric evidence
+    from alerts.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-performance-case6
+  ground_truth:
+    fault_object: app/frontend
+    root_cause: pod_cpu_overload
+- anchor_id: a2
+  anchor_name: check_entrypoint_service_pod_health
+  diagnostic_intent: Check whether the anomalous the entrypoint service pod is in a healthy running state or shows restarts/crashes.
+  precondition_summary: Alerts have localized the anomaly to the the entrypoint service service. Pod status is unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Frontend service has CPU throttling and latency degradation alerts.
+  action_summary: Retrieve the pod status for the the entrypoint service service in the the target namespace namespace.
+  decision_made: Confirmed the the entrypoint service pod is in Running state with all containers ready and zero restarts,
+    ruling out pod crash or container restart as a direct cause.
+  decision_evidence:
+  - step_id: 2
+    evidence: Pod frontend-6778bd7b8b-dtd4f is Running, 2/2 containers ready, 0 restarts.
+  load_condition_seed: Load after alerts point to a specific service and its pod status needs to be verified.
+  expected_evidence_output:
+  - pod_health_status
+  - pod_restart_count
+  quality: clean
+  quality_reason: Single health-check intent, directly ruling out pod-level failure.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      label_selector: app=frontend
+  source_case: qwen3.5-plus-performance-case6
+  ground_truth:
+    fault_object: app/frontend
+    root_cause: pod_cpu_overload
+- anchor_id: a3
+  anchor_name: check_service_dependencies
+  diagnostic_intent: Examine the the entrypoint service service's downstream dependencies to assess whether a downstream service
+    could be causing latency.
+  precondition_summary: the entrypoint service pod is healthy but still shows latency/CPU alerts. No information about its
+    call graph yet.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Frontend has CPU throttling and latency alerts.
+  - step_id: 2
+    evidence: Frontend pod is Running with no restarts.
+  action_summary: Retrieve the dependency graph for the the entrypoint service service.
+  decision_made: Mapped downstream dependencies (the target service, the target service, the target service, the target service,
+    the target service, the target service, the target service). Static metadata alone does not indicate which downstream
+    might be slow; latency could propagate from any of them.
+  decision_evidence:
+  - step_id: 3
+    evidence: Dependency tree shows frontend calls multiple microservices; no anomaly can be inferred from this static listing.
+  load_condition_seed: Load after the anomalous service's pod is confirmed healthy and downstream dependency analysis has
+    not yet been performed.
+  expected_evidence_output:
+  - service_dependency_graph
+  quality: clean
+  quality_reason: Single intent, even though it does not pinpoint a root cause; it is a standard diagnostic step to explore
+    propagation.
+  source_action:
+  - step_id: 3
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: frontend
+  source_case: qwen3.5-plus-performance-case6
+  ground_truth:
+    fault_object: app/frontend
+    root_cause: pod_cpu_overload
+- anchor_id: a4
+  anchor_name: check_error_logs_for_entrypoint_service
+  diagnostic_intent: Check the entrypoint service application error logs for software errors that could explain high CPU usage
+    or latency.
+  precondition_summary: the entrypoint service has CPU/latency alerts, pod is healthy, and dependencies are mapped. No log
+    evidence available.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Frontend has CPU throttling and latency alerts.
+  - step_id: 2
+    evidence: Frontend pod is Running.
+  - step_id: 3
+    evidence: Frontend calls several downstream services.
+  action_summary: Retrieve error logs for the the entrypoint service service in the the target namespace namespace.
+  decision_made: No error logs were found, excluding application-level runtime errors as an immediate cause.
+  decision_evidence:
+  - step_id: 4
+    evidence: No error logs found for frontend.
+  load_condition_seed: Load after the the entrypoint service pod health is verified, dependency graph is mapped, and error
+    logs have not yet been checked.
+  expected_evidence_output:
+  - error_log_status
+  quality: clean
+  quality_reason: Single, conclusive negative result that helps exclude a category of causes.
+  source_action:
+  - step_id: 4
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: frontend
+  source_case: qwen3.5-plus-performance-case6
+  ground_truth:
+    fault_object: app/frontend
+    root_cause: pod_cpu_overload
+- anchor_id: a5
+  anchor_name: check_app_configuration_cpu_limits
+  diagnostic_intent: Inspect the the entrypoint service application deployment YAML to verify CPU resource limits and assess
+    whether they are insufficient for the observed load.
+  precondition_summary: the entrypoint service alerts show CPU throttling, pod is healthy, no error logs. Resource configuration
+    is not yet known.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Frontend has CPU throttling (cfs throttled) and CPU usage increase.
+  - step_id: 2
+    evidence: Frontend pod is Running.
+  - step_id: 4
+    evidence: No error logs found.
+  action_summary: Fetch the the entrypoint service application YAML to inspect CPU resource requests and limits.
+  decision_made: Found a CPU limit of 200m, which is low relative to the throttling evidence; the limit appears insufficient
+    for the workload, contributing to CPU saturation.
+  decision_evidence:
+  - step_id: 5
+    evidence: 'App YAML shows resources.limits.cpu: 200m.'
+  load_condition_seed: Load after error logs are clean and the application resource limits need to be examined.
+  expected_evidence_output:
+  - cpu_resource_limits
+  - potential_cpu_saturation_cause
+  quality: clean
+  quality_reason: Single intent, directly reveals a likely bottleneck (low CPU limit).
+  source_action:
+  - step_id: 5
+    action_name: GetAppYAML
+    action_input:
+      app_name: frontend
+  source_case: qwen3.5-plus-performance-case6
+  ground_truth:
+    fault_object: app/frontend
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant latency, CPU, or network anomaly.
+  precondition_summary: 'Symptom: service quality degradation; no performance evidence has been collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reported service quality degradation in the boutique namespace.
+  action_summary: Get all active alerts to determine whether a performance anomaly exists and which service or node is primarily
+    affected.
+  decision_made: Localized the performance issue to the target service, which shows CPU CFS throttling (0.824s throttled)
+    and p95 latency increase (4.85ms→70.04ms); the affected worker node node also shows a CPU increase but the target service
+    is the primary anomaly.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show adservice RESOURCE_SATURATION [cpu_cfs] (0.824s throttled), CPU core increase (+375.0%), and LATENCY_DEGRADATION
+      [p95] (+1343.0%); worker-02 shows minor CPU utilization increase (+55.9%).
+  load_condition_seed: Load when service quality degradation is reported and performance alerts have not yet been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - suspected_anomalous_service
+  - cpu_throttling_evidence
+  - latency_increase_evidence
+  - node_cpu_increase_note
+  quality: clean
+  quality_reason: Single alert-inspection intent with clear evidence identifying the dominant anomalous service.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: gpt-5-ca-performance-case1
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_cpu_overload
+- anchor_id: a2
+  anchor_name: check_pod_health
+  diagnostic_intent: Verify the target service pod status and placement to exclude ordinary pod crash, restart, or readiness
+    issues.
+  precondition_summary: Alerts indicate the target service CPU throttling and high latency; pod health and node placement
+    are unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: adservice alert shows CPU CFS throttling and p95 latency increase; node worker-02 shows minor CPU increase.
+  action_summary: Retrieve the target service pods with label selector and check READY, STATUS, RESTARTS, and NODE placement.
+  decision_made: 'Excluded ordinary pod failure: the pod is Running (2/2 containers ready) with 0 restarts on the affected
+    worker node; no crash or startup problem is contributing to the latency.'
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Pod adservice-d68dfc56-lbcrz: 2/2 READY, STATUS Running, RESTARTS 0, NODE worker-02.'
+  load_condition_seed: Load after a service is localized as anomalous via performance alerts and pod health has not yet been
+    verified.
+  expected_evidence_output:
+  - pod_health_status
+  - pod_restart_count
+  - node_placement
+  quality: clean
+  quality_reason: 'Clean exclusion check: pod is healthy with no restarts, eliminating ordinary pod failure.'
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      label_selector: app=adservice
+      output_wide: true
+  source_case: gpt-5-ca-performance-case1
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_cpu_overload
+- anchor_id: a3
+  anchor_name: attribute_pod_cpu_overload
+  diagnostic_intent: Determine root cause of CPU throttling and latency by inspecting deployment configuration for low CPU
+    resource limits.
+  precondition_summary: the target service pod is healthy (no crashes) with CPU throttling alert and high latency; the deployment
+    configuration has not been inspected.
+  precondition_evidence:
+  - step_id: 1
+    evidence: 'adservice alert: CPU CFS throttling (0.824s), CPU core increase (+375.0%), p95 latency increase (+1343.0%).'
+  - step_id: 2
+    evidence: Pod is Running, 2/2 ready, 0 restarts, on worker-02.
+  action_summary: Retrieve the target service Deployment YAML and examine resource limits for CPU.
+  decision_made: 'Attributed the likely root cause to pod CPU overload: the Deployment sets a low CPU limit of 200m, which
+    under load causes CFS throttling and drives the service latency degradation.'
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Deployment YAML shows container resource limits: cpu: 200m, memory: 300Mi.'
+  load_condition_seed: Load after pod health is verified as normal, the service is under CPU throttling, and the deployment
+    configuration has not yet been examined.
+  expected_evidence_output:
+  - deployment_cpu_limit
+  - root_cause_low_cpu_limit
+  - likely_performance_root_cause
+  quality: clean
+  quality_reason: Clean attribution combining alert evidence (CPU throttling/latency) with configuration inspection that reveals
+    a low CPU limit (200m) as the likely cause.
+  source_action:
+  - step_id: 3
+    action_name: GetAppYAML
+    action_input:
+      app_name: adservice
+  source_case: gpt-5-ca-performance-case1
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: locate_anomalous_service_from_alerts
+  diagnostic_intent: Inspect performance alerts to identify the service with the dominant latency and CPU anomaly.
+  precondition_summary: 'Symptom: service latency increased significantly; no performance alerts have been inspected.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reported service latency increased significantly.
+  action_summary: Retrieve cluster-wide alerts and identify the service showing severe CPU throttling and the greatest p95
+    latency degradation.
+  decision_made: Localized the investigation to the service that exhibits CPU throttling (0.811s) and a 678% latency increase,
+    making it the most likely performance root-cause candidate.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts highlight cartservice with RESOURCE_SATURATION [cpu_cfs] throttled 0.811s, CPU core rise from 0.02 to
+      0.16 cores (+544.6%), and p95 latency increase from 10.77ms to 83.83ms (+678.2%); checkoutservice and frontend show
+      downstream latency degradation.
+  load_condition_seed: Load when global service latency increase is reported and no performance alerts have been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - anomalous_service
+  - dominant_latency_service
+  - cpu_throttling_indicator
+  quality: clean
+  quality_reason: 'Single clear intent: inspect alerts and localize to the most anomalous service based on metric evidence.'
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: gpt-5-ca-performance-case2
+  ground_truth:
+    fault_object: app/cartservice
+    root_cause: pod_cpu_overload
+- anchor_id: a3
+  anchor_name: check_pod_health_status
+  diagnostic_intent: Verify the pod health of the anomalous service to exclude pod scheduling, startup, or crash issues.
+  precondition_summary: An anomalous service has been identified; its pod status has not been verified.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts localize the performance symptom to the anomalous service with CPU throttling and high latency.
+  action_summary: Retrieve the pod status of the anomalous service to confirm it is Running and rule out pod-level health
+    problems.
+  decision_made: Pod is Running and healthy (2/2 Ready, no restarts), ruling out pod startup or scheduling issues as the cause.
+  decision_evidence:
+  - step_id: 3
+    evidence: Pod in namespace boutique with label app=cartservice is in Running state, 2/2 Ready, age 5m48s, no restarts,
+      scheduled on worker-01.
+  load_condition_seed: Load when the anomalous service has been identified and its pod health status has not yet been checked.
+  expected_evidence_output:
+  - pod_health_status
+  - pod_running_confirmation
+  quality: clean
+  quality_reason: 'Single straightforward intent: verify pod health to exclude ordinary Kubernetes issues.'
+  source_action:
+  - step_id: 3
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      label_selector: app=cartservice
+      output_wide: true
+  source_case: gpt-5-ca-performance-case2
+  ground_truth:
+    fault_object: app/cartservice
+    root_cause: pod_cpu_overload
+- anchor_id: a4
+  anchor_name: inspect_service_source_code
+  diagnostic_intent: Inspect the source code of the anomalous service to check for a busy loop, artificial delay, or other
+    CPU-intensive defect.
+  precondition_summary: Anomalous service identified, pod health is normal; code-level CPU defect has not been examined yet.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show CPU throttling and high latency on the anomalous service.
+  - step_id: 3
+    evidence: Pod is Running and healthy, excluding pod-health issues.
+  action_summary: Read the main gRPC service implementation and the active Redis-backed data store source to search for circular
+    CPU usage or artificial delays.
+  decision_made: Source code inspection found no busy loop, artificial delay, or suspicious CPU-intensive logic; the code
+    appears normal.
+  decision_evidence:
+  - step_id: 4
+    evidence: CartService.cs contains standard gRPC methods (AddItem, GetCart, EmptyCart) with no CPU loops or artificial
+      delays.
+  - step_id: 5
+    evidence: RedisCartStore.cs performs basic Redis cache operations and contains no CPU-intensive loops or intentional delays.
+  load_condition_seed: Load when the anomalous service pod is healthy and a code-level CPU defect has not yet been inspected.
+  expected_evidence_output:
+  - source_code_inspection_result
+  - no_code_defect_found
+  quality: clean
+  quality_reason: Direct inspection of the two most relevant source files, producing a clear exclusion of code-level causes.
+  source_action:
+  - step_id: 4
+    action_name: GetSourceCode
+    action_input:
+      app_name: cartservice
+      file_path: src/services/CartService.cs
+  - step_id: 5
+    action_name: GetSourceCode
+    action_input:
+      app_name: cartservice
+      file_path: src/cartstore/RedisCartStore.cs
+  source_case: gpt-5-ca-performance-case2
+  ground_truth:
+    fault_object: app/cartservice
+    root_cause: pod_cpu_overload
+- anchor_id: a5
+  anchor_name: attribute_pod_cpu_overload_from_low_limit
+  diagnostic_intent: Inspect the deployment resource configuration and attribute the CPU throttling to an insufficient CPU
+    limit.
+  precondition_summary: CPU throttling is confirmed, pod is healthy, code defect has been excluded; deployment resource limits
+    have not yet been checked.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show severe CPU CFS throttling and elevated CPU usage on the anomalous service.
+  - step_id: 3
+    evidence: Pod is Running and healthy.
+  - step_id: 4
+    evidence: CartService.cs contains no CPU-intensive code defect.
+  - step_id: 5
+    evidence: RedisCartStore.cs contains no CPU-intensive code defect.
+  action_summary: Retrieve the anomalous service's deployment YAML to inspect the CPU resource limits and attribute the likely
+    root cause of throttling.
+  decision_made: 'Attributed the root cause to pod CPU overload: the deployment sets a very low CPU limit (200m) that, under
+    load, causes severe CPU throttling and directly explains the latency spike.'
+  decision_evidence:
+  - step_id: 6
+    evidence: 'Deployment YAML shows resources: limits: cpu: 200m, which is insufficient under load, leading to the observed
+      CPU throttling.'
+  load_condition_seed: Load when CPU throttling is observed, pod is healthy, code-level CPU defect has been excluded, and
+    deployment resource limits have not yet been inspected.
+  expected_evidence_output:
+  - cpu_limit_configuration
+  - root_cause_attribution
+  - pod_cpu_overload_confirmed
+  quality: clean
+  quality_reason: The deployment resource inspection directly explains the throttling evidence and completes the diagnostic
+    chain with a clear attribution.
+  source_action:
+  - step_id: 6
+    action_name: GetAppYAML
+    action_input:
+      app_name: cartservice
+  source_case: gpt-5-ca-performance-case2
+  ground_truth:
+    fault_object: app/cartservice
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: locate_anomalous_service_from_alerts
+  diagnostic_intent: Inspect cluster alerts to locate the service with the dominant performance anomaly and identify resource
+    saturation or latency indicators.
+  precondition_summary: 'Symptom: service quality degradation; no performance alert evidence available yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reported service quality degradation.
+  action_summary: Retrieve active cluster alerts and examine the provided evidence to localize the affected service.
+  decision_made: Localized the dominant performance anomaly to a single service exhibiting CPU CFS throttling, a large CPU
+    demand surge, and increased p95 latency; a node showed only mild CPU increase, indicating a pod-level rather than node-level
+    issue.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alert shows CPU CFS throttling (0.703s), CPU demand surge (+1985.6%), latency degradation (+223.2%) for a service,
+      and a mild CPU increase (+62.9%) for a node.
+  load_condition_seed: Load when service quality degradation is reported and performance alerts have not yet been inspected.
+  expected_evidence_output:
+  - dominant_service_with_anomaly
+  - cpu_saturation_evidence
+  - latency_degradation_evidence
+  - node_mild_cpu_increase
+  quality: clean
+  quality_reason: Single intent; clear evidence-driven localization from alerts.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: gpt-5-ca-performance-case3
+  ground_truth:
+    fault_object: app/checkoutservice
+    root_cause: pod_cpu_overload
+- anchor_id: a2
+  anchor_name: inspect_service_cpu_limits
+  diagnostic_intent: Inspect the deployment configuration of the identified service to check CPU resource limits and determine
+    if underprovisioning explains the CPU saturation.
+  precondition_summary: A service has been localized with CPU throttling, demand surge, and latency degradation, while the
+    node showed only minor CPU increase, suggesting a pod-level resource issue.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show CPU throttling, demand surge, and latency for the service, and only mild node CPU increase.
+  action_summary: Retrieve deployment YAML for the affected service and examine container resource limits.
+  decision_made: Attributed the likely root cause to pod CPU overload because the deployment YAML shows a low CPU limit that,
+    together with the observed CPU throttling and demand surge, suggests CPU saturation under load is the cause of performance
+    degradation.
+  decision_evidence:
+  - step_id: 2
+    evidence: Deployment YAML shows container CPU limit set to 200m; prior alert already indicated CPU CFS throttling and
+      a large demand surge.
+  load_condition_seed: Load after a service has been localized with CPU saturation and the node-level anomaly is ruled out,
+    but the root cause has not yet been confirmed via resource configuration inspection.
+  expected_evidence_output:
+  - deployment_resource_limits
+  - cpu_overload_confirmation
+  - likely_root_cause_pod_cpu_overload
+  quality: clean
+  quality_reason: Directly attributes root cause to pod CPU overload using resource limit evidence and prior alert-based localization.
+  source_action:
+  - step_id: 2
+    action_name: GetAppYAML
+    action_input:
+      app_name: checkoutservice
+  source_case: gpt-5-ca-performance-case3
+  ground_truth:
+    fault_object: app/checkoutservice
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant latency, CPU, or network anomaly and locate the most
+    impacted service.
+  precondition_summary: 'Symptom: service latency increased significantly. No performance evidence has been collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reported service latency increased significantly.
+  action_summary: Retrieve system-wide alerts and note abnormal services with latency degradation and resource saturation
+    metrics.
+  decision_made: Alerts show one service with CPU throttling (cfs 1.081s), CPU usage increase, and the largest p95 latency
+    increase (+1891%), as well as two other services with cascading latency; the throttled service is the strongest anomaly.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show a service with RESOURCE_SATURATION[cpu_cfs] 1.081s, [cpu core] Normal=0.04→0.17 cores, LATENCY_DEGRADATION
+      p95 Normal=3.69ms→73.49ms (+1891%); two other services show latency increases of +609% and +618%.
+  load_condition_seed: Load when service latency increase is reported and performance alerts have not yet been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - most_anomalous_service
+  - suspected_resource_saturation
+  quality: clean
+  quality_reason: Single alert-inspection intent with clear evidence-based localization of the most anomalous service.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: gpt-5-ca-performance-case4
+  ground_truth:
+    fault_object: app/currencyservice
+    root_cause: pod_cpu_overload
+- anchor_id: a2
+  anchor_name: confirm_dependency_relationship
+  diagnostic_intent: Verify that the service with the strongest anomaly is a leaf service called by the downstream-affected
+    services, confirming cascading impact.
+  precondition_summary: Alerts identified one service with CPU throttling and the largest latency increase, while two other
+    services show cascading latency; dependency relationships are unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show the service with CPU throttling and +1891% p95 latency, and two downstream services with latency
+      increases.
+  action_summary: Fetch service dependencies for the anomalous service to identify its upstream callers.
+  decision_made: Confirmed the service is a leaf service called by the two downstream-affected services, consistent with cascading
+    latency from the leaf.
+  decision_evidence:
+  - step_id: 2
+    evidence: 'Dependency output: the anomalous service is called by the two downstream-latency services; no downstream calls.'
+  load_condition_seed: Load after alerts highlight a service with resource saturation and latency anomaly, but dependency
+    relationships have not been checked.
+  expected_evidence_output:
+  - dependency_map
+  - upstream_services
+  quality: clean
+  quality_reason: Single intent to confirm dependency, cleanly linking cascading symptoms to the suspected leaf service.
+  source_action:
+  - step_id: 2
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: currencyservice
+  source_case: gpt-5-ca-performance-case4
+  ground_truth:
+    fault_object: app/currencyservice
+    root_cause: pod_cpu_overload
+- anchor_id: a3
+  anchor_name: check_pod_health
+  diagnostic_intent: Verify the health and status of the suspected service's pod to rule out startup, crash, or scheduling
+    issues.
+  precondition_summary: The anomalous service is the likely root cause and is a leaf service; pod health unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show the service with CPU throttling and high latency.
+  - step_id: 2
+    evidence: The service is a leaf service called by the two downstream-affected services.
+  action_summary: List pods for the target service in the namespace with wide output to check readiness, status, restarts,
+    and node assignment.
+  decision_made: The pod is Running with all containers ready and no restarts, excluding pod crash, restart, or scheduling
+    failures as the cause.
+  decision_evidence:
+  - step_id: 3
+    evidence: Pod is Running, 2/2 ready, 0 restarts.
+  load_condition_seed: Load after a specific service is suspected as the performance anomaly source and before checking its
+    runtime health.
+  expected_evidence_output:
+  - pod_health_status
+  - excluded_pod_failures
+  quality: clean
+  quality_reason: Single-intent health check, clearly excludes pod-level issues with evidence.
+  source_action:
+  - step_id: 3
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      label_selector: app=currencyservice
+      output_wide: true
+  source_case: gpt-5-ca-performance-case4
+  ground_truth:
+    fault_object: app/currencyservice
+    root_cause: pod_cpu_overload
+- anchor_id: a4
+  anchor_name: inspect_code_for_busy_loop_or_delay
+  diagnostic_intent: Examine application source code for artificial delays, busy loops, or inefficient logic that could explain
+    CPU overload.
+  precondition_summary: Pod health normal, CPU throttling and high latency observed; code inspection has not been performed.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show CPU throttling (cfs 1.081s) and high latency.
+  - step_id: 3
+    evidence: Pod is Running, no restarts.
+  action_summary: List available code files for the service, then retrieve and inspect server.js for artificial delay or CPU-heavy
+    behavior.
+  decision_made: No artificial delay or busy loop found in server.js; code-induced CPU delay is ruled out as the primary cause.
+  decision_evidence:
+  - step_id: 4
+    evidence: Code files include server.js.
+  - step_id: 5
+    evidence: Server.js contains standard gRPC server logic with currency conversion, no artificial delay or infinite loop.
+  load_condition_seed: Load after a service is identified with CPU throttling and normal pod health, when code-level defects
+    need to be excluded.
+  expected_evidence_output:
+  - code_structure
+  - excluded_code_delay
+  quality: clean
+  quality_reason: Single intent of code inspection for performance defects, clearly excludes artificial delay and busy loop.
+  source_action:
+  - step_id: 4
+    action_name: ListCodeFiles
+    action_input:
+      app_name: currencyservice
+  - step_id: 5
+    action_name: GetSourceCode
+    action_input:
+      app_name: currencyservice
+      file_path: server.js
+  source_case: gpt-5-ca-performance-case4
+  ground_truth:
+    fault_object: app/currencyservice
+    root_cause: pod_cpu_overload
+- anchor_id: a5
+  anchor_name: check_deployment_resource_limits
+  diagnostic_intent: Inspect the deployment configuration to confirm a low CPU limit that causes throttling and performance
+    degradation.
+  precondition_summary: CPU throttling observed, pod healthy, code defect excluded; deployment resource limits not yet inspected.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show CPU throttling (cfs 1.081s) and CPU usage 0.17 cores.
+  - step_id: 3
+    evidence: Pod is Running.
+  - step_id: 5
+    evidence: No artificial delay or busy loop in server.js.
+  action_summary: Retrieve the deployment YAML for the target service to check CPU and memory resource limits.
+  decision_made: Deployment sets a low CPU limit (200m); observed throttling and CPU usage indicate the pod is hitting the
+    limit, attributing root cause to pod CPU overload due to insufficient CPU limit.
+  decision_evidence:
+  - step_id: 6
+    evidence: 'Deployment YAML shows cpu limit: 200m.'
+  load_condition_seed: Load after CPU throttling is observed, pod is healthy, and code delay is excluded, but deployment resource
+    limits have not been checked.
+  expected_evidence_output:
+  - deployment_resource_limits
+  - confirmed_cpu_limit
+  - attributed_root_cause
+  quality: clean
+  quality_reason: Final attribution atom logically follows previous exclusions and uses configuration evidence to confirm
+    low CPU limit as the cause of throttling.
+  source_action:
+  - step_id: 6
+    action_name: GetAppYAML
+    action_input:
+      app_name: currencyservice
+  source_case: gpt-5-ca-performance-case4
+  ground_truth:
+    fault_object: app/currencyservice
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant latency, CPU, or network anomaly and suspicious services.
+  precondition_summary: User reported service latency increased significantly; no performance evidence has been collected.
+  precondition_evidence:
+  - step_id: question
+    evidence: User reported 'Service latency increased significantly'.
+  action_summary: Fetch alerts and summarize latency degradation, CPU throttling, and node resource saturation signals.
+  decision_made: Localized the investigation to the target service (CPU throttling, p95 latency 4.8ms→78.3ms) and the target
+    service (p95 latency 24.3ms→85.4ms), with a mild node CPU increase on the affected worker node.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show emailservice RESOURCE_SATURATION (cpu_cfs throttled 0.618s) and LATENCY_DEGRADATION; checkoutservice
+      LATENCY_DEGRADATION; worker-02 RESOURCE_SATURATION (cpu utilization 3.17%→5.17%).
+  load_condition_seed: Load when service latency degradation is reported and no performance alerts have been inspected.
+  expected_evidence_output:
+  - alert_summary
+  - dominant_anomalous_services
+  - cpu_throttling_signal
+  quality: clean
+  quality_reason: Single intent to inspect alerts; evidence-driven localization of suspicious services without mixing other
+    checks.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: gpt-5-ca-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a2
+  anchor_name: check_pod_status_exclude_failures
+  diagnostic_intent: Check pod health to exclude pod crashes, restarts, or readiness issues as the cause of latency.
+  precondition_summary: Alerts show the target service CPU throttling and latency, the target service latency; pod-level health
+    status is unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts indicate emailservice CPU throttling and high latency, checkoutservice latency, worker-02 mild CPU increase.
+  action_summary: List all pods with wide output to examine status, restarts, and node placement.
+  decision_made: All pods are Running with no restarts; no pod-level health abnormality detected, ruling out ordinary Kubernetes
+    pod failures as the root cause.
+  decision_evidence:
+  - step_id: 2
+    evidence: All pods (including emailservice, checkoutservice) are Running with 0 restarts and normal ages.
+  load_condition_seed: Load after alerts identify suspicious services but pod-level health (crashes, restarts) has not been
+    checked.
+  expected_evidence_output:
+  - pod_health_status
+  - no_restarts
+  quality: clean
+  quality_reason: Single exclusion intent; uses pod listing to rule out ordinary failures, directly supports later attribution.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: gpt-5-ca-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a3
+  anchor_name: inspect_service_dependency_linkage
+  diagnostic_intent: Inspect service dependencies to verify whether the target service latency is downstream of the target
+    service and attribute the performance root cause.
+  precondition_summary: the target service shows CPU throttling and high latency; the target service shows latency; pods are
+    healthy; dependency linkage is not yet confirmed.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show emailservice CPU throttling and latency, checkoutservice latency.
+  - step_id: 2
+    evidence: All pods are Running with no restarts.
+  action_summary: Fetch downstream dependencies of the target service to confirm it calls the target service.
+  decision_made: 'Attributed the likely root cause to the target service pod CPU overload: the target service depends on the
+    target service, which exhibits CPU throttling and sharp latency increase while pod health is normal, indicating a CPU-bound
+    the target service propagating latency to the target service.'
+  decision_evidence:
+  - step_id: 3
+    evidence: checkoutservice downstream includes emailservice (dependency tree shows checkoutservice → emailservice).
+  load_condition_seed: Load after anomalous services are identified, pod health is normal, but dependency linkage between
+    the services is unknown.
+  expected_evidence_output:
+  - service_dependency_link
+  - root_cause_attribution
+  quality: clean
+  quality_reason: Single intent to confirm dependency path and attribute root cause; evidence from tool output directly supports
+    metric-based attribution.
+  source_action:
+  - step_id: 3
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: checkoutservice
+  source_case: gpt-5-ca-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant latency, CPU, or network anomaly.
+  precondition_summary: 'Symptom: service latency increased significantly. No alerts have been inspected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: Service latency increased significantly.
+  action_summary: Use GetAlerts to fetch alerts and summarize the performance anomalies.
+  decision_made: Localized the investigation to the target service showing CPU throttling, high CPU usage, and severe latency
+    degradation, with the target service also showing latency degradation and node the affected worker node showing increased
+    CPU utilization.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show emailservice CPU throttling (cpu_cfs), high CPU usage (0.15 cores vs normal 0.00), and latency degradation
+      (+1532.7%), checkoutservice latency degradation (+251.5%), and worker-02 CPU utilization increase (+63.4%).
+  load_condition_seed: Load when service latency increase is reported and performance alerts have not been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_cpu_throttling_service
+  - affected_services
+  - affected_node
+  quality: clean
+  quality_reason: Single alert-inspection intent with evidence-driven localization of the affected service and node.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: deepseek-v3.2-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a2
+  anchor_name: inspect_target_service_pod_health_and_configuration
+  diagnostic_intent: Check the target service pods, error logs, detailed pod status, and deployment YAML to determine if ordinary
+    Kubernetes health issues or misconfigurations explain the CPU throttling.
+  precondition_summary: Alerts show the target service is the primary suspect with CPU throttling, high CPU usage, and severe
+    latency degradation.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show emailservice CPU throttling (cpu_cfs), high CPU usage (0.15 cores vs normal 0.00), and latency degradation
+      (+1532.7%), and checkoutservice latency degradation and node worker-02 CPU increase.
+  action_summary: List the target service pods, fetch error logs, describe the pod to see resource limits and events, and
+    retrieve the YAML configuration.
+  decision_made: the target service pod is running, no error logs, CPU limit 200m/request 100m, pod on the affected worker
+    node, no recent restart or abnormal events; resource configuration seems standard but might be insufficient under load.
+  decision_evidence:
+  - step_id: 2
+    evidence: One emailservice pod running 2/2.
+  - step_id: 3
+    evidence: No error logs found for emailservice.
+  - step_id: 4
+    evidence: Pod description shows server container CPU limits 200m, requests 100m, node worker-02, normal events.
+  - step_id: 5
+    evidence: Deployment YAML confirms CPU limits 200m, requests 100m, no unusual probes.
+  load_condition_seed: Load after alerts indicate the target service CPU throttling and high latency, and the target service
+    pod health is not yet checked.
+  expected_evidence_output:
+  - emailservice_pod_status
+  - emailservice_resource_limits
+  - emailservice_configuration
+  - no_error_logs
+  quality: clean
+  quality_reason: Sequential health and configuration checks with clear evidence collection, no mixing of intents.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      label_selector: app=emailservice
+  - step_id: 3
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: emailservice
+  - step_id: 4
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: emailservice-7dc7d85bcb-sgrck
+      namespace: boutique
+  - step_id: 5
+    action_name: GetAppYAML
+    action_input:
+      app_name: emailservice
+  source_case: deepseek-v3.2-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a3
+  anchor_name: examine_target_service_source_code_and_dependencies
+  diagnostic_intent: Examine the target service source code for busy loops or performance defects and check service dependencies
+    to understand impact propagation.
+  precondition_summary: the target service pod health appears normal but CPU throttling persists; code-level investigation
+    is required to rule out a code busy loop.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Emailservice pod is running and healthy.
+  - step_id: 3
+    evidence: No error logs found for emailservice.
+  - step_id: 4
+    evidence: 'Pod resource limits: CPU limit 200m, request 100m.'
+  - step_id: 5
+    evidence: YAML configuration confirms standard limits, no bad probes.
+  action_summary: List the target service code files, inspect the main server and client source code, and check the target
+    service service dependencies to see if the target service is a downstream dependency for the target service.
+  decision_made: the target service code runs in dummy mode with no busy loops; the target service depends on the target service,
+    so its latency degradation is likely caused by the target service latency; no code defect explains high CPU usage.
+  decision_evidence:
+  - step_id: 6
+    evidence: 'Code files listed: email_server.py, email_client.py, logger.py.'
+  - step_id: 7
+    evidence: email_server.py runs in dummy mode, uses while True with time.sleep, no busy loop.
+  - step_id: 8
+    evidence: checkoutservice dependencies show it calls emailservice as a downstream service.
+  - step_id: 9
+    evidence: email_client.py is a simple gRPC call, no loops.
+  load_condition_seed: Load after the target service pod health and configuration are checked and normal, but CPU throttling
+    persists, and code-level inspection is needed to rule out a code busy loop.
+  expected_evidence_output:
+  - emailservice_source_code_reviewed
+  - no_code_busy_loop
+  - dependencies_map
+  - downstream_impact
+  quality: clean
+  quality_reason: Code and dependency inspection follow CPU throttling investigation, with clear exclusion of code busy loops.
+  source_action:
+  - step_id: 6
+    action_name: ListCodeFiles
+    action_input:
+      app_name: emailservice
+  - step_id: 7
+    action_name: GetSourceCode
+    action_input:
+      app_name: emailservice
+      file_path: email_server.py
+  - step_id: 8
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: checkoutservice
+  - step_id: 9
+    action_name: GetSourceCode
+    action_input:
+      app_name: emailservice
+      file_path: email_client.py
+  source_case: deepseek-v3.2-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a4
+  anchor_name: check_node_resource_capacity
+  diagnostic_intent: Check the node where the target service runs to see if overall node CPU capacity is saturated or there
+    is resource contention.
+  precondition_summary: the target service pod runs on the affected worker node, alerts show increased CPU utilization on
+    that node; need to verify whether node-level saturation is the cause of throttling.
+  precondition_evidence:
+  - step_id: 4
+    evidence: Pod is scheduled on node worker-02.
+  - step_id: 1
+    evidence: Alert shows worker-02 CPU utilization increased from 3.17% to 5.17%.
+  - step_id: 7
+    evidence: Emailservice code has no busy loop.
+  action_summary: Retrieve cluster configuration to inspect node CPU allocatable resources and status.
+  decision_made: the affected worker node has 8 CPU cores allocatable, node conditions healthy, no resource contention; node-level
+    CPU saturation is not the bottleneck.
+  decision_evidence:
+  - step_id: 10
+    evidence: Cluster configuration shows worker-02 allocatable cpu 8, conditions all healthy.
+  load_condition_seed: Load after the target service pod health and code inspection are done, and the pod runs on a specific
+    node showing increased CPU, to rule out node-level resource contention.
+  expected_evidence_output:
+  - node_cpu_capacity_sufficient
+  - no_node_contention
+  quality: clean
+  quality_reason: Single node check with straightforward decision; aligns with investigation sequence.
+  source_action:
+  - step_id: 10
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: deepseek-v3.2-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a5
+  anchor_name: inspect_target_service_logs
+  diagnostic_intent: Inspect the target service recent logs to understand request volume and detect any error patterns.
+  precondition_summary: the target service CPU throttling persists, code and node checks are normal; need to assess actual
+    traffic load on the service.
+  precondition_evidence:
+  - step_id: 7
+    evidence: No code busy loop found.
+  - step_id: 10
+    evidence: Node has ample CPU capacity.
+  - step_id: 3
+    evidence: No prior error logs.
+  action_summary: Fetch recent logs for the target service to observe request rate and any anomalies.
+  decision_made: the target service is receiving a high volume of email requests (many per second), with no error logs; this
+    indicates heavy traffic that may saturate the limited CPU.
+  decision_evidence:
+  - step_id: 11
+    evidence: Recent logs show many INFO entries per second for email confirmation requests, no errors.
+  load_condition_seed: Load after code and node checks, to assess traffic load on the target service.
+  expected_evidence_output:
+  - high_emailservice_request_rate
+  - no_log_errors
+  quality: clean
+  quality_reason: Log inspection directly addresses the remaining uncertainty about request volume and error presence.
+  source_action:
+  - step_id: 11
+    action_name: GetRecentLogs
+    action_input:
+      namespace: boutique
+      service_name: emailservice
+  source_case: deepseek-v3.2-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a6
+  anchor_name: attribute_pod_cpu_overload_from_exclusion_and_load
+  diagnostic_intent: Attribute the probable root cause to pod CPU overload by excluding code defects and service misbehavior,
+    confirming resource limits are the constraint under high load.
+  precondition_summary: the target service pod shows CPU throttling, high request load, code reviewed and no busy loop found,
+    node capacity ample; only remaining explanation is insufficient CPU limit for the request volume.
+  precondition_evidence:
+  - step_id: 11
+    evidence: Emailservice logs show a high volume of requests per second.
+  - step_id: 7
+    evidence: Emailservice code has no busy loop, runs in dummy mode.
+  - step_id: 10
+    evidence: Node worker-02 has ample CPU (8 cores).
+  - step_id: 4
+    evidence: Pod CPU limit is 200m, request 100m.
+  action_summary: Check the target service error logs and recent logs, inspect logger source code, and verify the target service
+    deployment status to exclude alternative causes.
+  decision_made: Attributed the likely root cause to pod CPU overload because the target service has high request load, CPU
+    limit insufficient, no code defects, no errors, and ample node capacity, making CPU limit the bottleneck causing throttling
+    and latency.
+  decision_evidence:
+  - step_id: 12
+    evidence: No error logs in checkoutservice, ruling out upstream errors.
+  - step_id: 13
+    evidence: Logger.py source code shows no performance issue.
+  - step_id: 14
+    evidence: Checkoutservice recent logs show normal order flow without excessive email calls.
+  - step_id: 15
+    evidence: Emailservice deployment is ready and up-to-date.
+  load_condition_seed: Load after the target service logs show high request volume and all other checks (code, node, dependencies)
+    are normal, to make the final root-cause attribution.
+  expected_evidence_output:
+  - alternative_causes_excluded
+  - likely_performance_root_cause
+  quality: clean
+  quality_reason: Final attribution is drawn from accumulated evidence and exclusions; the deployment check is slightly redundant
+    but does not disrupt the diagnostic flow.
+  source_action:
+  - step_id: 12
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: checkoutservice
+  - step_id: 13
+    action_name: GetSourceCode
+    action_input:
+      app_name: emailservice
+      file_path: logger.py
+  - step_id: 14
+    action_name: GetRecentLogs
+    action_input:
+      namespace: boutique
+      service_name: checkoutservice
+  - step_id: 15
+    action_name: GetResources
+    action_input:
+      resource_type: deployments
+      namespace: boutique
+      name: emailservice
+  source_case: deepseek-v3.2-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to locate which service or node shows the dominant latency, CPU, or resource
+    anomaly.
+  precondition_summary: The environment is experiencing service quality degradation. No diagnostic evidence has been collected
+    yet.
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reported service quality degradation.
+  action_summary: Retrieve all active alerts to identify services or nodes with performance anomalies.
+  decision_made: Localized the performance anomaly to one specific service and one specific node, based on alerts indicating
+    CPU saturation, high latency, and elevated node CPU utilization.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show one service has CPU throttling and latency degradation, and one node has elevated CPU utilization.
+  load_condition_seed: Load when service quality degradation is reported and performance alerts have not yet been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - anomalous_service
+  - anomalous_node
+  quality: clean
+  quality_reason: Single intent alert inspection with clear evidence-driven localization.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: gemini-2.5-pro-performance-case1
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_cpu_overload
+- anchor_id: a2
+  anchor_name: check_pod_location_and_health
+  diagnostic_intent: Check the pods of the suspected service to confirm their readiness and the node on which they run.
+  precondition_summary: Alerts have identified one anomalous service and one anomalous node, but the service's pod status
+    and node placement are unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts indicate a specific service has CPU saturation and latency degradation, and a specific node has elevated
+      CPU utilization.
+  action_summary: List the pods belonging to the anomalous service to inspect their status, IP, and the node they are scheduled
+    on.
+  decision_made: Confirmed the suspected service has a single pod that is in Ready state and is running on the node previously
+    flagged with elevated CPU, ruling out a pod crash or scheduling failure.
+  decision_evidence:
+  - step_id: 2
+    evidence: The service's pod is Running, Ready, and scheduled on the node with elevated CPU.
+  load_condition_seed: Load after alerts have identified an anomalous service and the status and node placement of its pods
+    need to be verified.
+  expected_evidence_output:
+  - pod_status
+  - pod_node_placement
+  quality: clean
+  quality_reason: Single intent pod health and location check, directly supporting later exclusion and attribution.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      label_selector: app=adservice
+      output_wide: true
+  source_case: gemini-2.5-pro-performance-case1
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_cpu_overload
+- anchor_id: a3
+  anchor_name: exclude_application_errors
+  diagnostic_intent: Check application error logs to rule out simple runtime errors as the cause of high CPU and latency.
+  precondition_summary: The anomalous service's pod is running and Ready, but no application-level logs have been examined
+    to explain the resource saturation.
+  precondition_evidence:
+  - step_id: 2
+    evidence: The service's pod is in Ready state and running on the node with elevated CPU.
+  action_summary: Retrieve error logs for the anomalous service to identify any error patterns.
+  decision_made: No error logs were found, excluding obvious application-level errors as the cause of the performance degradation.
+  decision_evidence:
+  - step_id: 3
+    evidence: No error logs found for the service.
+  load_condition_seed: Load after an anomalous service's pod is confirmed healthy and error logs have not yet been checked.
+  expected_evidence_output:
+  - error_log_status
+  - application_error_excluded
+  quality: clean
+  quality_reason: Clean exclusion step with unambiguous negative evidence.
+  source_action:
+  - step_id: 3
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: adservice
+  source_case: gemini-2.5-pro-performance-case1
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_cpu_overload
+- anchor_id: a4
+  anchor_name: inspect_source_code_for_performance_defects
+  diagnostic_intent: Examine the main implementation source code to look for performance defects such as busy loops or inefficient
+    algorithms that could cause CPU saturation.
+  precondition_summary: Application error logs are clean, so a code-level performance defect is suspected. The service's source
+    code has not yet been inspected.
+  precondition_evidence:
+  - step_id: 3
+    evidence: No error logs were found for the anomalous service.
+  action_summary: List the service's code files and inspect the primary gRPC implementation file to search for performance
+    bottlenecks.
+  decision_made: No obvious performance defects were found in the source code, making a code-level bug unlikely as the cause
+    of the CPU overload.
+  decision_evidence:
+  - step_id: 5
+    evidence: The main source code file contains no busy loops or obviously inefficient algorithms.
+  load_condition_seed: Load after application error logs are clean and a code-level performance defect is suspected.
+  expected_evidence_output:
+  - source_code_inspection_result
+  - code_defect_excluded
+  quality: clean
+  quality_reason: Coherent code inspection across two contiguous steps aiming to exclude a plausible performance cause.
+  source_action:
+  - step_id: 4
+    action_name: ListCodeFiles
+    action_input:
+      app_name: adservice
+  - step_id: 5
+    action_name: GetSourceCode
+    action_input:
+      app_name: adservice
+      file_path: src/main/java/hipstershop/AdService.java
+  source_case: gemini-2.5-pro-performance-case1
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_cpu_overload
+- anchor_id: a5
+  anchor_name: attribute_pod_cpu_overload_from_limits
+  diagnostic_intent: Inspect the deployment YAML to confirm whether an insufficient CPU limit is causing the observed CPU
+    throttling and attribute the root cause.
+  precondition_summary: Application errors and code defects have been excluded. The original alert still points to CPU throttling,
+    but the deployment's CPU resource limits have not been verified.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show CPU throttling for the service.
+  - step_id: 3
+    evidence: No error logs were found.
+  - step_id: 5
+    evidence: Source code inspection found no performance defects.
+  action_summary: Retrieve the deployment YAML of the anomalous service to check the configured CPU resource limits.
+  decision_made: 'Attributed the root cause to pod CPU overload: the YAML confirms a 200m CPU limit that is near the observed
+    usage and explains the CPU throttling, with no alternative code or error explanation remaining.'
+  decision_evidence:
+  - step_id: 6
+    evidence: Deployment YAML shows a CPU limit of 200m for the main container.
+  load_condition_seed: Load after application errors and code defects have been excluded, a CPU throttling alert is present,
+    and the deployment's CPU resource limits need to be confirmed.
+  expected_evidence_output:
+  - deployment_cpu_limits
+  - root_cause_attributed
+  quality: clean
+  quality_reason: Clear attribution step tying the deployment configuration to the earlier throttling evidence, with prior
+    exclusions supporting the conclusion.
+  source_action:
+  - step_id: 6
+    action_name: GetAppYAML
+    action_input:
+      app_name: adservice
+  source_case: gemini-2.5-pro-performance-case1
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: check_alerts_and_locate_pod
+  diagnostic_intent: Inspect performance alerts and pod resources to identify the most anomalous service and verify its pod's
+    location and status.
+  precondition_summary: 'Symptom: high service latency; no performance evidence has been collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reported that service latency increased significantly.
+  action_summary: Inspect performance alerts to surface latency/CPU anomalies, then list all pods in the the target namespace
+    namespace to confirm which anomaly's service pod is running and on which node.
+  decision_made: Localized the likely primary fault to the target service, which shows the strongest CPU saturation and latency
+    degradation, and confirmed its pod is running on node the affected worker node where a CPU utilization alert also exists.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show emailservice has CPU throttling, +4182% CPU core increase, and +1532% p95 latency, while checkoutservice
+      has +251% p95 latency and worker-02 has +63% CPU utilization.
+  - step_id: 2
+    evidence: Pod listing shows emailservice pod emailservice-7dc7d85bcb-sgrck is Running on worker-02.
+  load_condition_seed: Load when high service latency is reported and no alerts or pod information has been inspected yet.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_anomalous_service
+  - pod_node_location
+  quality: clean
+  quality_reason: Single localization intent across two contiguous steps, evidence clearly supports narrowing focus to the
+    target service and its pod.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: gemini-2.5-pro-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a2
+  anchor_name: check_service_error_logs
+  diagnostic_intent: Check error logs of the most anomalous service to determine whether application-level errors explain
+    the high CPU usage.
+  precondition_summary: Alerts and pod listing have identified the target service as the dominant anomaly; its pod is running
+    on the affected worker node; error logs have not been inspected yet.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show emailservice CPU saturation and latency degradation.
+  - step_id: 2
+    evidence: Pod listing shows emailservice pod is Running on worker-02.
+  action_summary: Check error logs for the the target service in the the target namespace namespace.
+  decision_made: No application error logs were found for the target service; the high CPU is not accompanied by a logged
+    error condition.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Observation returned: No error logs found for emailservice in boutique namespace.'
+  load_condition_seed: Load after performance alerts and pod status point to a candidate service with CPU saturation and latency
+    anomaly, but error logs have not yet been checked.
+  expected_evidence_output:
+  - service_error_logs_status
+  quality: clean
+  quality_reason: Single diagnostic intent, directly checks whether application errors correlate with the CPU anomaly.
+  source_action:
+  - step_id: 3
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: emailservice
+  source_case: gemini-2.5-pro-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a3
+  anchor_name: inspect_source_code_for_cpu_bug
+  diagnostic_intent: Inspect the source code of the anomalous service to look for a code‑level performance bottleneck, such
+    as a busy loop, that could cause CPU saturation.
+  precondition_summary: the target service shows strong CPU saturation, pod is running, error logs are empty; source code
+    has not been examined yet.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show emailservice CPU saturation.
+  - step_id: 3
+    evidence: No error logs found for emailservice.
+  action_summary: List code files for the target service and then read the main server source file email_server.py to inspect
+    for a busy loop or performance defect.
+  decision_made: Source code inspection did not reveal an obvious infinite loop or performance‑intensive defect; a code‑level
+    bug is unlikely to be the direct cause of the CPU saturation.
+  decision_evidence:
+  - step_id: 4
+    evidence: 'Code files listed: email_client.py, email_server.py, logger.py.'
+  - step_id: 5
+    evidence: email_server.py source code inspected; no infinite loop or obvious CPU‑intensive operation found in the main
+      application logic.
+  load_condition_seed: Load after error logs are empty and the source code of the anomalous service has not yet been inspected.
+  expected_evidence_output:
+  - source_code_inspection_result
+  - code_performance_bug_absent
+  quality: clean
+  quality_reason: Two contiguous steps with a single code‑inspection intent; decision follows directly from the observed code
+    content and supports later attribution.
+  source_action:
+  - step_id: 4
+    action_name: ListCodeFiles
+    action_input:
+      app_name: emailservice
+  - step_id: 5
+    action_name: GetSourceCode
+    action_input:
+      app_name: emailservice
+      file_path: email_server.py
+  source_case: gemini-2.5-pro-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a4
+  anchor_name: inspect_deployment_and_pod_health
+  diagnostic_intent: Inspect the deployment configuration and detailed pod health to check whether a Kubernetes‑level misconfiguration
+    explains the CPU saturation.
+  precondition_summary: the target service exhibits CPU saturation, pod is running, error logs empty, source code shows no
+    obvious performance bug; deployment configuration and detailed pod health have not been examined.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show emailservice CPU saturation.
+  - step_id: 3
+    evidence: No error logs for emailservice.
+  - step_id: 5
+    evidence: email_server.py source code does not contain an obvious infinite loop.
+  action_summary: Retrieve the deployment YAML for the target service to inspect resource limits and probes, then describe
+    the specific pod to check its current health, events, and probe configurations.
+  decision_made: Deployment YAML shows liveness/readiness probes are commented out but CPU limits are set (200m); pod describe
+    confirms the pod is Running with no restarts and normal events, so no runtime misconfiguration clearly explains the observed
+    CPU saturation.
+  decision_evidence:
+  - step_id: 7
+    evidence: Deployment YAML shows livenessProbe and readinessProbe are commented out, CPU request=100m, limit=200m.
+  - step_id: 8
+    evidence: Pod describe shows status Running, ready True, restart count 0, and normal scheduling/start events; no probe
+      failures or crash loops.
+  load_condition_seed: Load after source code inspection did not find a performance bug, but the deployment configuration
+    and detailed pod health have not yet been examined.
+  expected_evidence_output:
+  - deployment_configuration_status
+  - pod_health_status
+  - probes_configured
+  quality: clean
+  quality_reason: Single exclusion‑focused intent, contiguous steps, faithfully records configuration and health checks even
+    though the final root cause remains CPU overload from metric evidence.
+  source_action:
+  - step_id: 7
+    action_name: GetAppYAML
+    action_input:
+      app_name: emailservice
+  - step_id: 8
+    action_name: DescribeResource
+    action_input:
+      resource_type: pod
+      name: emailservice-7dc7d85bcb-sgrck
+      namespace: boutique
+  source_case: gemini-2.5-pro-performance-case5
+  ground_truth:
+    fault_object: app/emailservice
+    root_cause: pod_cpu_overload
+- anchor_id: a1
+  anchor_name: inspect_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant anomaly type and the most affected services.
+  precondition_summary: 'Symptom: service quality degradation reported; no performance evidence has been collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reported service quality degradation.
+  action_summary: Query the monitoring system for active alerts to surface any latency, throughput, or traffic anomalies.
+  decision_made: Localized the investigation to a backend service showing extreme latency degradation and traffic anomaly,
+    with its caller also experiencing elevated latency.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show the backend service with p90 latency +3217.7%, throughput drop -63.8%, and outbound traffic surge
+      +100.9%; the calling service shows p90 latency +347.2%.
+  load_condition_seed: Load when the user reports service degradation and no alerts have been inspected yet.
+  expected_evidence_output:
+  - performance_alert_summary
+  - anomalous_service
+  - latency_anomaly
+  quality: clean
+  quality_reason: Single, focused alert inspection step that identifies the anomalous service and symptom type.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: gemini-2.5-pro-performance-case12
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_network_delay
+- anchor_id: a2
+  anchor_name: check_pod_and_log_health
+  diagnostic_intent: Check the pod status and application logs of the anomalous service to exclude ordinary crash or error
+    conditions.
+  precondition_summary: Alerts have identified a backend service with severe latency degradation; its pod health and logs
+    are unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show the backend service has extreme p90 latency increase (+3217.7%) and the calling service is also
+      affected (+347.2%).
+  action_summary: List the pods of the anomalous service to verify running/ready state, then fetch its recent error logs.
+  decision_made: The pod is in Running state with no restarts, and no error logs were found, so ordinary crash or explicit
+    error conditions are excluded.
+  decision_evidence:
+  - step_id: 2
+    evidence: Pod status Running, 2/2 containers ready, 0 restarts, age ~5min.
+  - step_id: 3
+    evidence: No error logs found for the service in the target namespace.
+  load_condition_seed: Load after an anomalous service is identified from alerts and its pod health has not yet been checked.
+  expected_evidence_output:
+  - pod_running_status
+  - error_logs_absent
+  quality: clean
+  quality_reason: Two contiguous, low-level health checks that together serve the single intent of ruling out obvious failures.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      label_selector: app=adservice
+      output_wide: true
+  - step_id: 3
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: adservice
+  source_case: gemini-2.5-pro-performance-case12
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_network_delay
+- anchor_id: a3
+  anchor_name: inspect_source_code_for_bottlenecks
+  diagnostic_intent: Examine the service's source code to look for performance defects such as artificial delays, inefficient
+    loops, or blocking calls.
+  precondition_summary: The anomalous service pod is healthy and has no error logs, yet latency is extreme; a code-level performance
+    defect is a plausible hypothesis.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Pod is Running, 2/2 ready, 0 restarts.
+  - step_id: 3
+    evidence: No error logs found for the service.
+  action_summary: List the code files for the service and then retrieve and review the main gRPC service implementation file.
+  decision_made: The source code contains no artificial delays, heavy computations, or obvious bottlenecks; a code-level logic
+    defect is unlikely.
+  decision_evidence:
+  - step_id: 5
+    evidence: The retrieved AdService.java shows simple in-memory map lookups, no sleep/delay calls, and no heavy computation
+      loops.
+  load_condition_seed: Load after the anomalous service pod appears healthy and error logs are clean, but no code inspection
+    has been performed.
+  expected_evidence_output:
+  - code_review_summary
+  - no_obvious_code_defect
+  quality: clean
+  quality_reason: Contiguous code inspection steps that directly test the code-defect hypothesis and produce a clear negative
+    finding.
+  source_action:
+  - step_id: 4
+    action_name: ListCodeFiles
+    action_input:
+      app_name: adservice
+  - step_id: 5
+    action_name: GetSourceCode
+    action_input:
+      app_name: adservice
+      file_path: src/main/java/hipstershop/AdService.java
+  source_case: gemini-2.5-pro-performance-case12
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_network_delay
+- anchor_id: a4
+  anchor_name: check_service_dependencies
+  diagnostic_intent: Determine whether the high latency could be caused by a slow downstream dependency of the anomalous service.
+  precondition_summary: Pod health is normal, error logs absent, and source code shows no apparent defect; an external dependency
+    might be the bottleneck.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Pod Running, 2/2 ready.
+  - step_id: 3
+    evidence: No error logs.
+  - step_id: 5
+    evidence: Source code appears free of obvious performance defects.
+  action_summary: Query the service dependency graph to identify what the anomalous service calls downstream.
+  decision_made: The service is a leaf node with no downstream dependencies, so no external service can be contributing to
+    its latency.
+  decision_evidence:
+  - step_id: 6
+    evidence: Service dependencies show the anomalous service has no downstream calls; it is only called by one upstream service.
+  load_condition_seed: Load after pod health, logs, and code checks are clean, but service dependencies have not yet been
+    examined.
+  expected_evidence_output:
+  - service_is_leaf_node
+  - no_downstream_dependency
+  quality: clean
+  quality_reason: Single precise action that decisively eliminates a downstream dependency hypothesis.
+  source_action:
+  - step_id: 6
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: adservice
+  source_case: gemini-2.5-pro-performance-case12
+  ground_truth:
+    fault_object: app/adservice
+    root_cause: pod_network_delay
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant fault signal and scope of investigation.
+  precondition_summary: 'Symptom: service latency increased significantly; no performance evidence collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: Service latency increased significantly.
+  action_summary: Retrieve system alerts and identify services with latency degradation and a node with network quality degradation.
+  decision_made: Localized suspicion to network issues on a node due to massive TCP retransmissions, with multiple affected
+    services.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show latency degradation across multiple services and a node with NETWORK_QUALITY_DEGRADED (massive TCP
+      retransmissions).
+  load_condition_seed: Load when service latency increase is reported and no performance alerts have been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - anomalous_services
+  - anomalous_node
+  quality: clean
+  quality_reason: Single alert-inspection intent with clear evidence of performance anomalies.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a2
+  anchor_name: correlate_network_anomaly_to_node_pods
+  diagnostic_intent: Correlate the network anomaly on the suspected node with the workloads running on it and verify the node's
+    readiness status.
+  precondition_summary: Alerts show a node has network quality degradation (massive TCP retransmissions) and multiple services
+    affected; node and pod mapping not yet verified.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show node worker-01 NETWORK_QUALITY_DEGRADED with massive TCP retransmissions, and multiple services
+      (checkoutservice, frontend, etc.) with latency degradation.
+  action_summary: Retrieve cluster node status to confirm the node is Ready, then list pods to map affected services to that
+    node.
+  decision_made: Confirmed that the node is Ready, and that the affected services are all scheduled on that node, strengthening
+    the correlation between node network issues and service latency.
+  decision_evidence:
+  - step_id: 2
+    evidence: Node worker-01 status Ready, no taints, conditions normal.
+  - step_id: 3
+    evidence: Pod listing shows checkoutservice, frontend, cartservice, currencyservice, productcatalogservice all running
+      on worker-01.
+  load_condition_seed: Load after alerts identify a node with severe network degradation and before confirming which workloads
+    reside on that node.
+  expected_evidence_output:
+  - node_ready_status
+  - affected_pods_mapping
+  quality: clean
+  quality_reason: Contiguous steps verify node readiness and map pods to the anomalous node, no redundant actions.
+  source_action:
+  - step_id: 2
+    action_name: GetClusterConfiguration
+    action_input: {}
+  - step_id: 3
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: qwen3.5-plus-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a3
+  anchor_name: exclude_node_infrastructure_failures
+  diagnostic_intent: Exclude ordinary node-level infrastructure service failures to strengthen the network-layer attribution.
+  precondition_summary: Node the affected worker node is Ready and hosts all affected services; network quality degradation
+    alert indicates massive TCP retransmissions; node infrastructure health not yet verified.
+  precondition_evidence:
+  - step_id: 2
+    evidence: Node worker-01 status Ready.
+  - step_id: 3
+    evidence: Affected pods (checkoutservice, frontend, etc.) are on worker-01.
+  - step_id: 1
+    evidence: Alert shows massive TCP retransmissions on worker-01.
+  action_summary: Check status of kube-proxy and containerd on the node; both are running normally, ruling out simple infrastructure
+    service failures.
+  decision_made: Attributed the likely root cause to node network packet loss because node infrastructure services are healthy
+    and the massive TCP retransmissions remain unexplained by node service failure.
+  decision_evidence:
+  - step_id: 4
+    evidence: kube-proxy on worker-01 is active and running normally.
+  - step_id: 5
+    evidence: containerd on worker-01 is active and running normally.
+  load_condition_seed: Load after the anomaly localizes to a node with network quality degradation and before attributing
+    the specific root cause.
+  expected_evidence_output:
+  - node_service_health_status
+  - likely_performance_root_cause
+  quality: clean
+  quality_reason: Sequential checks of node infrastructure components directly support the attribution to network packet loss
+    without overclaiming.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: kube-proxy
+  - step_id: 5
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: containerd
+  source_case: qwen3.5-plus-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant latency and network anomalies.
+  precondition_summary: 'Symptom: ''Service latency increased significantly''; no performance evidence collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reported high service latency.
+  action_summary: Inspect active alerts and summarize the latency and network metrics showing service latency degradation
+    and node-level TCP retransmission spikes.
+  decision_made: Localized the investigation to network quality degradation on the affected worker node and the affected worker
+    node, with severe TCP retransmission spikes on the affected worker node, and identified three services (the target service,
+    the target service, the target service) with latency degradation.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show adservice, checkoutservice, recommendationservice latency degradation and node network quality degradation
+      on worker-01 (0.61 retrans) and worker-02 (6.67 retrans spike).
+  load_condition_seed: Load when high service latency is reported and no alerts have been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_network_node
+  - affected_services
+  quality: clean
+  quality_reason: Single alert-inspection intent, evidence directly supports localization to node-level network anomalies.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: qwen3.5-plus-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a2
+  anchor_name: check_node_health
+  diagnostic_intent: Check cluster node health and conditions to exclude ordinary node failures or scheduling issues.
+  precondition_summary: Alerts show network quality degradation on the affected worker node and the affected worker node with
+    TCP retransmission spikes, and multiple services have latency degradation; node infrastructure status not yet checked.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show node network quality degradation on worker-01 and worker-02, service latency degradation on adservice,
+      checkoutservice, recommendationservice.
+  action_summary: Get cluster configuration to verify node status, conditions, and taints for all nodes.
+  decision_made: 'Excluded ordinary node health issues: all nodes are Ready, no relevant taints that would prevent scheduling,
+    indicating the problem is network infrastructure rather than node failure.'
+  decision_evidence:
+  - step_id: 2
+    evidence: All nodes including worker-01 and worker-02 are Ready with no MemoryPressure, DiskPressure, PIDPressure; only
+      master has a NoSchedule taint (normal).
+  load_condition_seed: Load after alerts show node network quality degradation and latency anomalies, but node health status
+    is unknown.
+  expected_evidence_output:
+  - node_health_status
+  - node_conditions
+  quality: clean
+  quality_reason: Direct check of node health; evidence rules out node-level health as the cause.
+  source_action:
+  - step_id: 2
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: qwen3.5-plus-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a3
+  anchor_name: correlate_affected_pods_with_nodes
+  diagnostic_intent: Verify which pods are scheduled on the nodes with network anomalies to confirm correlation with affected
+    services.
+  precondition_summary: Node status is Ready for all nodes, indicating no node-level health failures; network anomalies persist
+    on the affected worker node and the affected worker node (especially the affected worker node); need to confirm correlation
+    with affected services.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show node network degradation on worker-01 and worker-02, latency on adservice, checkoutservice, recommendationservice.
+  - step_id: 2
+    evidence: All nodes Ready, worker-02 has no taints.
+  action_summary: Get pods in namespace the target namespace with wide output to map pod placement across nodes.
+  decision_made: Confirmed that the latency-affected services (the target service, the target service, the target service)
+    all run on the affected worker node, strengthening the correlation between node network anomalies and service latency.
+  decision_evidence:
+  - step_id: 3
+    evidence: 'Pods: adservice-d68dfc56-gwgmr, checkoutservice-dbcdcb5fb-ssmhf, recommendationservice-54dfdd6986-m59w9 all
+      on worker-02.'
+  load_condition_seed: Load after node health is confirmed normal but the correlation between affected services and anomalous
+    nodes is unverified.
+  expected_evidence_output:
+  - pod_node_mapping
+  - affected_services_on_node
+  quality: clean
+  quality_reason: Direct pod-placement check; evidence clearly links affected services to the most anomalous node.
+  source_action:
+  - step_id: 3
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: qwen3.5-plus-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a4
+  anchor_name: exclude_kube_proxy_misconfiguration
+  diagnostic_intent: Exclude kube-proxy misconfiguration or failure as a cause for node network degradation.
+  precondition_summary: All latency-affected services (the target service, the target service, the target service) are scheduled
+    on the affected worker node; the affected worker node is Ready; kube-proxy status not yet checked.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show worker-02 has severe TCP retransmission spike (6.67).
+  - step_id: 2
+    evidence: Worker-02 is Ready, no taints.
+  - step_id: 3
+    evidence: Affected service pods (adservice, checkoutservice, recommendationservice) all on worker-02.
+  action_summary: Check kube-proxy service status on the affected worker node to verify normal operation.
+  decision_made: 'Excluded kube-proxy misconfiguration as the cause: kube-proxy is running normally on the affected worker
+    node, leaving node-level network infrastructure degradation as the likely root cause.'
+  decision_evidence:
+  - step_id: 4
+    evidence: kube-proxy on worker-02 is active (running), loaded, and has been stable for over 2 hours.
+  load_condition_seed: Load after affected services are confirmed to run on the affected worker node, but kube-proxy or node-level
+    network service misconfiguration has not been excluded.
+  expected_evidence_output:
+  - kube_proxy_status
+  - node_network_service_excluded
+  quality: clean
+  quality_reason: Single exclusion intent, evidence clearly rules out kube-proxy as the cause; supports the final attribution
+    without overclaiming.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: kube-proxy
+  source_case: qwen3.5-plus-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect cluster-wide alerts to identify anomalous performance metrics such as latency or network degradation.
+  precondition_summary: 'Symptom: service latency increased significantly; no diagnostic evidence collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reported service latency increased significantly in namespace boutique.
+  action_summary: Call GetAlerts to retrieve recent alerts, focusing on latency and network anomalies.
+  decision_made: Localized the primary anomalous object to node the affected worker node with severe TCP retransmissions,
+    while observing latency degradation across multiple services including the target service, the entrypoint service, and
+    the target service.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show node worker-01 NETWORK_QUALITY_DEGRADED with TCP retransmission spike (0.01->8.49) and service latency
+      degradation for checkoutservice, frontend, recommendationservice.
+  load_condition_seed: Load when service latency is reported and no alerts have been inspected yet.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_network_anomaly_node
+  - latency_degraded_services
+  quality: clean
+  quality_reason: Single intent, clear localization to node-level network degradation.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: gpt-5-ca-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a2
+  anchor_name: check_pod_health_and_placement_on_node
+  diagnostic_intent: Examine pod distribution and health on the anomalous node to correlate service latency with node network
+    degradation and rule out pod-level faults.
+  precondition_summary: Alerts indicate severe TCP retransmissions on node the affected worker node and latency spikes in
+    multiple services. The node is suspected as the source of network degradation, but pod-level health and placement have
+    not been checked.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show node worker-01 with TCP retransmission anomaly and service latency degradation for checkoutservice,
+      frontend, recommendationservice.
+  action_summary: Call GetResources to list all pods in the the target namespace namespace with wide output, checking node
+    assignment, readiness, status, and restart counts.
+  decision_made: Confirmed that several latency-affected services (the entrypoint service, the target service, the target
+    service, the target service, the target service) are running on the affected worker node, all pods are healthy (2/2 Running,
+    zero restarts), ruling out application-level or pod startup failures and strengthening the correlation with the node's
+    network degradation.
+  decision_evidence:
+  - step_id: 2
+    evidence: Pod list shows frontend, checkoutservice, cartservice, currencyservice, productcatalogservice on worker-01,
+      all pods 2/2 Running with 0 restarts.
+  load_condition_seed: Load after alerts localize a node with network degradation and service latency, but pod placement and
+    health on that node have not been verified.
+  expected_evidence_output:
+  - pod_health_status
+  - pod_node_mapping
+  - normal_pod_health_ruling_out_app_faults
+  quality: clean
+  quality_reason: Directly checks pod health and placement to support attribution, no noise.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: gpt-5-ca-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant latency and network degradation anomalies.
+  precondition_summary: 'Symptom: service latency increased significantly; no performance evidence has been collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: 'The user reported high-level symptom: ''Service latency increased significantly''.'
+  action_summary: Inspect cluster alerts to find services with latency degradation and nodes with network quality degradation.
+  decision_made: Localized multiple services (the target service, the target service, the target service) with severe latency
+    degradation and identified two nodes with TCP retransmission spikes, with the affected worker node showing the steepest
+    spike.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show adservice p90 latency +314.1%, checkoutservice +752.7%, recommendationservice +3433.6%; node worker-02
+      TCP retransmissions 6.67 (new spike), worker-01 0.61 retrans (+810.7%).
+  load_condition_seed: Load when service latency is reported but no performance alerts have been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_latency_services
+  - nodes_with_network_degradation
+  quality: clean
+  quality_reason: Single intent to inspect alerts and identify anomalies; evidence-driven.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: gpt-5-ca-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a2
+  anchor_name: correlate_pods_to_node_and_attribute_root_cause
+  diagnostic_intent: Check pod placement to correlate latency-affected services with the node showing high retransmissions
+    and attribute the likely root cause.
+  precondition_summary: Alerts show the target service, the target service, the target service with severe latency degradation,
+    and node the affected worker node with steep TCP retransmission spike; the affected worker node also has some retransmission
+    increase. It is unknown which node hosts the affected services.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show adservice, checkoutservice, recommendationservice latency spikes; node worker-02 TCP retransmissions
+      6.67 (new spike), worker-01 0.61 retrans.
+  action_summary: List pods with wide output to see node assignments and correlate which services are on the suspect nodes.
+  decision_made: Attributed the likely root cause to node_network_packet_loss on the affected worker node, because all three
+    affected services are scheduled on that node, which also had the highest network retransmission spike, while pods across
+    the cluster are Running.
+  decision_evidence:
+  - step_id: 2
+    evidence: Pod list shows all pods STATUS Running; adservice, checkoutservice, recommendationservice are all on worker-02;
+      other services are distributed across worker-01 and worker-02.
+  load_condition_seed: Load when alerts show specific services with high latency and a node with elevated network retransmissions,
+    but the mapping of those services to nodes is unknown.
+  expected_evidence_output:
+  - affected_services_node_placement
+  - likely_performance_root_cause
+  quality: clean
+  quality_reason: Single intent to correlate pod placement and attribute root cause; uses pod list observation to conclude
+    infrastructure fault.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: gpt-5-ca-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify dominant latency or network anomalies.
+  precondition_summary: 'Symptom: increased service latency reported; no performance evidence collected yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reported service latency increased significantly.
+  action_summary: Retrieve all active alerts and summarize latency and network degradation signals.
+  decision_made: Identified multiple services with severe latency degradation and a node with massive TCP retransmission spike,
+    indicating a likely network-related root cause.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show service latency degradation and node TCP retransmission.
+  load_condition_seed: Load when service latency increase is reported and performance alerts have not yet been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_anomalous_node
+  - affected_service_list
+  quality: clean
+  quality_reason: Single alert inspection intent, clear evidence of anomalies.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: deepseek-v3.2-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a2
+  anchor_name: check_cluster_node_health
+  diagnostic_intent: Check cluster node status, conditions, and taints to exclude node resource pressure or taints as cause
+    of performance degradation.
+  precondition_summary: Alerts show service latency and node network degradation; cluster configuration not yet inspected.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show high latency for multiple services and TCP retransmission on a specific node.
+  action_summary: Get cluster configuration and inspect node readiness, memory/disk/PID pressure, and taints.
+  decision_made: All nodes are Ready, no memory/disk/PID pressure, and the affected node has no taints; thus node-level resource
+    conditions or taints do not explain the network degradation.
+  decision_evidence:
+  - step_id: 2
+    evidence: All nodes Ready, no pressure conditions, affected node has no taints.
+  load_condition_seed: Load after alerts highlight a node network anomaly and before checking whether node resource health
+    (MemoryPressure, DiskPressure, taints) can explain it.
+  expected_evidence_output:
+  - node_health_status
+  - taint_presence
+  quality: clean
+  quality_reason: Single cluster inspection intent, directly excludes node resource pressure.
+  source_action:
+  - step_id: 2
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: deepseek-v3.2-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a3
+  anchor_name: locate_pods_on_affected_node
+  diagnostic_intent: Map pod placement to identify which services run on the node with network degradation and assess cross-node
+    impact.
+  precondition_summary: Alert identifies a specific node with network degradation; cluster shows all nodes ready; pod placement
+    unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: TCP retransmission on a specific node.
+  - step_id: 2
+    evidence: Affected node is Ready and has no taints.
+  action_summary: Retrieve all pods in the namespace with node information to see which services are on the affected node.
+  decision_made: Key latency-affected services run on the degraded node; one affected service runs on a different node but
+    depends on a service on the degraded node, indicating a cross-node communication path that could transmit network degradation.
+  decision_evidence:
+  - step_id: 3
+    evidence: Frontend and checkoutservice pods are on the degraded node; recommendationservice is on another node but depends
+      on a service on the degraded node.
+  load_condition_seed: Load after a node is identified as having network degradation and before examining service dependencies
+    or direct connectivity.
+  expected_evidence_output:
+  - pod_node_mapping
+  - cross_node_dependency_path
+  quality: clean
+  quality_reason: Direct pod placement mapping, logically links node anomaly to service impact.
+  source_action:
+  - step_id: 3
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: deepseek-v3.2-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a4
+  anchor_name: check_node_network_services
+  diagnostic_intent: Check health of node-level network components (kube-proxy, containerd) on the affected node to exclude
+    component failures as cause of TCP retransmission.
+  precondition_summary: Affected node shows TCP retransmission anomaly; node resource conditions healthy; no node service
+    health checked yet.
+  precondition_evidence:
+  - step_id: 1
+    evidence: TCP retransmission on the node.
+  - step_id: 2
+    evidence: Node Ready, no pressure.
+  action_summary: Check status of kube-proxy and containerd on the affected node.
+  decision_made: Both kube-proxy and containerd are active and running, so no node service failure explains the network degradation.
+  decision_evidence:
+  - step_id: 4
+    evidence: kube-proxy active.
+  - step_id: 5
+    evidence: containerd active.
+  load_condition_seed: Load after network degradation is localized to a specific node and before investigating application-level
+    errors or dependencies.
+  expected_evidence_output:
+  - node_service_health_status
+  quality: clean
+  quality_reason: Direct node service health check, useful exclusion.
+  source_action:
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: kube-proxy
+  - step_id: 5
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: containerd
+  source_case: deepseek-v3.2-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a5
+  anchor_name: inspect_service_dependencies_for_cross_node_paths
+  diagnostic_intent: Examine service dependencies to confirm cross-node communication paths that could propagate network packet
+    loss.
+  precondition_summary: Affected services identified; a latency-affected service runs on a different node but depends on a
+    service on the degraded node; cross-node path suspected but not yet confirmed via dependency graph.
+  precondition_evidence:
+  - step_id: 3
+    evidence: A service on a healthy node depends on a service on the degraded node.
+  action_summary: Retrieve service dependencies for two affected services to see downstream calls and cross-node dependencies.
+  decision_made: The service on the healthy node depends exclusively on a service on the degraded node, confirming a cross-node
+    communication path that could be affected by network packet loss on that node.
+  decision_evidence:
+  - step_id: 6
+    evidence: First service dependencies include multiple services across nodes.
+  - step_id: 7
+    evidence: Second service depends solely on a service on the degraded node.
+  load_condition_seed: Load after pod placement mapping reveals a cross-node dependency possibility and before testing connectivity
+    or error logs.
+  expected_evidence_output:
+  - cross_node_dependency_confirmation
+  quality: clean
+  quality_reason: Dependency inspection clarifies how network degradation propagates to one service.
+  source_action:
+  - step_id: 6
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: checkoutservice
+  - step_id: 7
+    action_name: GetServiceDependencies
+    action_input:
+      service_name: recommendationservice
+  source_case: deepseek-v3.2-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a6
+  anchor_name: test_connectivity_to_target_service
+  diagnostic_intent: Test TCP connectivity to a downstream service on the affected node to assess current network reachability.
+  precondition_summary: 'Cross-node dependency path identified: one service depends on a service on the degraded node; no
+    connectivity test performed.'
+  precondition_evidence:
+  - step_id: 7
+    evidence: A service depends on a service on the degraded node.
+  action_summary: Perform TCP connectivity check to the downstream service on its port.
+  decision_made: Connection succeeded, indicating network is not completely down; however, intermittent packet loss cannot
+    be ruled out by a single test.
+  decision_evidence:
+  - step_id: 8
+    evidence: Downstream service connection succeeded.
+  load_condition_seed: Load after a cross-node dependency is confirmed and before checking application error logs.
+  expected_evidence_output:
+  - connectivity_test_result
+  quality: clean
+  quality_reason: Direct connectivity test, though non-definitive, provides current status.
+  source_action:
+  - step_id: 8
+    action_name: CheckServiceConnectivity
+    action_input:
+      service_name: productcatalogservice
+      port: 3550
+      namespace: boutique
+  source_case: deepseek-v3.2-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a7
+  anchor_name: check_error_logs_of_affected_services
+  diagnostic_intent: Inspect application error logs of multiple affected services to detect timeout errors or connection failures
+    consistent with network packet loss.
+  precondition_summary: Connectivity test succeeded; the entrypoint service service is on the degraded node, the target service
+    is on a healthy node; error logs may show timeout patterns.
+  precondition_evidence:
+  - step_id: 3
+    evidence: Frontend on degraded node, adservice on healthy node.
+  - step_id: 8
+    evidence: Connectivity test succeeded to a downstream service.
+  action_summary: Retrieve error logs for three affected services.
+  decision_made: Two services show no errors; the the entrypoint service shows DeadlineExceeded and upstream request timeout
+    errors when calling the target service, consistent with cross-node network degradation causing intermittent failures.
+  decision_evidence:
+  - step_id: 9
+    evidence: First service no error logs.
+  - step_id: 10
+    evidence: Frontend shows DeadlineExceeded/timeout errors to adservice.
+  - step_id: 11
+    evidence: Third service no error logs.
+  load_condition_seed: Load after connectivity tests and before final confirmation of network packet loss as root cause.
+  expected_evidence_output:
+  - error_log_pattern
+  - timeout_evidence
+  - application_health
+  quality: clean
+  quality_reason: Error log inspection reveals timeout errors matching network degradation symptoms, no application bugs.
+  source_action:
+  - step_id: 9
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: checkoutservice
+  - step_id: 10
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: frontend
+  - step_id: 11
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: adservice
+  source_case: deepseek-v3.2-infrastructure-case45
+  ground_truth:
+    fault_object: node/worker-01
+    root_cause: node_network_packet_loss
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant latency, CPU, or network anomaly.
+  precondition_summary: 'Symptom: ''Service latency increased significantly''; no performance evidence has been collected
+    yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: The user reported service latency increased significantly.
+  action_summary: Inspect alerts and summarize whether latency, CPU, or network metrics show a dominant anomaly.
+  decision_made: Localized the investigation to network infrastructure because alerts show both latency degradation on multiple
+    services and TCP retransmission spikes on nodes the affected worker node and the affected worker node.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show latency degradation on adservice, checkoutservice, recommendationservice, and NETWORK_QUALITY_DEGRADED
+      (TCP Retransmission) on worker-01 and worker-02, with worker-02 spike being severe (6.67 retrans).
+  load_condition_seed: Load when service latency increase is reported and performance alerts have not yet been inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - dominant_metric_type
+  - suspected_anomalous_object
+  quality: clean
+  quality_reason: Single alert-inspection intent with evidence-driven localization to network degradation.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: deepseek-v3.2-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a2
+  anchor_name: check_node_health_overview
+  diagnostic_intent: Check cluster node conditions, taints, and resource pressure to rule out Kubernetes-level node health
+    issues causing the network alerts.
+  precondition_summary: Alerts indicate network quality degraded on the affected worker node and the affected worker node
+    with TCP retransmission spikes.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show NETWORK_QUALITY_DEGRADED on worker-01 and worker-02.
+  action_summary: Retrieve cluster configuration to inspect node conditions, taints, and allocatable resources.
+  decision_made: All nodes are Ready with no memory/disk/PID pressure, and only the the control-plane nodenode has a NoSchedule
+    taint, so Kubernetes-level node health does not explain the network degradation.
+  decision_evidence:
+  - step_id: 2
+    evidence: Cluster configuration shows all 4 nodes Ready, no pressure conditions, master taint NoSchedule (normal), worker-01
+      and worker-02 have no taints.
+  load_condition_seed: Load after alerts show network degradation on nodes and node health at Kubernetes level has not been
+    checked.
+  expected_evidence_output:
+  - node_health_status
+  - taint_summary
+  quality: clean
+  quality_reason: Clear node health exclusion with evidence from cluster config.
+  source_action:
+  - step_id: 2
+    action_name: GetClusterConfiguration
+    action_input: {}
+  source_case: deepseek-v3.2-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a3
+  anchor_name: inspect_kube_proxy_on_alerted_nodes
+  diagnostic_intent: Check kube-proxy service status on the two nodes with network alerts to determine if network proxy failure
+    is causing TCP retransmissions.
+  precondition_summary: Alerts show network degradation on the affected worker node and the affected worker node; nodes appear
+    healthy at Kubernetes level.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show NETWORK_QUALITY_DEGRADED on worker-01 and worker-02.
+  - step_id: 2
+    evidence: Nodes worker-01 and worker-02 are Ready with no resource pressure or custom taints.
+  action_summary: Inspect kube-proxy systemd service on the affected worker node and the affected worker node.
+  decision_made: kube-proxy is active and running on both nodes, ruling out kube-proxy failure as the cause of the network
+    alerts.
+  decision_evidence:
+  - step_id: 3
+    evidence: kube-proxy on worker-01 is active (running) since 2h29min ago, with normal logs.
+  - step_id: 4
+    evidence: kube-proxy on worker-02 is active (running) since 2h29min ago, with normal logs.
+  load_condition_seed: Load after network alerts exist on specific nodes and kube-proxy status has not been checked.
+  expected_evidence_output:
+  - node_network_proxy_status
+  quality: clean
+  quality_reason: Two similar checks combined into one atom with a clear intent and decision.
+  source_action:
+  - step_id: 3
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-01
+      service_name: kube-proxy
+  - step_id: 4
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: kube-proxy
+  source_case: deepseek-v3.2-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a4
+  anchor_name: correlate_pods_with_network_nodes
+  diagnostic_intent: Locate which pods run on the network-degraded nodes to link service latency alerts to specific nodes.
+  precondition_summary: Alerts indicate latency degradation on the target service, the target service, the target service
+    and network degradation on the affected worker node/the affected worker node; kube-proxy is not the cause.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show latency degradation on adservice, checkoutservice, recommendationservice, and network degradation
+      on worker-01 and worker-02.
+  - step_id: 3
+    evidence: kube-proxy on worker-01 is healthy.
+  - step_id: 4
+    evidence: kube-proxy on worker-02 is healthy.
+  action_summary: List pods in the target namespace namespace with node assignment to correlate affected services with their
+    nodes.
+  decision_made: All three services with the highest latency degradation are scheduled on the affected worker node, which
+    also shows the most severe TCP retransmission spike (6.67 retrans).
+  decision_evidence:
+  - step_id: 5
+    evidence: Pod list shows adservice on worker-02, checkoutservice on worker-02, recommendationservice on worker-02; other
+      pods distributed across worker-01 and worker-02.
+  load_condition_seed: Load after alerts show service latency degradation and node network degradation, but the mapping between
+    services and nodes is unknown.
+  expected_evidence_output:
+  - service_node_mapping
+  - primary_suspect_node
+  quality: clean
+  quality_reason: Direct correlation of alerts with pod scheduling, strongly localizing the affected worker node.
+  source_action:
+  - step_id: 5
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: deepseek-v3.2-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a5
+  anchor_name: inspect_containerd_on_suspect_node
+  diagnostic_intent: Check containerd container runtime on the node with severe network degradation to rule out container
+    runtime issues.
+  precondition_summary: the affected worker node hosts all severely affected services and has the most severe TCP retransmission
+    spike; kube-proxy on that node is healthy.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show worker-02 has NETWORK_QUALITY_DEGRADED with 6.67 retrans.
+  - step_id: 5
+    evidence: adservice, checkoutservice, recommendationservice are all on worker-02.
+  - step_id: 4
+    evidence: kube-proxy on worker-02 is healthy.
+  action_summary: Inspect containerd service status on the affected worker node.
+  decision_made: containerd is running normally on the affected worker node, so container runtime is not causing the network
+    issue.
+  decision_evidence:
+  - step_id: 6
+    evidence: containerd on worker-02 is active (running) since 2h29min ago, with normal logs.
+  load_condition_seed: Load after the affected worker node is suspected as the primary network-degraded node and container
+    runtime status is unknown.
+  expected_evidence_output:
+  - node_container_runtime_status
+  quality: clean
+  quality_reason: Targeted node service exclusion on the suspect node.
+  source_action:
+  - step_id: 6
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: containerd
+  source_case: deepseek-v3.2-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a7
+  anchor_name: check_error_logs_on_affected_services
+  diagnostic_intent: Examine error logs of services with high latency to detect application-level network errors that could
+    confirm packet loss.
+  precondition_summary: the affected worker node is strongly suspected as the source of network degradation; affected services
+    on that node have severe latency increases without application errors found so far.
+  precondition_evidence:
+  - step_id: 1
+    evidence: checkoutservice and recommendationservice have high latency degradation.
+  - step_id: 5
+    evidence: Both services are on worker-02.
+  action_summary: Retrieve error logs for the target service and the target service in the the target namespace namespace.
+  decision_made: No error logs were found for either service, supporting the hypothesis that latency is due to network infrastructure
+    packet loss rather than application-level failures.
+  decision_evidence:
+  - step_id: 8
+    evidence: No error logs found for checkoutservice.
+  - step_id: 9
+    evidence: No error logs found for recommendationservice.
+  load_condition_seed: Load when affected services on suspect node show high latency but no application errors have been inspected.
+  expected_evidence_output:
+  - service_error_log_status
+  quality: clean
+  quality_reason: Two related log checks combined to rule out application-level network errors, strengthening the infrastructure
+    hypothesis.
+  source_action:
+  - step_id: 8
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: checkoutservice
+  - step_id: 9
+    action_name: GetErrorLogs
+    action_input:
+      namespace: boutique
+      service_name: recommendationservice
+  source_case: deepseek-v3.2-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a8
+  anchor_name: verify_kubelet_on_suspect_node
+  diagnostic_intent: Check kubelet service on the node with severe network degradation to rule out kubelet malfunction as
+    a potential cause.
+  precondition_summary: All other node services (kube-proxy, containerd) are healthy, and error logs of affected services
+    are clean, leaving only underlying network infrastructure as the likely cause.
+  precondition_evidence:
+  - step_id: 4
+    evidence: kube-proxy on worker-02 is healthy.
+  - step_id: 6
+    evidence: containerd on worker-02 is healthy.
+  - step_id: 8
+    evidence: No error logs for checkoutservice.
+  - step_id: 9
+    evidence: No error logs for recommendationservice.
+  action_summary: Inspect kubelet service status on the affected worker node.
+  decision_made: kubelet is running normally on the affected worker node, further supporting the conclusion that the network
+    degradation is due to underlying infrastructure network packet loss, not a node-local service failure.
+  decision_evidence:
+  - step_id: 10
+    evidence: kubelet on worker-02 is active (running) since 2h29min ago, with normal logs.
+  load_condition_seed: Load after kube-proxy and containerd are healthy, service error logs are clear, and kubelet status
+    on suspect node is the last node service to exclude.
+  expected_evidence_output:
+  - node_kubelet_status
+  quality: clean
+  quality_reason: Final node service exclusion before attributing root cause to infrastructure packet loss.
+  source_action:
+  - step_id: 10
+    action_name: CheckNodeServiceStatus
+    action_input:
+      node_name: worker-02
+      service_name: kubelet
+  source_case: deepseek-v3.2-infrastructure-case46
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_packet_loss
+- anchor_id: a1
+  anchor_name: check_performance_alerts
+  diagnostic_intent: Inspect performance alerts to identify the dominant latency, throughput, or network anomaly and localize
+    any suspicious node or service.
+  precondition_summary: 'Symptom: ''Service latency increased significantly'' reported; no performance evidence has been collected
+    yet.'
+  precondition_evidence:
+  - step_id: question
+    evidence: User reported service latency increased significantly.
+  action_summary: Inspect system alerts to identify anomalous services and nodes. Found widespread service latency/throughput
+    degradation and a node-level TCP retransmission alert on a worker node.
+  decision_made: Localized the investigation to a network performance issue on a specific worker node, as alerts show TCP
+    retransmissions for that node alongside cascading service latency degradation.
+  decision_evidence:
+  - step_id: 1
+    evidence: Alerts show multiple services with traffic drop, throughput drop, and latency degradation; a node alert reports
+      NETWORK_QUALITY_DEGRADED [TCP Retransmission] with a new spike from 0 to 0.92 retrans.
+  load_condition_seed: Load when service latency increased significantly is reported and performance alerts have not yet been
+    inspected.
+  expected_evidence_output:
+  - performance_alert_summary
+  - anomalous_node
+  - service_latency_evidence
+  quality: clean
+  quality_reason: Single intent to inspect alerts and localize to a node network issue; evidence-driven.
+  source_action:
+  - step_id: 1
+    action_name: GetAlerts
+    action_input: {}
+  source_case: gemini-2.5-pro-infrastructure-case42
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_delay
+- anchor_id: a2
+  anchor_name: correlate_pod_placements_with_node_alert
+  diagnostic_intent: Correlate the location of affected service pods with the suspicious node to confirm if the node-level
+    network anomaly explains the service-level degradation.
+  precondition_summary: Alerts identified a node with TCP retransmission alert and multiple services with latency/throughput
+    drops. The placement of those service pods on nodes is unknown.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show widespread service degradation and a node-level NETWORK_QUALITY_DEGRADED alert for worker-02.
+  action_summary: List all pods in the the target namespace namespace with node assignments and check which pods are running
+    on the suspicious node.
+  decision_made: Confirmed that a majority of the affected services (e.g., the target service, the target service, the target
+    service, the target service, the target service, the target service) are running on the suspicious node, strengthening
+    the correlation between the node network issue and the cascading service degradation.
+  decision_evidence:
+  - step_id: 2
+    evidence: Pod listing shows that cartservice, currencyservice, emailservice, productcatalogservice, recommendationservice,
+      shippingservice are on worker-02; adservice, checkoutservice, frontend, paymentservice, redis-cart are on worker-01.
+      Most latency-affected pods are co-located with the suspicious node.
+  load_condition_seed: Load after alerts show a specific node has network quality degradation and multiple services are degraded,
+    but the relationship between pod placement and the node is not yet established.
+  expected_evidence_output:
+  - pod_placement_correlation
+  - suspicious_node_pods
+  quality: clean
+  quality_reason: Straightforward correlation without noise; evidence supports the localization of the infrastructure fault.
+  source_action:
+  - step_id: 2
+    action_name: GetResources
+    action_input:
+      resource_type: pods
+      namespace: boutique
+      output_wide: true
+  source_case: gemini-2.5-pro-infrastructure-case42
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_delay
+- anchor_id: a3
+  anchor_name: attribute_node_network_delay
+  diagnostic_intent: Attribute the root cause to node network delay by inspecting the suspicious node's detailed status and
+    conditions, supporting attribution of the network issue as the primary anomaly.
+  precondition_summary: Alerts identified a node with TCP retransmission and pod placement confirmed most affected services
+    run on that node. The node's own health and conditions have not been inspected.
+  precondition_evidence:
+  - step_id: 1
+    evidence: Alerts show network quality degradation on worker-02 and cascading service latency/throughput drops.
+  - step_id: 2
+    evidence: Pod listing shows the majority of affected service pods are running on worker-02.
+  action_summary: Inspect the detailed status of the suspicious node, checking conditions, events, and resource allocation
+    to rule out other node-level failures and confirm the network performance root cause.
+  decision_made: Attributed the likely root cause to node network delay on the suspicious node, as the node is Ready with
+    no memory, disk, or PID pressure, but the TCP retransmission alert and pod placement correlation point to a network performance
+    issue.
+  decision_evidence:
+  - step_id: 3
+    evidence: Node conditions show NetworkUnavailable=False (Flannel is up), MemoryPressure=False, DiskPressure=False, PIDPressure=False,
+      Ready=True. No adverse events. System health appears normal, strengthening the attribution of the network quality degradation
+      as the root cause.
+  load_condition_seed: Load after a specific node has been localized with a network quality alert and its pods are identified,
+    but the node's own health status needs to be inspected to confirm the network performance root cause.
+  expected_evidence_output:
+  - node_health_status
+  - likely_node_network_delay
+  - attributed_root_cause
+  quality: clean
+  quality_reason: Single intent to inspect node and attribute root cause; uses evidence appropriately without overconfirming.
+  source_action:
+  - step_id: 3
+    action_name: DescribeResource
+    action_input:
+      resource_type: node
+      name: worker-02
+  source_case: gemini-2.5-pro-infrastructure-case42
+  ground_truth:
+    fault_object: node/worker-02
+    root_cause: node_network_delay

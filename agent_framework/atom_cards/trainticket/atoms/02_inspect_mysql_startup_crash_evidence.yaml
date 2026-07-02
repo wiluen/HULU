@@ -1,0 +1,22 @@
+atom_id: shared.inspect_mysql_startup_crash_evidence
+name: inspect_mysql_startup_crash_evidence
+intent: 'Inspect pod state and application logs for a single CrashLoopBackOff service to determine
+  whether startup failure is caused by MySQL authentication, host, or port configuration.
+
+  '
+core_action: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>) -> GetErrorLogs(namespace=<namespace>, service_name=<affected_service>)
+optional_actions:
+- DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+- GetRecentLogs(namespace=<namespace>, service_name=<affected_service>)
+- GetErrorLogs(namespace=<namespace>, service_name=<affected_service>)
+expected_evidence:
+- pod_exit_code
+- pod_events
+- pod_crash_state
+- environment_variable_sources
+- mysql_secret_dependency
+- application_error_logs
+- mysql_auth_error_message
+- mysql_access_denied
+- mysql_connection_refused
+- crash_loop_reason

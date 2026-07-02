@@ -1,0 +1,14 @@
+atom_id: codedefect.locate_relevant_source_files
+name: locate_relevant_source_files
+intent: List source files for a localized service to identify candidate files for code-level defect inspection.
+core_action: ListCodeFiles(app_name=<service_name>)
+optional_actions:
+- ListCodeFiles(app_name=<failing_service>)
+expected_evidence:
+- source_file_list
+- candidate_source_file_identified
+- primary_source_file
+- candidate_handler_files
+- candidate_source_files
+- source_file_candidates
+- relevant_source_files_identified

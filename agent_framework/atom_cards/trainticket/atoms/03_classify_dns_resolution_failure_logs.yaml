@@ -1,0 +1,22 @@
+atom_id: service.classify_dns_resolution_failure_logs
+name: classify_dns_resolution_failure_logs
+intent: 'Inspect the failing or restarting service logs for DNS lookup errors, timeout evidence,
+  service instance null messages, or name-resolution failures, preserving whether the same service
+  is partially ready, restarting, or in startup failure.
+
+  '
+core_action: GetErrorLogs(namespace=<namespace>, service_name=<failing_service>)
+optional_actions:
+- GetRecentLogs(namespace=<namespace>, service_name=<failing_service>)
+- DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>) -> GetErrorLogs(namespace=<namespace>,
+  service_name=<failing_service>)
+expected_evidence:
+- dns_error_logs
+- dns_resolution_failure_evidence
+- dns_timeout_evidence
+- service_instance_null
+- crash_cause_classification
+- failing_service_identified
+- pod_restart_context
+- repeated_startup_failure
+- pod_partial_ready_or_crashloop_context

@@ -1,0 +1,26 @@
+atom_id: shared.localize_degraded_node
+name: localize_degraded_node
+intent: 'Localize a node-correlated network degradation by comparing node health, affected pod placement,
+  and cross-node service connectivity.
+
+  '
+core_action: 'GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+  -> CheckServiceConnectivity(service_name=<affected_service>, port=<service_port>, namespace=<namespace>)
+
+  '
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+- CheckServiceConnectivity(service_name=<affected_service>, port=<service_port>, namespace=<namespace>)
+  -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+- GetServiceDependencies(service_name=<affected_service>) -> CheckServiceConnectivity(service_name=<affected_service>,
+  port=<service_port>, namespace=<namespace>)
+expected_evidence:
+- node_health_status
+- node_taints
+- pod_node_mapping
+- affected_services_on_node
+- node_connectivity_results
+- suspect_node
+- cross_node_difference
+- ordinary_node_failure
+- node_network_degradation_supported

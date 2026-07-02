@@ -1,0 +1,16 @@
+atom_id: runtime.locate_runtime_affected_pod
+name: locate_runtime_affected_pod
+intent: Locate the pod-level runtime anomaly by listing pods and checking readiness, runtime status, and
+  restart counts.
+core_action: GetResources(resource_type=pods, namespace=<application_namespace>, output_wide=true)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<application_namespace>)
+- GetAlerts() -> GetResources(resource_type=pods, namespace=<application_namespace>, output_wide=true)
+expected_evidence:
+- pod_runtime_status
+- pod_readiness_status
+- pod_restart_counts
+- failing_pod_identified
+- abnormal_pod_identified
+- no_failing_pod_identified
+- alert_anomaly_status

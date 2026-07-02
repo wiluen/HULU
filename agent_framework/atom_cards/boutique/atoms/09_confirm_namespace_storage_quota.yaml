@@ -1,0 +1,9 @@
+atom_id: admission.confirm_namespace_storage_quota
+name: confirm_namespace_storage_quota
+intent: Verify whether a namespace ResourceQuota on storage requests is blocking PVC creation.
+core_action: GetResources(resource_type=resourcequotas, namespace=<application_namespace>) -> DescribeResource(resource_type=resourcequota,
+  name=<resource_quota>, namespace=<application_namespace>)
+optional_actions: []
+expected_evidence:
+- namespace_storage_quota_limit
+- pvc_storage_exceeds_quota

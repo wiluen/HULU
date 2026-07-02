@@ -1,0 +1,12 @@
+atom_id: shared.confirm_kube_proxy_unavailable
+name: confirm_kube_proxy_unavailable
+intent: 'Confirm kube-proxy unavailability from the component status already collected by the shared node-network
+  component inspection.
+
+  '
+core_action: Reuse shared.inspect_node_network_components evidence; no additional tool call is required.
+optional_actions: []
+expected_evidence:
+- kube_proxy_status
+- failing_node
+- kube_proxy_unavailable_confirmed

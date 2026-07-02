@@ -1,0 +1,22 @@
+atom_id: shared.inspect_node_placement_constraints
+name: inspect_node_placement_constraints
+intent: 'Inspect the workload placement rules and cluster nodes together to distinguish node selector,
+  required node affinity, node cordon, and ordinary taint/toleration blockers. A selector or affinity
+  rule is not the root cause when at least one node matches it but that matching node is cordoned or has
+  an untolerated taint.
+
+  '
+core_action: GetAppYAML(app_name=<failing_service>) -> GetClusterConfiguration()
+optional_actions:
+- GetClusterConfiguration() -> GetAppYAML(app_name=<failing_service>)
+- GetResources(resource_type=nodes, show_labels=true) -> GetAppYAML(app_name=<failing_service>)
+expected_evidence:
+- workload_node_selector
+- workload_required_node_affinity
+- workload_tolerations
+- node_labels
+- node_taints
+- node_spec_unschedulable
+- selector_matching_nodes
+- affinity_matching_nodes
+- matching_node_blocker

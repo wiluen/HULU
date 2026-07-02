@@ -1,0 +1,890 @@
+system: boutique
+fault_category: performance
+root_causes:
+  node_network_delay:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    trace_count: 1
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 1
+      support: 1.0
+      on_backbone: true
+    - from: m2
+      to: m3
+      frequency: 1
+      support: 1.0
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Inspect performance alerts to identify the dominant latency,
+        throughput, or network anomaly and localize any suspicious node or service.
+      merged_description: Inspect system alerts to identify anomalous services and
+        nodes. Found widespread service latency/throughput degradation and a node-level
+        TCP retransmission alert on a worker node.
+      when_to_load:
+        hard:
+        - service latency increased significantly has been reported
+        - performance alerts have not yet been inspected
+        soft: []
+        negative: []
+      precondition: service latency increased significantly reported; no performance
+        evidence collected yet
+      primary_path: GetAlerts()
+      alternative_paths: []
+      expected_evidence_output:
+      - performance_alert_summary
+      - anomalous_node
+      - service_latency_evidence
+      candidate_decision_made:
+      - condition: Performance alerts reveal node-level TCP retransmission spikes
+          on a specific worker node, coinciding with service latency increases.
+        decision: Localized anomalous node with network performance degradation.
+        evidence_output:
+        - anomalous_node
+        - service_latency_evidence
+        source_atom_ids:
+        - gemini-2.5-pro-infrastructure-case42_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-infrastructure-case42_a1
+    - merged_id: m2
+      action_verb: correlate
+      atom_type: diagnostic_step
+      diagnostic_intent: Correlate the location of affected service pods with the
+        suspicious node to assess whether the node-level network anomaly explains
+        the service-level degradation.
+      merged_description: List all pods in the target namespace with node assignments,
+        then check which pods are running on the suspicious node.
+      when_to_load:
+        hard:
+        - a specific node has been identified with network quality degradation (e.g.,
+          TCP retransmission alert)
+        - multiple services are experiencing latency/throughput degradation
+        - pod-to-node placement for affected services is unknown
+        soft: []
+        negative: []
+      precondition: Alerts identified a node with TCP retransmission and multiple
+        services with latency/throughput drops; pod placement on nodes unknown.
+      primary_path: GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      alternative_paths: []
+      expected_evidence_output:
+      - pod_placement_correlation
+      - suspicious_node_pods
+      candidate_decision_made:
+      - condition: Majority of pods from degraded services are scheduled on the suspicious
+          node.
+        decision: Pod placement correlation supports that suspicious node likely causing
+          service degradation.
+        evidence_output:
+        - pod_placement_correlation
+        - suspicious_node_pods
+        source_atom_ids:
+        - gemini-2.5-pro-infrastructure-case42_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-infrastructure-case42_a2
+    - merged_id: m3
+      action_verb: attribute
+      atom_type: confirmation
+      diagnostic_intent: Attribute the root cause to node network delay by inspecting
+        the suspicious node's detailed status and conditions, supporting attribution
+        of the network issue as the primary anomaly.
+      merged_description: Inspect the detailed status of the suspicious node, checking
+        conditions, events, and resource allocation to rule out other node-level failures
+        and confirm the network performance root cause.
+      when_to_load:
+        hard:
+        - a suspicious node has been localized with network quality alert
+        - pods of affected services are confirmed to run on that node
+        - node health status has not been inspected
+        soft: []
+        negative: []
+      precondition: Node with TCP retransmission localized and its pods identified;
+        node health status not yet inspected.
+      primary_path: DescribeResource(resource_type=node, name=<node_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - node_health_status
+      - likely_node_network_delay
+      - attributed_root_cause
+      candidate_decision_made:
+      - condition: Node health inspection shows no memory/disk/PID pressure but TCP
+          retransmission alert persists, confirming network delay.
+        decision: Node network delay is likely root cause.
+        evidence_output:
+        - likely_node_network_delay
+        - attributed_root_cause
+        source_atom_ids:
+        - gemini-2.5-pro-infrastructure-case42_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - gemini-2.5-pro-infrastructure-case42_a3
+    stats:
+      traces: 1
+      total_edges: 2
+      total_transitions: 2
+      unmapped_atoms: 0
+      skipped_candidate_files: 0
+      entry_nodes:
+        m1: 1
+      exit_nodes:
+        m3: 1
+      backbone_length: 3
+  node_network_packet_loss:
+    backbone_path:
+    - m3
+    - m4
+    - m2
+    - m1
+    - m6
+    trace_count: 6
+    backbone_edges:
+    - from: m2
+      to: m1
+      frequency: 4
+      support: 0.667
+      on_backbone: true
+    - from: m3
+      to: m4
+      frequency: 3
+      support: 0.5
+      on_backbone: true
+    - from: m4
+      to: m2
+      frequency: 2
+      support: 0.333
+      on_backbone: true
+    - from: m1
+      to: m6
+      frequency: 1
+      support: 0.167
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m3
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Inspect performance alerts to identify dominant anomaly (network
+        degradation) and suspect nodes/services.
+      merged_description: Retrieve performance alerts, analyze latency and network
+        metrics.
+      when_to_load:
+        hard:
+        - service latency increase reported
+        - no performance alerts inspected yet
+        soft:
+        - high latency observed
+        - service availability disruption
+        negative:
+        - performance alerts already inspected
+        - root cause already identified
+      precondition: Service latency increase reported, no performance evidence collected.
+      primary_path: GetAlerts()
+      alternative_paths: []
+      expected_evidence_output:
+      - performance_alert_summary
+      - anomalous_nodes
+      - affected_services
+      candidate_decision_made:
+      - condition: Alerts show NETWORK_QUALITY_DEGRADED on nodes and latency degradation
+          on multiple services.
+        decision: suspect node network degradation as primary cause; record anomalous
+          nodes and affected services.
+        evidence_output:
+        - anomalous_nodes
+        - affected_services
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case45_a1
+        - qwen3.5-plus-infrastructure-case46_a1
+        - gpt-5-ca-infrastructure-case45_a1
+        - gpt-5-ca-infrastructure-case46_a1
+        - deepseek-v3.2-infrastructure-case45_a1
+        - deepseek-v3.2-infrastructure-case46_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case45_a1
+      - qwen3.5-plus-infrastructure-case46_a1
+      - gpt-5-ca-infrastructure-case45_a1
+      - gpt-5-ca-infrastructure-case46_a1
+      - deepseek-v3.2-infrastructure-case45_a1
+      - deepseek-v3.2-infrastructure-case46_a1
+    - merged_id: m4
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Check cluster node health (conditions, taints, resource pressure)
+        to rule out ordinary node failures causing network degradation.
+      merged_description: Get cluster configuration and inspect node readiness, conditions,
+        and taints.
+      when_to_load:
+        hard:
+        - performance alerts indicate network degradation on one or more nodes
+        - node health status not yet checked
+        soft:
+        - specific nodes identified (e.g., <node_name>, <node_name>)
+        negative:
+        - node health already confirmed healthy
+        - root cause confirmed
+      precondition: Cluster alerts indicate network degradation on nodes; node health
+        has not been verified.
+      primary_path: GetClusterConfiguration()
+      alternative_paths: []
+      expected_evidence_output:
+      - node_health_status
+      - taint_presence
+      candidate_decision_made:
+      - condition: All nodes Ready, no memory/disk/PID pressure, affected nodes have
+          no taints.
+        decision: ordinary node failures ruled out
+        evidence_output:
+        - ordinary_node_failures_excluded
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case46_a2
+        - deepseek-v3.2-infrastructure-case45_a2
+        - deepseek-v3.2-infrastructure-case46_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case46_a2
+      - deepseek-v3.2-infrastructure-case45_a2
+      - deepseek-v3.2-infrastructure-case46_a2
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Map pod placement to identify which services run on network-degraded
+        nodes, determine the primary suspect node, and uncover cross-node dependencies.
+      merged_description: List pods with wide output to map services to nodes and
+        identify cross-node service dependencies.
+      when_to_load:
+        hard:
+        - node network quality degradation (e.g., high TCP retransmissions) is known
+        - service latency degradation observed
+        - pod-node mapping for affected services is unknown
+        soft:
+        - node readiness status may be unknown
+        - 'specific services: <service_name>, <service_name>, <service_name>, etc.'
+        negative:
+        - pod-node mapping already established
+        - root cause already identified
+      precondition: Network quality degradation and service latency observed; pod
+        placement not yet mapped.
+      primary_path: GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      alternative_paths:
+      - GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=boutique,
+        output_wide=true)
+      expected_evidence_output:
+      - pod_node_mapping
+      - primary_suspect_node
+      - cross_node_dependency_path
+      - node_ready_status
+      candidate_decision_made:
+      - condition: Pod listing shows all latency-affected services are scheduled on
+          the node with network degradation.
+        decision: primary_suspect_node identified
+        evidence_output:
+        - primary_suspect_node
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case45_a2
+        - qwen3.5-plus-infrastructure-case46_a3
+        - gpt-5-ca-infrastructure-case46_a2
+        - deepseek-v3.2-infrastructure-case46_a4
+        - deepseek-v3.2-infrastructure-case45_a3
+      - condition: Pod listing reveals that an affected service on a healthy node
+          depends on a service on the degraded node.
+        decision: cross_node_dependency_path detected
+        evidence_output:
+        - cross_node_dependency_path
+        source_atom_ids:
+        - qwen3.5-plus-infrastructure-case45_a2
+        - qwen3.5-plus-infrastructure-case46_a3
+        - gpt-5-ca-infrastructure-case46_a2
+        - deepseek-v3.2-infrastructure-case46_a4
+        - deepseek-v3.2-infrastructure-case45_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-infrastructure-case45_a2
+      - qwen3.5-plus-infrastructure-case46_a3
+      - gpt-5-ca-infrastructure-case46_a2
+      - deepseek-v3.2-infrastructure-case46_a4
+      - deepseek-v3.2-infrastructure-case45_a3
+    - merged_id: m1
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Exclude node-local network component failures (kube-proxy,
+        containerd) as cause of network degradation.
+      merged_description: Check kube-proxy and containerd status on the affected node.
+      when_to_load:
+        hard:
+        - node with network degradation (TCP retransmission anomaly) identified
+        - node resource conditions are healthy (no pressure)
+        - node-level network component health (kube-proxy, containerd) not yet checked
+        soft:
+        - tCP retransmission spikes observed
+        - affected services are scheduled on the alerted nodes
+        negative:
+        - kube-proxy and containerd already verified as healthy
+        - root cause already identified
+      precondition: Node with network degradation and healthy resources, kube-proxy/containerd
+        health unknown.
+      primary_path: CheckNodeServiceStatus(node_name=<node_name>, service_name=kube-proxy)
+        -> CheckNodeServiceStatus(node_name=<node_name>, service_name=containerd)
+      alternative_paths:
+      - CheckNodeServiceStatus(node_name=<node_name>, service_name=kube-proxy)
+      - CheckNodeServiceStatus(node_name=<node_name>, service_name=kube-proxy) ->
+        CheckNodeServiceStatus(node_name=<node_name>, service_name=kube-proxy)
+      - CheckNodeServiceStatus(node_name=<node_name>, service_name=containerd)
+      expected_evidence_output:
+      - kube_proxy_status
+      - containerd_status
+      - node_service_health_status
+      candidate_decision_made:
+      - condition: kube-proxy and containerd are both active and running on the affected
+          node.
+        decision: node_level_network_component_failures_excluded
+        evidence_output:
+        - node_level_network_component_failures_excluded
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case45_a4
+        - qwen3.5-plus-infrastructure-case45_a3
+        - qwen3.5-plus-infrastructure-case46_a4
+        - deepseek-v3.2-infrastructure-case46_a3
+        - deepseek-v3.2-infrastructure-case46_a5
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case45_a4
+      - qwen3.5-plus-infrastructure-case45_a3
+      - qwen3.5-plus-infrastructure-case46_a4
+      - deepseek-v3.2-infrastructure-case46_a3
+      - deepseek-v3.2-infrastructure-case46_a5
+    - merged_id: m6
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Inspect error logs of affected services on suspect node to
+        detect network-related timeout errors confirming packet loss.
+      merged_description: Retrieve error logs for services on suspect node and analyze
+        for timeout or network errors.
+      when_to_load:
+        hard:
+        - suspect node identified with network degradation
+        - affected services on suspect node known
+        - service error logs not yet inspected
+        soft:
+        - connectivity test results available
+        - services show high latency
+        negative:
+        - error logs already inspected for these services
+        - root cause confirmed
+      precondition: Suspect node identified, affected services known, error logs not
+        checked.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+        -> GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetErrorLogs(namespace=boutique,
+        service_name=<service_name>)
+      alternative_paths:
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetErrorLogs(namespace=boutique,
+        service_name=<service_name>)
+      expected_evidence_output:
+      - service_error_log_status
+      - timeout_evidence
+      candidate_decision_made:
+      - condition: Error logs show DeadlineExceeded or upstream timeout errors when
+          calling downstream services.
+        decision: timeout_errors_found_consistent_with_network_packet_loss
+        evidence_output:
+        - timeout_evidence
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case45_a7
+        - deepseek-v3.2-infrastructure-case46_a7
+      - condition: No error logs found for affected services on suspect node.
+        decision: no_application_errors_found_supports_network_packet_loss
+        evidence_output:
+        - no_timeout_errors
+        source_atom_ids:
+        - deepseek-v3.2-infrastructure-case45_a7
+        - deepseek-v3.2-infrastructure-case46_a7
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-infrastructure-case45_a7
+      - deepseek-v3.2-infrastructure-case46_a7
+    stats:
+      traces: 6
+      total_edges: 12
+      total_transitions: 19
+      unmapped_atoms: 3
+      skipped_candidate_files: 0
+      entry_nodes:
+        m3: 6
+      exit_nodes:
+        m1: 2
+        m6: 1
+        m9: 1
+        m5: 1
+        m2: 1
+      backbone_length: 5
+  pod_cpu_overload:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    - m5
+    trace_count: 11
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 6
+      support: 0.545
+      on_backbone: true
+    - from: m2
+      to: m3
+      frequency: 2
+      support: 0.182
+      on_backbone: true
+    - from: m3
+      to: m5
+      frequency: 2
+      support: 0.182
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the anomalous service from performance alerts.
+      merged_description: Retrieve active performance alerts and isolate the service
+        with dominant CPU/latency anomaly.
+      when_to_load:
+        hard:
+        - service performance degradation reported
+        - no performance alerts have been inspected
+        soft:
+        - user reports significant latency increase
+        - extreme p95 latency increase
+        - cPU throttling suspected
+        negative:
+        - anomalous service already identified
+        - performance alerts already inspected
+      precondition: Performance degradation reported; no alerts inspected.
+      primary_path: GetAlerts()
+      alternative_paths:
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      expected_evidence_output:
+      - anomalous_service_identified
+      - performance_alert_summary
+      - cpu_throttling_evidence
+      - latency_degradation_evidence
+      - node_cpu_increase_note
+      candidate_decision_made:
+      - condition: Alerts show <service_name> CPU saturation (throttling 0.811s, +544.6%
+          CPU cores) and latency degradation (+678.2%)
+        decision: anomalous_service_identified=<service_name>
+        evidence_output:
+        - anomalous_service_identified
+        source_atom_ids:
+        - qwen3.5-plus-performance-case2_a1
+        - qwen3.5-plus-performance-case6_a1
+        - gpt-5-ca-performance-case1_a1
+        - gpt-5-ca-performance-case4_a1
+        - gpt-5-ca-performance-case5_a1
+        - deepseek-v3.2-performance-case5_a1
+        - gemini-2.5-pro-performance-case1_a1
+        - gemini-2.5-pro-performance-case5_a1
+        - qwen3.5-plus-performance-case5_a1
+        - gpt-5-ca-performance-case2_a1
+        - gpt-5-ca-performance-case3_a1
+      - condition: Alerts show <service_name> CPU throttling (1.333s, +138.1% CPU)
+          and latency degradation (p95 +880.8%)
+        decision: anomalous_service_identified=<service_name>
+        evidence_output:
+        - anomalous_service_identified
+        source_atom_ids:
+        - qwen3.5-plus-performance-case2_a1
+        - qwen3.5-plus-performance-case6_a1
+        - gpt-5-ca-performance-case1_a1
+        - gpt-5-ca-performance-case4_a1
+        - gpt-5-ca-performance-case5_a1
+        - deepseek-v3.2-performance-case5_a1
+        - gemini-2.5-pro-performance-case1_a1
+        - gemini-2.5-pro-performance-case5_a1
+        - qwen3.5-plus-performance-case5_a1
+        - gpt-5-ca-performance-case2_a1
+        - gpt-5-ca-performance-case3_a1
+      - condition: Alerts show <service_name> CPU throttling (0.824s, +375% cores)
+          and latency degradation (+1343%)
+        decision: anomalous_service_identified=<service_name>
+        evidence_output:
+        - anomalous_service_identified
+        source_atom_ids:
+        - qwen3.5-plus-performance-case2_a1
+        - qwen3.5-plus-performance-case6_a1
+        - gpt-5-ca-performance-case1_a1
+        - gpt-5-ca-performance-case4_a1
+        - gpt-5-ca-performance-case5_a1
+        - deepseek-v3.2-performance-case5_a1
+        - gemini-2.5-pro-performance-case1_a1
+        - gemini-2.5-pro-performance-case5_a1
+        - qwen3.5-plus-performance-case5_a1
+        - gpt-5-ca-performance-case2_a1
+        - gpt-5-ca-performance-case3_a1
+      quality: clean
+      quality_note: Already merged from clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-performance-case2_a1
+      - qwen3.5-plus-performance-case6_a1
+      - gpt-5-ca-performance-case1_a1
+      - gpt-5-ca-performance-case4_a1
+      - gpt-5-ca-performance-case5_a1
+      - deepseek-v3.2-performance-case5_a1
+      - gemini-2.5-pro-performance-case1_a1
+      - gemini-2.5-pro-performance-case5_a1
+      - qwen3.5-plus-performance-case5_a1
+      - gpt-5-ca-performance-case2_a1
+      - gpt-5-ca-performance-case3_a1
+    - merged_id: m2
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Verify pod health of the anomalous service to exclude crashes,
+        restarts, or readiness issues.
+      merged_description: List pods of the anomalous service and check status, readiness,
+        restarts, and node placement.
+      when_to_load:
+        hard:
+        - anomalous service identified from performance alerts
+        - pod health status for that service unknown
+        soft:
+        - cPU throttling or latency alerts observed
+        - service is a leaf or entrypoint service
+        negative:
+        - pod health already verified for the anomalous service
+        - all pods known to be Running and Ready
+      precondition: Anomalous service identified; pod health not yet checked.
+      primary_path: GetResources(resource_type=pods, namespace=boutique, label_selector=app=<service_name>,
+        output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=boutique, label_selector=app=<service_name>,
+        output_wide=true)
+      - GetResources(resource_type=pods, namespace=boutique, label_selector=app=<service_name>)
+      - GetResources(resource_type=pods, namespace=boutique, label_selector=app=<service_name>,
+        output_wide=true)
+      - GetResources(resource_type=pods, namespace=boutique, output_wide=true)
+      expected_evidence_output:
+      - pod_health_status
+      - pod_ready_state
+      - pod_restart_count
+      - pod_node_placement
+      candidate_decision_made:
+      - condition: Pod is Running, all containers ready, no restarts
+        decision: pod_health_normal
+        evidence_output:
+        - pod_health_normal
+        source_atom_ids:
+        - qwen3.5-plus-performance-case2_a2
+        - qwen3.5-plus-performance-case6_a2
+        - gpt-5-ca-performance-case1_a2
+        - gpt-5-ca-performance-case2_a3
+        - gpt-5-ca-performance-case4_a3
+        - gpt-5-ca-performance-case5_a2
+        - gemini-2.5-pro-performance-case1_a2
+      quality: clean
+      quality_note: Already merged from clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-performance-case2_a2
+      - qwen3.5-plus-performance-case6_a2
+      - gpt-5-ca-performance-case1_a2
+      - gpt-5-ca-performance-case2_a3
+      - gpt-5-ca-performance-case4_a3
+      - gpt-5-ca-performance-case5_a2
+      - gemini-2.5-pro-performance-case1_a2
+    - merged_id: m3
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Exclude application-level errors as a cause of high CPU usage.
+      merged_description: Fetch error logs for the anomalous service.
+      when_to_load:
+        hard:
+        - anomalous service identified
+        - pod health confirmed
+        - error logs not yet inspected
+        soft:
+        - cPU saturation observed
+        negative:
+        - error logs already inspected
+      precondition: Anomalous service pod healthy; error logs not inspected.
+      primary_path: GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths:
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      expected_evidence_output:
+      - error_log_status
+      - application_error_excluded
+      candidate_decision_made:
+      - condition: No error logs found
+        decision: application_error_excluded
+        evidence_output:
+        - application_error_excluded
+        source_atom_ids:
+        - qwen3.5-plus-performance-case2_a3
+        - qwen3.5-plus-performance-case6_a4
+        - gemini-2.5-pro-performance-case5_a2
+        - gemini-2.5-pro-performance-case1_a3
+      quality: clean
+      quality_note: Already merged from clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-performance-case2_a3
+      - qwen3.5-plus-performance-case6_a4
+      - gemini-2.5-pro-performance-case5_a2
+      - gemini-2.5-pro-performance-case1_a3
+    - merged_id: m5
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Verify that insufficient CPU limits cause CPU throttling.
+      merged_description: Retrieve deployment YAML and inspect CPU limits.
+      when_to_load:
+        hard:
+        - anomalous service identified
+        - cPU throttling observed
+        - root cause not yet attributed
+        soft:
+        - pod healthy
+        - deployment limits not inspected
+        - error logs clean
+        negative:
+        - root cause already attributed to CPU limit
+      precondition: Anomalous service with CPU throttling; root cause unknown.
+      primary_path: GetAppYAML(app_name=<service_name>)
+      alternative_paths:
+      - GetAppYAML(app_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>)
+      - GetAppYAML(app_name=<service_name>) -> DescribeResource(resource_type=pod,
+        name=<pod_name>, namespace=boutique)
+      - GetResources(resource_type=pods, namespace=boutique, label_selector=app=<service_name>,
+        output_wide=true) -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+        -> GetRecentLogs(namespace=boutique, service_name=<service_name>) -> GetAppYAML(app_name=<service_name>)
+      - GetErrorLogs(namespace=boutique, service_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=logger.py) -> GetRecentLogs(namespace=boutique, service_name=<service_name>)
+        -> GetResources(resource_type=deployments, namespace=boutique, name=<service_name>)
+      expected_evidence_output:
+      - cpu_limit_value
+      - deployment_resource_limits
+      - pod_cpu_overload_root_cause
+      candidate_decision_made:
+      - condition: Deployment YAML shows low CPU limit (e.g., 200m) relative to observed
+          load
+        decision: root_cause=pod_cpu_overload
+        evidence_output:
+        - root_cause_pod_cpu_overload
+        source_atom_ids:
+        - qwen3.5-plus-performance-case6_a5
+        - gpt-5-ca-performance-case4_a5
+        - qwen3.5-plus-performance-case2_a4
+        - gpt-5-ca-performance-case3_a2
+        - gemini-2.5-pro-performance-case5_a4
+        - qwen3.5-plus-performance-case5_a2
+        - gpt-5-ca-performance-case1_a3
+        - gpt-5-ca-performance-case2_a5
+        - deepseek-v3.2-performance-case5_a6
+        - gemini-2.5-pro-performance-case1_a5
+      quality: clean
+      quality_note: Already merged from clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-performance-case6_a5
+      - gpt-5-ca-performance-case4_a5
+      - qwen3.5-plus-performance-case2_a4
+      - gpt-5-ca-performance-case3_a2
+      - gemini-2.5-pro-performance-case5_a4
+      - qwen3.5-plus-performance-case5_a2
+      - gpt-5-ca-performance-case1_a3
+      - gpt-5-ca-performance-case2_a5
+      - deepseek-v3.2-performance-case5_a6
+      - gemini-2.5-pro-performance-case1_a5
+    stats:
+      traces: 11
+      total_edges: 19
+      total_transitions: 32
+      unmapped_atoms: 2
+      skipped_candidate_files: 0
+      entry_nodes:
+        m1: 11
+      exit_nodes:
+        m5: 10
+        m10: 1
+      backbone_length: 4
+  pod_network_delay:
+    backbone_path:
+    - m1
+    - m3
+    - m2
+    - m4
+    trace_count: 1
+    backbone_edges:
+    - from: m1
+      to: m3
+      frequency: 1
+      support: 1.0
+      on_backbone: true
+    - from: m2
+      to: m4
+      frequency: 1
+      support: 1.0
+      on_backbone: true
+    - from: m3
+      to: m2
+      frequency: 1
+      support: 1.0
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: inspect
+      atom_type: discovery
+      diagnostic_intent: Inspect performance alerts to identify the dominant anomaly
+        type and the most affected services.
+      merged_description: Query the monitoring system for active alerts to surface
+        latency, throughput, or traffic anomalies.
+      when_to_load:
+        hard:
+        - user reports service degradation and no alerts have been inspected yet.
+        soft: []
+        negative: []
+      precondition: Service quality degradation reported; no performance evidence
+        collected yet.
+      primary_path: GetAlerts()
+      alternative_paths: []
+      expected_evidence_output:
+      - performance_alert_summary
+      - anomalous_service
+      - latency_anomaly
+      candidate_decision_made:
+      - condition: Performance alert shows extreme latency and traffic anomaly on
+          a backend service.
+        decision: anomalous_service_localized
+        evidence_output:
+        - anomalous_service_localized
+        source_atom_ids:
+        - gemini-2.5-pro-performance-case12_a1
+      quality: clean
+      quality_note: Retained as-is from input merged atom.
+      source_atom_ids:
+      - gemini-2.5-pro-performance-case12_a1
+    - merged_id: m3
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Check the pod status and application logs of the anomalous
+        service to exclude ordinary crash or error conditions.
+      merged_description: List pods of the anomalous service to verify running/ready
+        state, then fetch recent error logs.
+      when_to_load:
+        hard:
+        - an anomalous service is identified from alerts and its pod health has not
+          yet been checked.
+        soft: []
+        negative: []
+      precondition: Alerts identified a backend service with severe latency degradation;
+        pod health and logs unknown.
+      primary_path: GetResources(resource_type=pods, namespace=boutique, label_selector=app=<service_name>,
+        output_wide=true) -> GetErrorLogs(namespace=boutique, service_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - pod_running_status
+      - error_logs_absent
+      candidate_decision_made:
+      - condition: Pod is Running with no restarts and no error logs.
+        decision: pod_healthy_no_errors
+        evidence_output:
+        - pod_healthy_no_errors
+        source_atom_ids:
+        - gemini-2.5-pro-performance-case12_a2
+      quality: clean
+      quality_note: Retained as-is from input merged atom.
+      source_atom_ids:
+      - gemini-2.5-pro-performance-case12_a2
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: exclusion
+      diagnostic_intent: Exclude obvious code-level performance defects such as artificial
+        delays, inefficient loops, or blocking calls.
+      merged_description: List the code files for the service and review the main
+        implementation file.
+      when_to_load:
+        hard:
+        - anomalous service pod appears healthy and error logs are clean, but no code
+          inspection has been performed.
+        soft: []
+        negative: []
+      precondition: Anomalous service pod is healthy with no error logs; code-level
+        performance defect plausible.
+      primary_path: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>,
+        file_path=src/main/java/hipstershop/<service_name>.java)
+      alternative_paths: []
+      expected_evidence_output:
+      - code_review_summary
+      - no_obvious_code_defect
+      candidate_decision_made:
+      - condition: Source code review reveals no artificial delays, heavy computations,
+          or obvious bottlenecks.
+        decision: no_obvious_code_defect
+        evidence_output:
+        - no_obvious_code_defect
+        source_atom_ids:
+        - gemini-2.5-pro-performance-case12_a3
+      quality: clean
+      quality_note: Retained as-is from input merged atom.
+      source_atom_ids:
+      - gemini-2.5-pro-performance-case12_a3
+    - merged_id: m4
+      action_verb: check
+      atom_type: confirmation
+      diagnostic_intent: Attribute the remaining latency degradation to pod-level
+        network delay after ordinary pod, log, code, and downstream dependency causes
+        are excluded.
+      merged_description: Query the service dependency graph to verify whether a downstream
+        service could explain the latency; if no downstream dependency exists, support
+        pod-level network delay attribution.
+      when_to_load:
+        hard:
+        - pod health, logs, and code checks are clean, but service dependencies have
+          not yet been examined.
+        soft: []
+        negative: []
+      precondition: Pod healthy, error logs absent, source code shows no defect; an
+        external dependency might be the bottleneck.
+      primary_path: GetServiceDependencies(service_name=<service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - service_is_leaf_node
+      - no_downstream_dependency
+      - likely_pod_network_delay
+      candidate_decision_made:
+      - condition: Service is a leaf node with no downstream dependencies.
+        decision: no_downstream_dependency; remaining evidence supports pod_network_delay
+          attribution
+        evidence_output:
+        - no_downstream_dependency
+        - likely_pod_network_delay
+        source_atom_ids:
+        - gemini-2.5-pro-performance-case12_a4
+      quality: clean
+      quality_note: Retained as-is from input merged atom.
+      source_atom_ids:
+      - gemini-2.5-pro-performance-case12_a4
+    stats:
+      traces: 1
+      total_edges: 3
+      total_transitions: 3
+      unmapped_atoms: 1
+      skipped_candidate_files: 0
+      entry_nodes:
+        m1: 1
+      exit_nodes:
+        m4: 1
+      backbone_length: 4

@@ -1,0 +1,19 @@
+atom_id: performance.interpret_latency_degradation_alerts
+name: interpret_latency_degradation_alerts
+intent: 'Inspect performance alerts to identify whether latency degradation has a dominant anomalous
+  service or a widespread systemic scope, using only alert evidence and service-topology reasoning
+  available at the beginning of the investigation.
+
+  '
+core_action: GetAlerts(namespace=<namespace>)
+optional_actions: []
+expected_evidence:
+- performance_alert_summary
+- latency_delta_ranked_services
+- throughput_drop_signals
+- dominant_latency_service
+- candidate_latency_root_service
+- widespread_degradation_scope
+- upstream_candidate_preferred_when_widespread
+- dominant_latency_service_identified
+- widespread_degradation_observed

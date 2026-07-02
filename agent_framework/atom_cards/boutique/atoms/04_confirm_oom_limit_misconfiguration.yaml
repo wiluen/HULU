@@ -1,0 +1,15 @@
+atom_id: shared.confirm_oom_limit_misconfiguration
+name: confirm_oom_limit_misconfiguration
+intent: 'Confirm oom_killed as a memory-limit configuration root cause only when the affected application
+  container''s configured limit is extremely small, for example only a few MiB and clearly unable to support
+  normal startup or basic operation, so that the configuration independently explains the repeated OOM
+  termination. An ordinary finite limit such as 128Mi is not sufficient evidence by itself. If the limit
+  is not extremely small or the evidence is uncertain, reject this branch and inspect the still-open memory-leak
+  and excessive-file-read source branches.
+
+  '
+core_action: Confirm from existing OOM and deployment resource evidence without another tool call.
+optional_actions: []
+expected_evidence:
+- root_cause_confirmation
+- deployment_memory_limit_insufficient

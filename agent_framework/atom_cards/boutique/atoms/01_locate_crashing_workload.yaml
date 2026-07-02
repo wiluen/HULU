@@ -1,0 +1,21 @@
+atom_id: shared.locate_crashing_workload
+name: locate_crashing_workload
+intent: 'Locate the pod and workload showing a crash or abnormal restart, and retain alert or service
+  context without assigning a root-cause category.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>)
+- GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+expected_evidence:
+- failing_pod_identified
+- failing_pod_name
+- affected_workload
+- failing_service
+- symptom_service
+- entrypoint_service
+- pod_status_summary
+- pod_readiness_status
+- pod_restart_counts
+- active_alerts_status

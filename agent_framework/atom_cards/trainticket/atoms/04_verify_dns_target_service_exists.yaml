@@ -1,0 +1,18 @@
+atom_id: service.verify_dns_target_service_exists
+name: verify_dns_target_service_exists
+intent: 'Verify that the Service or database target named in DNS errors exists and is reachable,
+  so the diagnosis can distinguish pod-local DNS configuration from a genuinely missing target.
+
+  '
+core_action: GetResources(resource_type=services, namespace=<namespace>)
+optional_actions:
+- GetResources(resource_type=services, namespace=<namespace>) -> CheckServiceConnectivity(service_name=<target_service>,
+  port=<target_port>, namespace=<namespace>)
+- CheckServiceConnectivity(service_name=<target_service>, port=<target_port>, namespace=<namespace>)
+- GetResources(resource_type=endpoints, namespace=<namespace>, name=<target_service>)
+expected_evidence:
+- target_service_exists
+- target_service_endpoints
+- service_reachable
+- missing_service_excluded
+- network_unavailability_excluded

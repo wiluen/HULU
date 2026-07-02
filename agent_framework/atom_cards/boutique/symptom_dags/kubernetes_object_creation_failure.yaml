@@ -1,0 +1,41 @@
+system: boutique
+symptom_id: kubernetes_object_creation_failure
+name: kubernetes object creation failure
+description: Compiled symptom DAG for Kubernetes Pod/workload or Service object creation failure. Namespace
+  Pod/Service/Deployment inventory is collected once, then evidence routes to Pod admission classification
+  or missing-Service quota confirmation. Existing-but-unreachable Services redirect to the service symptom.
+surface_signals:
+- workload has missing pods
+- deployment has zero ready replicas
+- service has empty endpoints because backend pods are absent
+- ReplicaSet or deployment reports FailedCreate
+- pod creation failed before a pod became Running
+- expected Service object is missing
+- connectivity probe localizes a missing or unavailable Service object
+entry_atoms:
+- shared.locate_creation_failure_scope
+nodes:
+  shared.locate_creation_failure_scope:
+    atom_file: ../atoms/01_locate_creation_failure_scope.yaml
+    next:
+    - admission.classify_pod_creation_admission_failure
+    - admission.locate_unreachable_downstream_service
+    - admission.confirm_namespace_service_quota
+  admission.classify_pod_creation_admission_failure:
+    atom_file: ../atoms/03_classify_pod_creation_admission_failure.yaml
+    next:
+    - admission.confirm_missing_service_account
+    - admission.confirm_namespace_pod_resource_quota
+  admission.confirm_missing_service_account:
+    atom_file: ../atoms/04_confirm_missing_service_account.yaml
+    next: []
+  admission.confirm_namespace_pod_resource_quota:
+    atom_file: ../atoms/05_confirm_namespace_pod_resource_quota.yaml
+    next: []
+  admission.locate_unreachable_downstream_service:
+    atom_file: ../atoms/06_locate_unreachable_downstream_service.yaml
+    next:
+    - admission.confirm_namespace_service_quota
+  admission.confirm_namespace_service_quota:
+    atom_file: ../atoms/07_confirm_namespace_service_quota.yaml
+    next: []

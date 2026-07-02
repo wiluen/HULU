@@ -1,0 +1,30 @@
+atom_id: shared.inspect_cpu_service_context
+name: inspect_cpu_service_context
+intent: 'Inspect the CPU-affected service''s pod health, application logs, and resource configuration
+  once to distinguish CPU-limit pressure, code-driven CPU usage, and ordinary application failure. A configured
+  CPU limit together with cpu_cfs throttling proves quota pressure only; it does not establish that the
+  limit configuration or pod_cpu_overload is the root cause, because code-driven demand such as a busy
+  loop can produce the same evidence. Continue to source triage before attributing pod_cpu_overload.
+
+  '
+core_action: 'GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<service_name>,
+  output_wide=true) -> GetErrorLogs(namespace=<namespace>, service_name=<service_name>) -> GetAppYAML(app_name=<service_name>)
+
+  '
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, label_selector=app=<service_name>, output_wide=true)
+- GetErrorLogs(namespace=<namespace>, service_name=<service_name>)
+- GetAppYAML(app_name=<service_name>)
+- DescribeResource(resource_type=pod, name=<pod_name>, namespace=<namespace>)
+expected_evidence:
+- affected_service
+- pod_health_status
+- pod_restart_count
+- pod_node_placement
+- error_log_pattern
+- application_error_present
+- cpu_saturation
+- resource_limits
+- configuration_normal
+- code_level_performance_candidate
+- local_failure_excluded

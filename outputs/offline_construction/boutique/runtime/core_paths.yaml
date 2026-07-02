@@ -1,0 +1,1541 @@
+system: boutique
+fault_category: runtime
+root_causes:
+  liveness_probe_incorrect_port:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    trace_count: 16
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 15
+      support: 0.938
+      on_backbone: true
+    - from: m2
+      to: m3
+      frequency: 8
+      support: 0.5
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the pod experiencing abnormal restarts.
+      merged_description: List all pods to identify the one with non-zero restart
+        count.
+      when_to_load:
+        hard:
+        - service abnormal restart reported
+        - no pod restart baseline collected
+        soft: []
+        negative:
+        - failing pod already identified
+      precondition: Service abnormal restart reported and no pod restart baseline
+        collected.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>)
+      expected_evidence_output:
+      - pod_restart_counts
+      - affected_pod_identified
+      candidate_decision_made:
+      - condition: One pod shows non-zero restart count while others are stable.
+        decision: affected_pod_identified
+        evidence_output:
+        - affected_pod_identified
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case9_a1
+        - qwen3.5-plus-runtime-case10_a1
+        - qwen3.5-plus-runtime-case11_a1
+        - qwen3.5-plus-runtime-case12_a1
+        - gpt-5-ca-runtime-case9_a1
+        - gpt-5-ca-runtime-case10_a1
+        - gpt-5-ca-runtime-case11_a1
+        - gpt-5-ca-runtime-case12_a1
+        - deepseek-v3.2-runtime-case9_a1
+        - deepseek-v3.2-runtime-case10_a1
+        - deepseek-v3.2-runtime-case11_a1
+        - deepseek-v3.2-runtime-case12_a1
+        - gemini-2.5-pro-runtime-case9_a1
+        - gemini-2.5-pro-runtime-case10_a1
+        - gemini-2.5-pro-runtime-case11_a1
+        - gemini-2.5-pro-runtime-case12_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case9_a1
+      - qwen3.5-plus-runtime-case10_a1
+      - qwen3.5-plus-runtime-case11_a1
+      - qwen3.5-plus-runtime-case12_a1
+      - gpt-5-ca-runtime-case9_a1
+      - gpt-5-ca-runtime-case10_a1
+      - gpt-5-ca-runtime-case11_a1
+      - gpt-5-ca-runtime-case12_a1
+      - deepseek-v3.2-runtime-case9_a1
+      - deepseek-v3.2-runtime-case10_a1
+      - deepseek-v3.2-runtime-case11_a1
+      - deepseek-v3.2-runtime-case12_a1
+      - gemini-2.5-pro-runtime-case9_a1
+      - gemini-2.5-pro-runtime-case10_a1
+      - gemini-2.5-pro-runtime-case11_a1
+      - gemini-2.5-pro-runtime-case12_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the restart reason by inspecting pod details to
+        detect liveness probe port mismatch.
+      merged_description: Describe the failing pod to examine container ports, liveness
+        probe, and events.
+      when_to_load:
+        hard:
+        - failing pod with restarts has been identified
+        - restart cause is unknown
+        - pod details and probe configuration not yet inspected
+        soft:
+        - recent pod restarts observed
+        - other pods stable
+        - service availability disruption
+        negative:
+        - restart cause already determined
+        - liveness probe port mismatch already confirmed or excluded
+        - pod is stable
+      precondition: A pod with restarts is identified and the restart cause is not
+        yet known; pod details are not yet inspected.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      expected_evidence_output:
+      - container_port
+      - liveness_probe_config
+      - probe_failure_events
+      - liveness_probe_port_mismatch_detected
+      candidate_decision_made:
+      - condition: Pod events show liveness probe failure due to connection timeout
+          on a port that differs from the container's exposed port and PORT environment
+          variable.
+        decision: root_cause=liveness_probe_incorrect_port
+        evidence_output:
+        - liveness_probe_port_mismatch_detected
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case9_a2
+        - qwen3.5-plus-runtime-case10_a2
+        - gpt-5-ca-runtime-case9_a2
+        - gpt-5-ca-runtime-case11_a2
+        - gpt-5-ca-runtime-case12_a2
+        - qwen3.5-plus-runtime-case11_a2
+        - gpt-5-ca-runtime-case10_a2
+        - deepseek-v3.2-runtime-case9_a2
+        - deepseek-v3.2-runtime-case10_a2
+        - deepseek-v3.2-runtime-case11_a2
+        - deepseek-v3.2-runtime-case12_a2
+        - gemini-2.5-pro-runtime-case9_a2
+        - gemini-2.5-pro-runtime-case10_a2
+        - gemini-2.5-pro-runtime-case11_a2
+        - gemini-2.5-pro-runtime-case12_a2
+      - condition: Pod events show repeated liveness probe timeouts, and probe port
+          differs from container port.
+        decision: suspected_liveness_probe_port_mismatch
+        evidence_output:
+        - liveness_probe_port_mismatch_detected
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case9_a2
+        - qwen3.5-plus-runtime-case10_a2
+        - gpt-5-ca-runtime-case9_a2
+        - gpt-5-ca-runtime-case11_a2
+        - gpt-5-ca-runtime-case12_a2
+        - qwen3.5-plus-runtime-case11_a2
+        - gpt-5-ca-runtime-case10_a2
+        - deepseek-v3.2-runtime-case9_a2
+        - deepseek-v3.2-runtime-case10_a2
+        - deepseek-v3.2-runtime-case11_a2
+        - deepseek-v3.2-runtime-case12_a2
+        - gemini-2.5-pro-runtime-case9_a2
+        - gemini-2.5-pro-runtime-case10_a2
+        - gemini-2.5-pro-runtime-case11_a2
+        - gemini-2.5-pro-runtime-case12_a2
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case9_a2
+      - qwen3.5-plus-runtime-case10_a2
+      - gpt-5-ca-runtime-case9_a2
+      - gpt-5-ca-runtime-case11_a2
+      - gpt-5-ca-runtime-case12_a2
+      - qwen3.5-plus-runtime-case11_a2
+      - gpt-5-ca-runtime-case10_a2
+      - deepseek-v3.2-runtime-case9_a2
+      - deepseek-v3.2-runtime-case10_a2
+      - deepseek-v3.2-runtime-case11_a2
+      - deepseek-v3.2-runtime-case12_a2
+      - gemini-2.5-pro-runtime-case9_a2
+      - gemini-2.5-pro-runtime-case10_a2
+      - gemini-2.5-pro-runtime-case11_a2
+      - gemini-2.5-pro-runtime-case12_a2
+    - merged_id: m3
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm the liveness probe port mismatch from the deployment
+        configuration.
+      merged_description: Retrieve the deployment YAML to compare probe port with
+        containerPort.
+      when_to_load:
+        hard:
+        - failing pod has been identified
+        - pod-level evidence shows liveness probe targeting a port different from
+          container listening port
+        - liveness probe port mismatch is suspected but deployment YAML not yet verified
+        soft:
+        - probe failure events due to connection timeout
+        - service not available
+        negative:
+        - liveness probe port mismatch already confirmed from deployment configuration
+        - restart cause determined to be something else
+      precondition: Liveness probe port mismatch suspected from pod details; deployment
+        YAML verification needed.
+      primary_path: GetAppYAML(app_name=<failing_app>)
+      alternative_paths:
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>) -> CheckServiceConnectivity(service_name=<target_service>,
+        port=7001, namespace=<namespace>)
+      - GetAppYAML(app_name=<failing_app>) -> GetRecentLogs(namespace=<namespace>,
+        service_name=<target_service>) -> GetErrorLogs(namespace=<namespace>, service_name=<target_service>)
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>)
+      expected_evidence_output:
+      - deployment_probe_config
+      - probe_port_consistency
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: Deployment YAML shows liveness probe configured with a port that
+          does not match the containerPort.
+        decision: root_cause=liveness_probe_incorrect_port, diagnosis confirmed
+        evidence_output:
+        - root_cause_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case9_a3
+        - deepseek-v3.2-runtime-case10_a3
+        - deepseek-v3.2-runtime-case11_a3
+        - deepseek-v3.2-runtime-case12_a3
+        - gemini-2.5-pro-runtime-case9_a3
+        - gemini-2.5-pro-runtime-case10_a3
+        - gemini-2.5-pro-runtime-case11_a3
+        - gemini-2.5-pro-runtime-case12_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case9_a3
+      - deepseek-v3.2-runtime-case10_a3
+      - deepseek-v3.2-runtime-case11_a3
+      - deepseek-v3.2-runtime-case12_a3
+      - gemini-2.5-pro-runtime-case9_a3
+      - gemini-2.5-pro-runtime-case10_a3
+      - gemini-2.5-pro-runtime-case11_a3
+      - gemini-2.5-pro-runtime-case12_a3
+    stats:
+      traces: 16
+      total_edges: 2
+      total_transitions: 23
+      unmapped_atoms: 208
+      skipped_candidate_files: 7
+      entry_nodes:
+        m1: 16
+      exit_nodes:
+        m3: 8
+        m2: 7
+        m1: 1
+      backbone_length: 3
+  liveness_probe_incorrect_protocol:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    trace_count: 16
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 16
+      support: 1.0
+      on_backbone: true
+    - from: m2
+      to: m3
+      frequency: 7
+      support: 0.438
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the pod that is restarting abnormally in the namespace.
+      merged_description: List pods in the namespace and identify the pod with recent
+        restarts.
+      when_to_load:
+        hard:
+        - service abnormal restart reported
+        - pod restart baseline not collected
+        soft: []
+        negative:
+        - failing pod already identified
+        - pod runtime baseline already collected
+      precondition: Service abnormal restart reported, no pod restart baseline inspected.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>)
+      expected_evidence_output:
+      - affected_pod
+      - restart_count
+      - pod_runtime_status
+      candidate_decision_made:
+      - condition: Exactly one pod shows recent non-zero restart count while all other
+          pods are stable.
+        decision: failing_pod_identified
+        evidence_output:
+        - failing_pod_identified
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case1_a1
+        - qwen3.5-plus-runtime-case2_a1
+        - qwen3.5-plus-runtime-case3_a1
+        - qwen3.5-plus-runtime-case4_a1
+        - gpt-5-ca-runtime-case1_a1
+        - gpt-5-ca-runtime-case2_a1
+        - gpt-5-ca-runtime-case3_a1
+        - gpt-5-ca-runtime-case4_a1
+        - deepseek-v3.2-runtime-case1_a1
+        - deepseek-v3.2-runtime-case2_a1
+        - deepseek-v3.2-runtime-case3_a1
+        - deepseek-v3.2-runtime-case4_a1
+        - gemini-2.5-pro-runtime-case1_a1
+        - gemini-2.5-pro-runtime-case2_a1
+        - gemini-2.5-pro-runtime-case3_a1
+        - gemini-2.5-pro-runtime-case4_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case1_a1
+      - qwen3.5-plus-runtime-case2_a1
+      - qwen3.5-plus-runtime-case3_a1
+      - qwen3.5-plus-runtime-case4_a1
+      - gpt-5-ca-runtime-case1_a1
+      - gpt-5-ca-runtime-case2_a1
+      - gpt-5-ca-runtime-case3_a1
+      - gpt-5-ca-runtime-case4_a1
+      - deepseek-v3.2-runtime-case1_a1
+      - deepseek-v3.2-runtime-case2_a1
+      - deepseek-v3.2-runtime-case3_a1
+      - deepseek-v3.2-runtime-case4_a1
+      - gemini-2.5-pro-runtime-case1_a1
+      - gemini-2.5-pro-runtime-case2_a1
+      - gemini-2.5-pro-runtime-case3_a1
+      - gemini-2.5-pro-runtime-case4_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the cause of pod restarts by inspecting probe configuration,
+        events, and error logs.
+      merged_description: Describe the restarting pod, retrieve container state, termination
+        reason, probe settings, recent events, and error logs for protocol anomalies.
+      when_to_load:
+        hard:
+        - failing pod with restarts has been identified
+        - cause of restarts is unknown
+        - pod events and probe configuration not yet inspected
+        soft:
+        - other pods in workload are stable
+        - service availability disruption
+        - high restart count
+        - error logs contain HTTP/2 protocol exception suggesting protocol mismatch
+        negative:
+        - cause of restarts already classified
+        - liveness probe protocol mismatch already confirmed or excluded
+        - pod restarts due to OOMKilled or other known cause
+      precondition: Failing pod identified, cause unknown; inspect pod events and
+        probe configuration.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - GetErrorLogs(namespace=<namespace>, service_name=<target_service>)
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      expected_evidence_output:
+      - liveness_probe_config
+      - readiness_probe_config
+      - probe_failure_events
+      - container_termination_reason
+      - error_log_patterns
+      - probe_protocol_mismatch_suspected
+      candidate_decision_made:
+      - condition: Pod events show liveness probe failed with malformed HTTP response,
+          liveness probe is http-get, readiness probe is gRPC on same port, and container
+          termination indicates liveness failure.
+        decision: root_cause=liveness_probe_incorrect_protocol
+        evidence_output:
+        - liveness_probe_incorrect_protocol
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case1_a2
+        - qwen3.5-plus-runtime-case3_a2
+        - qwen3.5-plus-runtime-case4_a2
+        - gpt-5-ca-runtime-case1_a2
+        - gpt-5-ca-runtime-case2_a2
+        - gpt-5-ca-runtime-case4_a2
+        - gemini-2.5-pro-runtime-case1_a2
+        - qwen3.5-plus-runtime-case2_a2
+        - gpt-5-ca-runtime-case3_a2
+        - deepseek-v3.2-runtime-case1_a2
+        - deepseek-v3.2-runtime-case2_a2
+        - deepseek-v3.2-runtime-case3_a2
+        - deepseek-v3.2-runtime-case4_a2
+        - gemini-2.5-pro-runtime-case2_a2
+        - gemini-2.5-pro-runtime-case3_a2
+        - gemini-2.5-pro-runtime-case4_a2
+      - condition: Pod events show liveness probe failure with malformed HTTP response,
+          and probe config indicates HTTP liveness vs gRPC readiness.
+        decision: liveness_probe_incorrect_protocol_highly_likely
+        evidence_output:
+        - liveness_probe_incorrect_protocol_highly_likely
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case1_a2
+        - qwen3.5-plus-runtime-case3_a2
+        - qwen3.5-plus-runtime-case4_a2
+        - gpt-5-ca-runtime-case1_a2
+        - gpt-5-ca-runtime-case2_a2
+        - gpt-5-ca-runtime-case4_a2
+        - gemini-2.5-pro-runtime-case1_a2
+        - qwen3.5-plus-runtime-case2_a2
+        - gpt-5-ca-runtime-case3_a2
+        - deepseek-v3.2-runtime-case1_a2
+        - deepseek-v3.2-runtime-case2_a2
+        - deepseek-v3.2-runtime-case3_a2
+        - deepseek-v3.2-runtime-case4_a2
+        - gemini-2.5-pro-runtime-case2_a2
+        - gemini-2.5-pro-runtime-case3_a2
+        - gemini-2.5-pro-runtime-case4_a2
+      - condition: 'Error logs show repeated HTTP/2 exception: Unexpected HTTP/1.x
+          request: GET /'
+        decision: protocol_mismatch_suspected_from_logs
+        evidence_output:
+        - protocol_mismatch_suspected_from_logs
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case1_a2
+        - qwen3.5-plus-runtime-case3_a2
+        - qwen3.5-plus-runtime-case4_a2
+        - gpt-5-ca-runtime-case1_a2
+        - gpt-5-ca-runtime-case2_a2
+        - gpt-5-ca-runtime-case4_a2
+        - gemini-2.5-pro-runtime-case1_a2
+        - qwen3.5-plus-runtime-case2_a2
+        - gpt-5-ca-runtime-case3_a2
+        - deepseek-v3.2-runtime-case1_a2
+        - deepseek-v3.2-runtime-case2_a2
+        - deepseek-v3.2-runtime-case3_a2
+        - deepseek-v3.2-runtime-case4_a2
+        - gemini-2.5-pro-runtime-case2_a2
+        - gemini-2.5-pro-runtime-case3_a2
+        - gemini-2.5-pro-runtime-case4_a2
+      - condition: Pod events show liveness probe failure with malformed HTTP response,
+          liveness probe is HTTP, readiness probe is gRPC.
+        decision: liveness_probe_incorrect_protocol_suspected
+        evidence_output:
+        - liveness_probe_incorrect_protocol_suspected
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case1_a3
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case1_a2
+      - qwen3.5-plus-runtime-case3_a2
+      - qwen3.5-plus-runtime-case4_a2
+      - gpt-5-ca-runtime-case1_a2
+      - gpt-5-ca-runtime-case2_a2
+      - gpt-5-ca-runtime-case4_a2
+      - gemini-2.5-pro-runtime-case1_a2
+      - qwen3.5-plus-runtime-case2_a2
+      - gpt-5-ca-runtime-case3_a2
+      - deepseek-v3.2-runtime-case1_a2
+      - deepseek-v3.2-runtime-case2_a2
+      - deepseek-v3.2-runtime-case3_a2
+      - deepseek-v3.2-runtime-case4_a2
+      - gemini-2.5-pro-runtime-case2_a2
+      - gemini-2.5-pro-runtime-case3_a2
+      - gemini-2.5-pro-runtime-case4_a2
+      - deepseek-v3.2-runtime-case1_a3
+    - merged_id: m3
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Confirm that liveness probe uses HTTP while the service expects
+        gRPC by inspecting deployment YAML.
+      merged_description: Retrieve the deployment YAML for the target workload to
+        confirm liveness and readiness probe protocols and verify protocol mismatch.
+      when_to_load:
+        hard:
+        - liveness probe protocol mismatch is suspected
+        - deployment YAML probe configuration not yet inspected
+        soft:
+        - pod description shows liveness probe is http-get and readiness probe is
+          gRPC
+        - pod events indicate malformed HTTP response
+        negative:
+        - liveness probe protocol mismatch already confirmed
+      precondition: Protocol mismatch suspected; deployment YAML needs inspection.
+      primary_path: GetAppYAML(app_name=<failing_app>)
+      alternative_paths:
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>)
+      expected_evidence_output:
+      - deployment_yaml
+      - liveness_probe_protocol_confirmed
+      - readiness_probe_protocol_confirmed
+      - deployment_probe_configuration
+      - probe_protocol_mismatch_confirmed
+      candidate_decision_made:
+      - condition: Deployment YAML confirms liveness probe is httpGet and readiness
+          probe is gRPC on same port.
+        decision: root_cause=liveness_probe_incorrect_protocol
+        evidence_output:
+        - root_cause_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case1_a4
+        - gemini-2.5-pro-runtime-case2_a3
+        - gemini-2.5-pro-runtime-case3_a3
+        - gemini-2.5-pro-runtime-case4_a3
+        - deepseek-v3.2-runtime-case3_a3
+        - deepseek-v3.2-runtime-case2_a3
+        - deepseek-v3.2-runtime-case4_a3
+      - condition: Deployment YAML shows liveness probe is HTTP and readiness probe
+          is gRPC on same port.
+        decision: liveness_probe_incorrect_protocol_confirmed
+        evidence_output:
+        - probe_protocol_mismatch_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case1_a4
+        - gemini-2.5-pro-runtime-case2_a3
+        - gemini-2.5-pro-runtime-case3_a3
+        - gemini-2.5-pro-runtime-case4_a3
+        - deepseek-v3.2-runtime-case3_a3
+        - deepseek-v3.2-runtime-case2_a3
+        - deepseek-v3.2-runtime-case4_a3
+      - condition: Deployment YAML confirms liveness probe HTTP GET on port 5050,
+          readiness probe gRPC, causing liveness failures.
+        decision: liveness_probe_incorrect_protocol_confirmed
+        evidence_output:
+        - probe_protocol_mismatch_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case1_a4
+        - gemini-2.5-pro-runtime-case2_a3
+        - gemini-2.5-pro-runtime-case3_a3
+        - gemini-2.5-pro-runtime-case4_a3
+        - deepseek-v3.2-runtime-case3_a3
+        - deepseek-v3.2-runtime-case2_a3
+        - deepseek-v3.2-runtime-case4_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case1_a4
+      - gemini-2.5-pro-runtime-case2_a3
+      - gemini-2.5-pro-runtime-case3_a3
+      - gemini-2.5-pro-runtime-case4_a3
+      - deepseek-v3.2-runtime-case3_a3
+      - deepseek-v3.2-runtime-case2_a3
+      - deepseek-v3.2-runtime-case4_a3
+    stats:
+      traces: 16
+      total_edges: 2
+      total_transitions: 23
+      unmapped_atoms: 207
+      skipped_candidate_files: 7
+      entry_nodes:
+        m1: 16
+      exit_nodes:
+        m2: 9
+        m3: 7
+      backbone_length: 3
+  liveness_probe_incorrect_timing:
+    backbone_path:
+    - m1
+    - m2
+    trace_count: 8
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 8
+      support: 1.0
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate which pod is experiencing abnormal restarts due to
+        the reported service abnormal restart.
+      merged_description: List pods in the namespace to identify any pod with restarts
+        or CrashLoopBackOff status.
+      when_to_load:
+        hard:
+        - service abnormal restart reported
+        - failing pod has not been identified
+        soft:
+        - service availability disruption
+        - startup or restart failure
+        negative:
+        - failing pod already identified
+      precondition: Service abnormal restart reported and no specific failing pod
+        has been identified.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      expected_evidence_output:
+      - failing_pod_identified
+      - pod_runtime_status
+      - restart_count
+      candidate_decision_made:
+      - condition: One pod is in CrashLoopBackOff with restarts, and all other pods
+          are Running and Ready.
+        decision: failing_pod_identified
+        evidence_output:
+        - failing_pod_identified
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case17_a1
+        - gpt-5-ca-runtime-case17_a1
+        - gpt-5-ca-runtime-case18_a1
+        - gpt-5-ca-runtime-case19_a1
+        - deepseek-v3.2-runtime-case17_a1
+        - deepseek-v3.2-runtime-case18_a1
+        - deepseek-v3.2-runtime-case19_a1
+        - gemini-2.5-pro-runtime-case17_a1
+      quality: clean
+      quality_note: Single clean atom.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case17_a1
+      - gpt-5-ca-runtime-case17_a1
+      - gpt-5-ca-runtime-case18_a1
+      - gpt-5-ca-runtime-case19_a1
+      - deepseek-v3.2-runtime-case17_a1
+      - deepseek-v3.2-runtime-case18_a1
+      - deepseek-v3.2-runtime-case19_a1
+      - gemini-2.5-pro-runtime-case17_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether liveness probe timing misconfiguration causes
+        pod restarts by inspecting pod events, container state, and probe timing configuration.
+      merged_description: Describe the failing pod to retrieve events, termination
+        reasons, probe configuration, and optionally inspect deployment YAML for liveness
+        probe timing parameters.
+      when_to_load:
+        hard:
+        - failing pod has been identified
+        - pod is in CrashLoopBackOff or experiencing repeated restarts
+        - root cause of pod restart is not yet confirmed
+        soft:
+        - service availability disruption
+        - multiple recent restarts
+        - other pods are Running
+        - probe timing suspicion exists
+        negative:
+        - restart cause already confirmed
+        - pod is Running and Ready
+      precondition: A failing pod is in CrashLoopBackOff/restarting and the cause
+        is not yet confirmed; inspection needed.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      alternative_paths:
+      - GetAppYAML(app_name=<failing_app>)
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>)
+      expected_evidence_output:
+      - probe_failure_events
+      - effective_probe_configuration
+      - container_termination_reason
+      - pod_events
+      - liveness_probe_timing_configuration
+      - liveness_probe_timing_config_from_yaml
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: Pod events show repeated liveness probe timeouts, and effective
+          probe spec has very short delay/period/timeout with low failure threshold,
+          but root cause not fully confirmed (suspicion only).
+        decision: liveness_probe_timing_issue_suspected
+        evidence_output:
+        - probe_failure_events
+        - effective_probe_configuration
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case17_a2
+        - gpt-5-ca-runtime-case18_a2
+        - deepseek-v3.2-runtime-case17_a2
+        - deepseek-v3.2-runtime-case18_a2
+        - deepseek-v3.2-runtime-case19_a2
+        - gemini-2.5-pro-runtime-case17_a2
+      - condition: Pod events show repeated liveness probe timeouts, and pod-level
+          effective probe configuration confirms very short timing parameters (e.g.,
+          short initialDelay, timeout, period, failureThreshold=1), indicating immediate
+          cause.
+        decision: liveness_probe_incorrect_timing_confirmed
+        evidence_output:
+        - probe_failure_events
+        - effective_probe_configuration
+        - liveness_probe_timing_configuration
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case17_a2
+        - gpt-5-ca-runtime-case18_a2
+        - deepseek-v3.2-runtime-case17_a2
+        - deepseek-v3.2-runtime-case18_a2
+        - deepseek-v3.2-runtime-case19_a2
+        - gemini-2.5-pro-runtime-case17_a2
+        - gpt-5-ca-runtime-case17_a2
+        - gpt-5-ca-runtime-case19_a2
+      - condition: Deployment YAML shows extremely aggressive liveness probe timing
+          parameters (e.g., periodSeconds=1, timeoutSeconds=1, short initialDelay,
+          low failureThreshold).
+        decision: liveness_probe_incorrect_timing_confirmed
+        evidence_output:
+        - liveness_probe_timing_config_from_yaml
+        - root_cause_confirmation
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case17_a4
+        - deepseek-v3.2-runtime-case18_a3
+        - deepseek-v3.2-runtime-case19_a3
+        - gemini-2.5-pro-runtime-case17_a3
+      quality: clean
+      quality_note: Manually marked as confirmation; merged from 3 clean atoms (m2,
+        m3, m4).
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case17_a2
+      - gpt-5-ca-runtime-case18_a2
+      - deepseek-v3.2-runtime-case17_a2
+      - deepseek-v3.2-runtime-case18_a2
+      - deepseek-v3.2-runtime-case19_a2
+      - gemini-2.5-pro-runtime-case17_a2
+      - gpt-5-ca-runtime-case17_a2
+      - gpt-5-ca-runtime-case19_a2
+      - deepseek-v3.2-runtime-case17_a4
+      - deepseek-v3.2-runtime-case18_a3
+      - deepseek-v3.2-runtime-case19_a3
+      - gemini-2.5-pro-runtime-case17_a3
+    stats:
+      traces: 8
+      total_edges: 1
+      total_transitions: 8
+      unmapped_atoms: 227
+      skipped_candidate_files: 7
+      entry_nodes:
+        m1: 8
+      exit_nodes:
+        m2: 8
+      backbone_length: 2
+  oom_killed:
+    backbone_path:
+    - m1
+    - m2
+    - m4
+    trace_count: 18
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 17
+      support: 0.944
+      on_backbone: true
+    - from: m2
+      to: m4
+      frequency: 5
+      support: 0.278
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate which pod is unhealthy and causing the reported service
+        disruption.
+      merged_description: List all pods in namespace to identify any non-Running or
+        non-Ready pod.
+      when_to_load:
+        hard:
+        - service disruption has been reported
+        - failing pod has not been localized
+        - pod runtime status has not been collected
+        soft:
+        - service availability disruption
+        - partial service unreachability
+        - partial service unreachability in target namespace
+        negative:
+        - failing pod already identified
+        - pod runtime status already collected and all pods are Running and Ready
+      precondition: A service disruption has been reported and no pod-level investigation
+        has been performed yet.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      expected_evidence_output:
+      - pod_runtime_status
+      - abnormal_pod_identity
+      candidate_decision_made:
+      - condition: One pod is stuck in ContainerCreating with 0/1 Ready, all other
+          pods Running and Ready.
+        decision: abnormal_pod_identified, state=ContainerCreating
+        evidence_output:
+        - abnormal_pod_identified
+        - pod_state_ContainerCreating
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case22_a1
+        - qwen3.5-plus-runtime-case23_a1
+        - qwen3.5-plus-runtime-case24_a1
+        - qwen3.5-plus-runtime-case25_a1
+        - qwen3.5-plus-runtime-case26_a1
+        - gpt-5-ca-runtime-case22_a1
+        - gpt-5-ca-runtime-case23_a1
+        - gpt-5-ca-runtime-case24_a1
+        - gpt-5-ca-runtime-case25_a1
+        - gpt-5-ca-runtime-case26_a1
+        - deepseek-v3.2-runtime-case22_a2
+        - deepseek-v3.2-runtime-case25_a1
+        - deepseek-v3.2-runtime-case26_a1
+        - gemini-2.5-pro-runtime-case22_a1
+        - gemini-2.5-pro-runtime-case23_a1
+        - gemini-2.5-pro-runtime-case24_a1
+        - gemini-2.5-pro-runtime-case25_a1
+        - gemini-2.5-pro-runtime-case26_a1
+      - condition: One pod is in CrashLoopBackOff with restarts and 0/1 Ready, all
+          other pods Running.
+        decision: abnormal_pod_identified, state=CrashLoopBackOff
+        evidence_output:
+        - abnormal_pod_identified
+        - pod_state_CrashLoopBackOff
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case22_a1
+        - qwen3.5-plus-runtime-case23_a1
+        - qwen3.5-plus-runtime-case24_a1
+        - qwen3.5-plus-runtime-case25_a1
+        - qwen3.5-plus-runtime-case26_a1
+        - gpt-5-ca-runtime-case22_a1
+        - gpt-5-ca-runtime-case23_a1
+        - gpt-5-ca-runtime-case24_a1
+        - gpt-5-ca-runtime-case25_a1
+        - gpt-5-ca-runtime-case26_a1
+        - deepseek-v3.2-runtime-case22_a2
+        - deepseek-v3.2-runtime-case25_a1
+        - deepseek-v3.2-runtime-case26_a1
+        - gemini-2.5-pro-runtime-case22_a1
+        - gemini-2.5-pro-runtime-case23_a1
+        - gemini-2.5-pro-runtime-case24_a1
+        - gemini-2.5-pro-runtime-case25_a1
+        - gemini-2.5-pro-runtime-case26_a1
+      quality: clean
+      quality_note: Previously merged atom.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case22_a1
+      - qwen3.5-plus-runtime-case23_a1
+      - qwen3.5-plus-runtime-case24_a1
+      - qwen3.5-plus-runtime-case25_a1
+      - qwen3.5-plus-runtime-case26_a1
+      - gpt-5-ca-runtime-case22_a1
+      - gpt-5-ca-runtime-case23_a1
+      - gpt-5-ca-runtime-case24_a1
+      - gpt-5-ca-runtime-case25_a1
+      - gpt-5-ca-runtime-case26_a1
+      - deepseek-v3.2-runtime-case22_a2
+      - deepseek-v3.2-runtime-case25_a1
+      - deepseek-v3.2-runtime-case26_a1
+      - gemini-2.5-pro-runtime-case22_a1
+      - gemini-2.5-pro-runtime-case23_a1
+      - gemini-2.5-pro-runtime-case24_a1
+      - gemini-2.5-pro-runtime-case25_a1
+      - gemini-2.5-pro-runtime-case26_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect the failing pod to classify and confirm whether its
+        startup failure is caused by OOM kill due to insufficient memory limit.
+      merged_description: Describe the failing pod to examine events, container state,
+        and resource limits for OOM-killed evidence.
+      when_to_load:
+        hard:
+        - failing pod has been localized
+        - pod is non-ready, non-running, or repeatedly crashing
+        - pod failure reason is unknown or OOM kill has not yet been checked
+        soft:
+        - pod is stuck in ContainerCreating
+        - pod is in CrashLoopBackOff with restarts
+        - service unavailable or latency observed
+        negative:
+        - OOM kill already confirmed or ruled out
+        - pod is running and ready
+      precondition: A failing pod is known and its failure mode has not been inspected
+        for OOM-killed events or insufficient memory limits.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - pod_events
+      - container_state
+      - container_resource_limits
+      - memory_limit_value
+      - oom_kill_event
+      - memory_limit_insufficient
+      - root_cause_oom_killed
+      candidate_decision_made:
+      - condition: Pod events contain OOM-killed warning and container memory limit
+          is low.
+        decision: oom_kill_detected, memory_limit_insufficient
+        evidence_output:
+        - oom_kill_detected
+        - memory_limit_insufficient
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case24_a2
+        - gpt-5-ca-runtime-case26_a2
+        - deepseek-v3.2-runtime-case25_a2
+        - deepseek-v3.2-runtime-case26_a2
+        - gemini-2.5-pro-runtime-case22_a2
+        - gemini-2.5-pro-runtime-case23_a2
+        - gemini-2.5-pro-runtime-case24_a2
+        - gemini-2.5-pro-runtime-case25_a2
+      - condition: Pod events show OOM-killed message and memory limit is insufficient
+          (e.g., 5Mi).
+        decision: root_cause=oom_killed
+        evidence_output:
+        - oom_killed_event
+        - memory_limit_insufficient
+        - root_cause_oom_killed
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case22_a2
+        - qwen3.5-plus-runtime-case23_a2
+        - qwen3.5-plus-runtime-case25_a2
+        - qwen3.5-plus-runtime-case26_a2
+        - gpt-5-ca-runtime-case22_a2
+        - gpt-5-ca-runtime-case23_a2
+        - gpt-5-ca-runtime-case24_a2
+        - gpt-5-ca-runtime-case25_a2
+        - deepseek-v3.2-runtime-case22_a3
+        - gemini-2.5-pro-runtime-case26_a3
+      quality: clean
+      quality_note: Manually merged from previous m2 and m3 because both describe
+        the failing pod to detect OOM-killed events and low memory limit.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case24_a2
+      - gpt-5-ca-runtime-case26_a2
+      - deepseek-v3.2-runtime-case25_a2
+      - deepseek-v3.2-runtime-case26_a2
+      - gemini-2.5-pro-runtime-case22_a2
+      - gemini-2.5-pro-runtime-case23_a2
+      - gemini-2.5-pro-runtime-case24_a2
+      - gemini-2.5-pro-runtime-case25_a2
+      - qwen3.5-plus-runtime-case22_a2
+      - qwen3.5-plus-runtime-case23_a2
+      - qwen3.5-plus-runtime-case25_a2
+      - qwen3.5-plus-runtime-case26_a2
+      - gpt-5-ca-runtime-case22_a2
+      - gpt-5-ca-runtime-case23_a2
+      - gpt-5-ca-runtime-case24_a2
+      - gpt-5-ca-runtime-case25_a2
+      - deepseek-v3.2-runtime-case22_a3
+      - gemini-2.5-pro-runtime-case26_a3
+    - merged_id: m4
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Verify that the deployment YAML contains the insufficient
+        memory limit that caused the OOM kill, confirming root cause.
+      merged_description: Retrieve deployment YAML to confirm memory limit matches
+        the observed pod limit causing OOM kill.
+      when_to_load:
+        hard:
+        - OOM-killed event observed in pod description
+        - memory limit appears insufficient (e.g., 5Mi)
+        - deployment configuration not yet verified
+        soft:
+        - pod is in ContainerCreating
+        - namespace is known
+        negative:
+        - root cause already confirmed from deployment config
+        - memory limit already confirmed from deployment
+      precondition: OOM-killed event and low memory limit observed; deployment configuration
+        not yet confirmed.
+      primary_path: GetAppYAML(app_name=<failing_app>)
+      alternative_paths:
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>)
+      expected_evidence_output:
+      - deployment_memory_limit
+      - root_cause_confirmation
+      candidate_decision_made:
+      - condition: Deployment YAML memory limit matches the insufficient value observed
+          (e.g., 5Mi).
+        decision: root_cause=oom_killed_due_to_insufficient_memory_limit
+        evidence_output:
+        - deployment_memory_limit_insufficient
+        - root_cause_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case26_a3
+        - gemini-2.5-pro-runtime-case22_a3
+        - gemini-2.5-pro-runtime-case23_a3
+        - deepseek-v3.2-runtime-case25_a3
+        - gemini-2.5-pro-runtime-case24_a3
+      quality: clean
+      quality_note: Previously merged atom.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case26_a3
+      - gemini-2.5-pro-runtime-case22_a3
+      - gemini-2.5-pro-runtime-case23_a3
+      - deepseek-v3.2-runtime-case25_a3
+      - gemini-2.5-pro-runtime-case24_a3
+    stats:
+      traces: 18
+      total_edges: 6
+      total_transitions: 26
+      unmapped_atoms: 203
+      skipped_candidate_files: 7
+      entry_nodes:
+        m1: 17
+        m6: 1
+      exit_nodes:
+        m2: 13
+        m4: 4
+        m7: 1
+      backbone_length: 3
+  readiness_probe_incorrect_port:
+    backbone_path:
+    - m1
+    - m2
+    - m3
+    trace_count: 16
+    backbone_edges:
+    - from: m1
+      to: m2
+      frequency: 13
+      support: 0.812
+      on_backbone: true
+    - from: m2
+      to: m3
+      frequency: 13
+      support: 0.812
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Identify the failing pod (NotReady/restarting) and check
+        for alert anomalies.
+      merged_description: List pods to find the one with READY 0/1 and no restarts;
+        check active alerts if available.
+      when_to_load:
+        hard:
+        - service disruption or abnormal restart reported
+        - no pod-level health information has been collected
+        soft: []
+        negative:
+        - failing pod already identified
+      precondition: Service disruption or abnormal restart reported; pod runtime baseline
+        not yet collected.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetAlerts()
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetResources(resource_type=deployments, namespace=<namespace>)
+      expected_evidence_output:
+      - abnormal_pod_identified
+      - pod_readiness_status
+      - pod_runtime_status
+      - alert_anomaly_status
+      - deployment_availability
+      candidate_decision_made:
+      - condition: Pod listing finds one pod with READY 0/1, no restarts, and no active
+          alerts
+        decision: abnormal_pod_identified=True
+        evidence_output:
+        - abnormal_pod_identified
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case39_a1
+        - qwen3.5-plus-runtime-case40_a1
+        - qwen3.5-plus-runtime-case41_a1
+        - qwen3.5-plus-runtime-case42_a1
+        - gpt-5-ca-runtime-case39_a1
+        - gpt-5-ca-runtime-case40_a1
+        - gpt-5-ca-runtime-case41_a1
+        - gpt-5-ca-runtime-case42_a1
+        - deepseek-v3.2-runtime-case39_a1
+        - deepseek-v3.2-runtime-case40_a1
+        - deepseek-v3.2-runtime-case41_a1
+        - deepseek-v3.2-runtime-case42_a1
+        - gemini-2.5-pro-runtime-case39_a1
+        - gemini-2.5-pro-runtime-case40_a1
+        - gemini-2.5-pro-runtime-case41_a1
+        - gemini-2.5-pro-runtime-case42_a1
+      - condition: Pod listing shows an unhealthy pod and its deployment has 0 ready
+          replicas
+        decision: abnormal_pod_identified=True; deployment_ready_replicas=0
+        evidence_output:
+        - abnormal_pod_identified
+        - deployment_ready_replicas
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case39_a1
+        - qwen3.5-plus-runtime-case40_a1
+        - qwen3.5-plus-runtime-case41_a1
+        - qwen3.5-plus-runtime-case42_a1
+        - gpt-5-ca-runtime-case39_a1
+        - gpt-5-ca-runtime-case40_a1
+        - gpt-5-ca-runtime-case41_a1
+        - gpt-5-ca-runtime-case42_a1
+        - deepseek-v3.2-runtime-case39_a1
+        - deepseek-v3.2-runtime-case40_a1
+        - deepseek-v3.2-runtime-case41_a1
+        - deepseek-v3.2-runtime-case42_a1
+        - gemini-2.5-pro-runtime-case39_a1
+        - gemini-2.5-pro-runtime-case40_a1
+        - gemini-2.5-pro-runtime-case41_a1
+        - gemini-2.5-pro-runtime-case42_a1
+      quality: clean
+      quality_note: Single atom; no further merge.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case39_a1
+      - qwen3.5-plus-runtime-case40_a1
+      - qwen3.5-plus-runtime-case41_a1
+      - qwen3.5-plus-runtime-case42_a1
+      - gpt-5-ca-runtime-case39_a1
+      - gpt-5-ca-runtime-case40_a1
+      - gpt-5-ca-runtime-case41_a1
+      - gpt-5-ca-runtime-case42_a1
+      - deepseek-v3.2-runtime-case39_a1
+      - deepseek-v3.2-runtime-case40_a1
+      - deepseek-v3.2-runtime-case41_a1
+      - deepseek-v3.2-runtime-case42_a1
+      - gemini-2.5-pro-runtime-case39_a1
+      - gemini-2.5-pro-runtime-case40_a1
+      - gemini-2.5-pro-runtime-case41_a1
+      - gemini-2.5-pro-runtime-case42_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify readiness probe failure reason from pod events and
+        configuration.
+      merged_description: Describe the pod to inspect ports, probes, and events for
+        readiness failure reasons.
+      when_to_load:
+        hard:
+        - a pod is Running but NotReady (0/1 ready)
+        - readiness probe failure reason is unknown
+        soft:
+        - service availability disruption
+        - deployment shows unavailable replicas
+        negative:
+        - readiness probe failure reason already classified
+        - pod is fully Ready
+      precondition: A pod is Running but NotReady; readiness probe failure reason
+        uninspected.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - DescribeResource(resource_type=pod, namespace=<namespace>, name=<failing_pod>)
+      expected_evidence_output:
+      - readiness_probe_failure_events
+      - container_port
+      - readiness_probe_config
+      - suspected_port_mismatch
+      candidate_decision_made:
+      - condition: Pod events show readiness probe timeouts and probe port differs
+          from container port
+        decision: suspected_readiness_probe_port_mismatch
+        evidence_output:
+        - suspected_port_mismatch
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case39_a2
+        - qwen3.5-plus-runtime-case40_a2
+        - qwen3.5-plus-runtime-case42_a2
+        - gpt-5-ca-runtime-case39_a2
+        - gpt-5-ca-runtime-case40_a2
+        - deepseek-v3.2-runtime-case39_a2
+        - deepseek-v3.2-runtime-case40_a2
+        - deepseek-v3.2-runtime-case41_a2
+        - deepseek-v3.2-runtime-case42_a2
+        - gemini-2.5-pro-runtime-case39_a2
+        - gemini-2.5-pro-runtime-case40_a2
+        - gemini-2.5-pro-runtime-case41_a2
+        - gemini-2.5-pro-runtime-case42_a2
+      quality: clean
+      quality_note: Single atom; no further merge.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case39_a2
+      - qwen3.5-plus-runtime-case40_a2
+      - qwen3.5-plus-runtime-case42_a2
+      - gpt-5-ca-runtime-case39_a2
+      - gpt-5-ca-runtime-case40_a2
+      - deepseek-v3.2-runtime-case39_a2
+      - deepseek-v3.2-runtime-case40_a2
+      - deepseek-v3.2-runtime-case41_a2
+      - deepseek-v3.2-runtime-case42_a2
+      - gemini-2.5-pro-runtime-case39_a2
+      - gemini-2.5-pro-runtime-case40_a2
+      - gemini-2.5-pro-runtime-case41_a2
+      - gemini-2.5-pro-runtime-case42_a2
+    - merged_id: m3
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm readiness probe port mismatch from deployment or
+        pod configuration.
+      merged_description: Inspect deployment YAML or pod description to verify probe
+        port matches container port, confirming root cause.
+      when_to_load:
+        hard:
+        - pod is NotReady (Ready 0/1)
+        - readiness probe failures observed (e.g., connection timeouts)
+        - readiness probe configuration not yet inspected/confirmed
+        soft:
+        - pod with 0/1 Ready status, no restarts
+        - readiness probe events show connection timeout
+        negative:
+        - root cause already confirmed
+        - pod is Ready
+        - readiness probe configuration already verified and matches container port
+      precondition: Pod is NotReady, readiness probe failures observed, configuration
+        not inspected.
+      primary_path: GetAppYAML(app_name=<failing_app>)
+      alternative_paths:
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>)
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - GetAppYAML(app_name=<failing_app>) -> GetRecentLogs(namespace=<namespace>,
+        service_name=<target_service>)
+      - DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      - GetAppYAML(app_name=<failing_app>) -> GetRecentLogs(namespace=<namespace>,
+        service_name=<target_service>)
+      expected_evidence_output:
+      - readiness_probe_config
+      - container_port
+      - port_mismatch_confirmed
+      - root_cause_confirmed
+      - probe_failure_events
+      - deployment_config
+      candidate_decision_made:
+      - condition: Deployment YAML shows readiness probe port does not match container
+          port
+        decision: root_cause_confirmed=readiness_probe_incorrect_port
+        evidence_output:
+        - root_cause_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case41_a3
+        - qwen3.5-plus-runtime-case39_a3
+        - qwen3.5-plus-runtime-case40_a3
+        - qwen3.5-plus-runtime-case42_a3
+        - gpt-5-ca-runtime-case39_a3
+        - gpt-5-ca-runtime-case40_a3
+        - deepseek-v3.2-runtime-case40_a3
+        - gemini-2.5-pro-runtime-case39_a3
+        - gemini-2.5-pro-runtime-case40_a3
+        - gemini-2.5-pro-runtime-case41_a3
+        - gemini-2.5-pro-runtime-case42_a3
+        - qwen3.5-plus-runtime-case41_a2
+        - gpt-5-ca-runtime-case41_a2
+        - gpt-5-ca-runtime-case42_a2
+        - deepseek-v3.2-runtime-case39_a3
+        - deepseek-v3.2-runtime-case42_a3
+      - condition: Pod description shows readiness probe port differs from container
+          port and events show connection timeout
+        decision: root_cause_confirmed=readiness_probe_incorrect_port
+        evidence_output:
+        - root_cause_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case41_a3
+        - qwen3.5-plus-runtime-case39_a3
+        - qwen3.5-plus-runtime-case40_a3
+        - qwen3.5-plus-runtime-case42_a3
+        - gpt-5-ca-runtime-case39_a3
+        - gpt-5-ca-runtime-case40_a3
+        - deepseek-v3.2-runtime-case40_a3
+        - gemini-2.5-pro-runtime-case39_a3
+        - gemini-2.5-pro-runtime-case40_a3
+        - gemini-2.5-pro-runtime-case41_a3
+        - gemini-2.5-pro-runtime-case42_a3
+        - qwen3.5-plus-runtime-case41_a2
+        - gpt-5-ca-runtime-case41_a2
+        - gpt-5-ca-runtime-case42_a2
+        - deepseek-v3.2-runtime-case39_a3
+        - deepseek-v3.2-runtime-case42_a3
+      quality: clean
+      quality_note: Single atom; no further merge.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case41_a3
+      - qwen3.5-plus-runtime-case39_a3
+      - qwen3.5-plus-runtime-case40_a3
+      - qwen3.5-plus-runtime-case42_a3
+      - gpt-5-ca-runtime-case39_a3
+      - gpt-5-ca-runtime-case40_a3
+      - deepseek-v3.2-runtime-case40_a3
+      - gemini-2.5-pro-runtime-case39_a3
+      - gemini-2.5-pro-runtime-case40_a3
+      - gemini-2.5-pro-runtime-case41_a3
+      - gemini-2.5-pro-runtime-case42_a3
+      - qwen3.5-plus-runtime-case41_a2
+      - gpt-5-ca-runtime-case41_a2
+      - gpt-5-ca-runtime-case42_a2
+      - deepseek-v3.2-runtime-case39_a3
+      - deepseek-v3.2-runtime-case42_a3
+    stats:
+      traces: 16
+      total_edges: 3
+      total_transitions: 29
+      unmapped_atoms: 202
+      skipped_candidate_files: 7
+      entry_nodes:
+        m1: 16
+      exit_nodes:
+        m3: 16
+      backbone_length: 3
+  readiness_probe_incorrect_protocol:
+    backbone_path:
+    - m1
+    - m3
+    - m4
+    trace_count: 15
+    backbone_edges:
+    - from: m1
+      to: m3
+      frequency: 13
+      support: 0.867
+      on_backbone: true
+    - from: m3
+      to: m4
+      frequency: 3
+      support: 0.2
+      on_backbone: true
+    backbone_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Collect pod readiness and restart baseline for the reported
+        service disruption.
+      merged_description: List all pods in the namespace and inspect readiness and
+        restart counts to determine whether there is a failing pod or whether diagnosis
+        should move to service/log evidence.
+      when_to_load:
+        hard:
+        - service disruption or abnormal restart is reported
+        - pod readiness or runtime baseline has not been collected
+        soft:
+        - user reports service abnormal restart
+        negative:
+        - pod readiness baseline already collected
+      precondition: Service disruption reported and no pod runtime baseline exists.
+      primary_path: GetResources(resource_type=pods, namespace=<namespace>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+      - GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+        -> GetAlerts()
+      expected_evidence_output:
+      - pod_readiness_status
+      - pod_restart_counts
+      - failing_pod_identified_or_absent
+      candidate_decision_made:
+      - condition: All pods are Ready with zero restarts and no active alerts.
+        decision: no_failing_pod_identified
+        evidence_output:
+        - no_failing_pod_identified
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case31_a1
+        - gpt-5-ca-runtime-case34_a1
+        - deepseek-v3.2-runtime-case34_a1
+        - qwen3.5-plus-runtime-case32_a1
+        - qwen3.5-plus-runtime-case33_a1
+        - qwen3.5-plus-runtime-case34_a1
+        - gpt-5-ca-runtime-case31_a1
+        - gpt-5-ca-runtime-case32_a1
+        - gpt-5-ca-runtime-case33_a1
+        - deepseek-v3.2-runtime-case31_a1
+        - deepseek-v3.2-runtime-case32_a1
+        - gemini-2.5-pro-runtime-case31_a1
+        - gemini-2.5-pro-runtime-case32_a1
+        - gemini-2.5-pro-runtime-case33_a1
+        - gemini-2.5-pro-runtime-case34_a1
+      - condition: One pod is NotReady (0/1) with zero restarts.
+        decision: failing_pod_identified
+        evidence_output:
+        - failing_pod_identified
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case31_a1
+        - gpt-5-ca-runtime-case34_a1
+        - deepseek-v3.2-runtime-case34_a1
+        - qwen3.5-plus-runtime-case32_a1
+        - qwen3.5-plus-runtime-case33_a1
+        - qwen3.5-plus-runtime-case34_a1
+        - gpt-5-ca-runtime-case31_a1
+        - gpt-5-ca-runtime-case32_a1
+        - gpt-5-ca-runtime-case33_a1
+        - deepseek-v3.2-runtime-case31_a1
+        - deepseek-v3.2-runtime-case32_a1
+        - gemini-2.5-pro-runtime-case31_a1
+        - gemini-2.5-pro-runtime-case32_a1
+        - gemini-2.5-pro-runtime-case33_a1
+        - gemini-2.5-pro-runtime-case34_a1
+      quality: clean
+      quality_note: Merged from 1 intermediate atom.
+      source_atom_ids:
+      - qwen3.5-plus-runtime-case31_a1
+      - gpt-5-ca-runtime-case34_a1
+      - deepseek-v3.2-runtime-case34_a1
+      - qwen3.5-plus-runtime-case32_a1
+      - qwen3.5-plus-runtime-case33_a1
+      - qwen3.5-plus-runtime-case34_a1
+      - gpt-5-ca-runtime-case31_a1
+      - gpt-5-ca-runtime-case32_a1
+      - gpt-5-ca-runtime-case33_a1
+      - deepseek-v3.2-runtime-case31_a1
+      - deepseek-v3.2-runtime-case32_a1
+      - gemini-2.5-pro-runtime-case31_a1
+      - gemini-2.5-pro-runtime-case32_a1
+      - gemini-2.5-pro-runtime-case33_a1
+      - gemini-2.5-pro-runtime-case34_a1
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Inspect a NotReady pod to classify and confirm whether readiness
+        probe protocol mismatch explains the failure.
+      merged_description: Describe the NotReady pod to retrieve readiness probe failure
+        events and probe configuration, checking for HTTP/gRPC protocol mismatch.
+      when_to_load:
+        hard:
+        - failing pod has been identified
+        - pod is Running but NotReady (0/1)
+        - readiness probe failure reason is unknown
+        soft:
+        - service availability disruption
+        - readiness probe failure events show 'malformed HTTP response' or similar
+          protocol error
+        - liveness probe may be configured as gRPC
+        negative:
+        - probe failure reason already classified
+        - root cause of NotReady already confirmed
+        - pod is Ready
+      precondition: A pod is identified as Running but NotReady; readiness probe events
+        and probe configuration have not yet been inspected.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+      alternative_paths:
+      - GetAppYAML(app_name=<failing_app>)
+      expected_evidence_output:
+      - probe_failure_events
+      - readiness_probe_config
+      - liveness_probe_config
+      - container_readiness_state
+      - probe_protocol_consistency
+      - readiness_probe_protocol_mismatch_suspected
+      candidate_decision_made:
+      - condition: Pod events show repeated readiness probe failures with 'malformed
+          HTTP response'; liveness probe is gRPC, readiness probe is HTTP.
+        decision: readiness_probe_protocol_mismatch_suspected
+        evidence_output:
+        - readiness_probe_protocol_mismatch_suspected
+        - probe_failure_events
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case31_a2
+        - deepseek-v3.2-runtime-case32_a2
+        - deepseek-v3.2-runtime-case34_a2
+        - gemini-2.5-pro-runtime-case32_a2
+      - condition: Pod events show readiness probe failures with protocol error and
+          probe config shows httpGet while app uses gRPC.
+        decision: readiness_probe_incorrect_protocol
+        evidence_output:
+        - readiness_probe_incorrect_protocol
+        - probe_protocol_consistency
+        source_atom_ids:
+        - qwen3.5-plus-runtime-case33_a2
+        - qwen3.5-plus-runtime-case34_a2
+        - gpt-5-ca-runtime-case31_a2
+        - gpt-5-ca-runtime-case32_a2
+        - gpt-5-ca-runtime-case33_a2
+        - gpt-5-ca-runtime-case34_a2
+        - gemini-2.5-pro-runtime-case31_a2
+        - gemini-2.5-pro-runtime-case32_a3
+        - gemini-2.5-pro-runtime-case33_a2
+        - gemini-2.5-pro-runtime-case34_a2
+      quality: clean
+      quality_note: Manually merged from previous m3 and m6 because both inspect the
+        NotReady pod to detect readiness probe protocol mismatch.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case31_a2
+      - deepseek-v3.2-runtime-case32_a2
+      - deepseek-v3.2-runtime-case34_a2
+      - gemini-2.5-pro-runtime-case32_a2
+      - qwen3.5-plus-runtime-case33_a2
+      - qwen3.5-plus-runtime-case34_a2
+      - gpt-5-ca-runtime-case31_a2
+      - gpt-5-ca-runtime-case32_a2
+      - gpt-5-ca-runtime-case33_a2
+      - gpt-5-ca-runtime-case34_a2
+      - gemini-2.5-pro-runtime-case31_a2
+      - gemini-2.5-pro-runtime-case32_a3
+      - gemini-2.5-pro-runtime-case33_a2
+      - gemini-2.5-pro-runtime-case34_a2
+    - merged_id: m4
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Confirm probe protocol mismatch by inspecting workload YAML
+        configuration.
+      merged_description: Retrieve the deployment YAML to verify readiness and liveness
+        probe protocol settings.
+      when_to_load:
+        hard:
+        - failing pod has been identified
+        - readiness probe failure events observed
+        - probe protocol mismatch suspected
+        - workload YAML not yet inspected
+        soft:
+        - malformed HTTP response error observed
+        negative:
+        - workload YAML already inspected
+        - probe configuration already confirmed
+        - root cause already confirmed
+      precondition: Probe protocol mismatch is suspected from pod events; workload
+        YAML needs verification.
+      primary_path: GetAppYAML(app_name=<failing_app>)
+      alternative_paths:
+      - GetAppYAML(app_name=<failing_app>)
+      - GetAppYAML(app_name=<failing_app>)
+      expected_evidence_output:
+      - readiness_probe_config
+      - liveness_probe_config
+      - protocol_consistency
+      candidate_decision_made:
+      - condition: Workload YAML shows readinessProbe as httpGet and livenessProbe
+          as gRPC.
+        decision: readiness_probe_incorrect_protocol_confirmed
+        evidence_output:
+        - readiness_probe_incorrect_protocol_confirmed
+        - protocol_consistency
+        source_atom_ids:
+        - deepseek-v3.2-runtime-case32_a3
+        - deepseek-v3.2-runtime-case34_a3
+        - deepseek-v3.2-runtime-case31_a3
+      quality: clean
+      quality_note: Merged from 1 intermediate atom.
+      source_atom_ids:
+      - deepseek-v3.2-runtime-case32_a3
+      - deepseek-v3.2-runtime-case34_a3
+      - deepseek-v3.2-runtime-case31_a3
+    stats:
+      traces: 15
+      total_edges: 4
+      total_transitions: 18
+      unmapped_atoms: 213
+      skipped_candidate_files: 7
+      entry_nodes:
+        m1: 15
+      exit_nodes:
+        m3: 10
+        m4: 3
+        m5: 1
+        m1: 1
+      backbone_length: 3

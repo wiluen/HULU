@@ -1,0 +1,98 @@
+system: trainticket
+description: >
+  Symptom groups used to compose TrainTicket symptom-level atom DAGs from
+  root-cause backbone paths. The mapping follows the existing runtime symptom
+  DAG organization in cloudops_agent_v2_symptom.
+
+symptoms:
+  create_container_config_error:
+    name: create container config error
+    description: >
+      A TrainTicket pod is blocked before container startup with
+      CreateContainerConfigError.
+    surface_signals:
+    - pod status is CreateContainerConfigError
+    - container waiting reason is CreateContainerConfigError
+    - deployment has unavailable replicas because one pod cannot be configured
+    - startup failure appears before the application container begins running
+    root_causes:
+    - category: startup
+      root_cause: missing_secret_binding
+
+  deployment_scaled_to_zero:
+    name: deployment scaled to zero
+    description: >
+      A TrainTicket service has no running backend pods or no available endpoints.
+    surface_signals:
+    - affected service has empty endpoints or no backend pods
+    - service logs point to a downstream service with no available instance
+    - connectivity to a downstream service fails because no backend is available
+    - pods are missing rather than crashing
+    root_causes:
+    - category: runtime
+      root_cause: deployment_zero_replicas
+
+  http_request_failure:
+    name: http request failure
+    description: >
+      One or more TrainTicket business requests fail with HTTP error responses.
+    surface_signals:
+    - alerts report HTTP 4xx or 5xx responses for TrainTicket business actions
+    - a user-facing or internal business API returns an HTTP error
+    - alert data includes an entry service, request path, business action, or failed URL
+    - request failure is observed at the service-call or business-operation level
+    root_causes:
+    - category: service
+      root_cause: gateway_misrouted
+    - category: service
+      root_cause: service_dns_resolution_failure
+    - category: runtime
+      root_cause: db_readonly_mode
+
+  multi_pod_crashloop:
+    name: multi pod crashloop
+    description: >
+      Multiple TrainTicket service pods show crash, error, or repeated restart
+      states at the same time.
+    surface_signals:
+    - multiple TrainTicket service pods are in CrashLoopBackOff, Error, or repeated startup failure
+    - many pods have elevated restart counts
+    - alerts affect several unrelated business services at once
+    - abnormal pods belong to more than one TrainTicket service
+    root_causes:
+    - category: runtime
+      root_cause: db_connection_exhaustion
+
+  pod_crash_or_restart:
+    name: pod crash or restart
+    description: >
+      A single TrainTicket service pod shows crash, error, partial readiness, or
+      repeated restart behavior.
+    surface_signals:
+    - exactly one TrainTicket service pod is abnormal while most other pods remain Running or Ready
+    - the pod is in CrashLoopBackOff, Error, 0/1 Ready, 1/N Ready, or partial readiness
+    - restart count increases for the affected service
+    - the affected service has reduced readiness or availability
+    root_causes:
+    - category: runtime
+      root_cause: mysql_invalid_credentials
+    - category: runtime
+      root_cause: mysql_invalid_port
+    - category: runtime
+      root_cause: service_sidecar_port_conflict
+    - category: service
+      root_cause: service_dns_resolution_failure
+
+  service_latency_degradation:
+    name: service latency degradation
+    description: >
+      One or more TrainTicket services show sustained latency degradation or
+      throughput drop.
+    surface_signals:
+    - alerts report LATENCY_DEGRADATION for TrainTicket services
+    - p50 or p90 latency increases sharply compared with normal baseline
+    - throughput drops for one latency candidate service
+    - affected pods may still appear Running and Ready
+    root_causes:
+    - category: performance
+      root_cause: pod_network_delay

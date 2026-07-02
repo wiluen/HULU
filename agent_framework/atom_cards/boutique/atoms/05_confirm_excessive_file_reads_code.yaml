@@ -1,0 +1,18 @@
+atom_id: codedefect.confirm_excessive_file_reads_code
+name: confirm_excessive_file_reads_code
+intent: 'Confirm code_excessive_file_reads when retrieved source shows a repeated or unbounded file-read
+  path whose allocated or retained data explains the OOM after resource configuration is non-explanatory.
+  This is distinct from code_memory_leak: when file I/O is the concrete growth mechanism, use this branch
+  rather than generic memory-leak attribution.
+
+  '
+core_action: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=<relevant_source_file>)
+optional_actions:
+- GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+- GetSourceCode(app_name=<service_name>, file_path=main.go)
+- GetSourceCode(app_name=<service_name>, file_path=rpc.go)
+expected_evidence:
+- source_code_evidence
+- repeated_or_unbounded_file_read_path
+- memory_growth_from_file_reads
+- code_excessive_file_reads_confirmed

@@ -1,0 +1,21 @@
+atom_id: shared.locate_http_5xx_downstream_scope
+name: locate_http_5xx_downstream_scope
+intent: 'Locate TrainTicket services reporting HTTP 500 or 503 symptoms, while checking pod health
+  to distinguish downstream application failures from startup or CrashLoopBackOff symptoms.
+
+  '
+core_action: GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>)
+optional_actions:
+- GetAlerts(namespace=<namespace>)
+- GetResources(resource_type=pods, namespace=<namespace>) -> GetResources(resource_type=services,
+  namespace=<namespace>) -> GetResources(resource_type=endpoints, namespace=<namespace>)
+- GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<namespace>) -> GetAlerts(namespace=<namespace>)
+expected_evidence:
+- affected_services
+- affected_entry_service
+- alert_summary
+- route_http_status
+- http_5xx_symptom
+- pod_health_status
+- pod_health_ok
+- downstream_failure_suspected

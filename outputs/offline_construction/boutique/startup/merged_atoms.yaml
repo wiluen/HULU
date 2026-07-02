@@ -1,0 +1,1718 @@
+system: boutique
+fault_category: startup
+root_causes:
+  image_registry_dns_failure:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Verify whether cluster infrastructure has anomalies explaining
+        the disruption.
+      merged_description: Check node health and active alerts to rule out infrastructure
+        issues.
+      when_to_load:
+        hard:
+        - service disruption symptom reported
+        - no baseline infrastructure health evidence collected
+        soft:
+        - Service Availability Disruption
+        - user reports disruption in the application namespace
+        negative:
+        - infrastructure health already checked
+        - pod-level health already assessed
+      precondition: Service disruption reported, no cluster infra health checked yet.
+      primary_path: GetClusterConfiguration() -> GetAlerts()
+      alternative_paths: []
+      expected_evidence_output:
+      - node_health_status
+      - active_alerts
+      candidate_decision_made:
+      - condition: All nodes Ready, no resource pressure, no active metric anomalies
+          or alerts.
+        decision: Infrastructure anomalies excluded; proceed to application-level
+          investigation.
+        evidence_output:
+        - infrastructure_clean
+        source_atom_ids:
+        - qwen3.5-plus-startup-case1_a1
+        - deepseek-v3.2-startup-case6_a1
+      quality: clean
+      quality_note: Merged from 2 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case1_a1
+      - deepseek-v3.2-startup-case6_a1
+    - merged_id: m2
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the failing pod causing the service disruption.
+      merged_description: List pods in the namespace to find any with ErrImagePull
+        or ImagePullBackOff.
+      when_to_load:
+        hard:
+        - service disruption symptom reported
+        - no failing pod identified yet
+        soft:
+        - Service Availability Disruption
+        - cluster nodes are Ready with no resource pressure
+        - no active alerts or metric anomalies
+        - user mentions the application namespace
+        negative:
+        - failing pod already identified
+        - root cause already confirmed
+      precondition: Service disruption reported, no failing pod identified.
+      primary_path: GetResources(resource_type=pods, namespace=<application_namespace>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<application_namespace>, output_wide=true)
+      - GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<application_namespace>)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<application_namespace>,
+        output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<application_namespace>)
+      - GetResources(resource_type=pods, namespace=<application_namespace>, show_labels=true)
+      - GetAlerts() -> GetClusterConfiguration() -> GetResources(resource_type=pods,
+        namespace=<application_namespace>, output_wide=true)
+      - GetResources(namespace=<application_namespace>, resource_type=pods, output_wide=true)
+      expected_evidence_output:
+      - failing_pod_identified
+      - pod_status_summary
+      - image_pull_failure_indication
+      candidate_decision_made:
+      - condition: A single pod is in ErrImagePull/ImagePullBackOff, others are Running.
+        decision: failing_pod_identified; pod has image pull failure.
+        evidence_output:
+        - failing_pod_identified
+        - pod_status_summary
+        - image_pull_failure_indication
+        source_atom_ids:
+        - qwen3.5-plus-startup-case2_a1
+        - qwen3.5-plus-startup-case5_a1
+        - qwen3.5-plus-startup-case6_a1
+        - qwen3.5-plus-startup-case7_a1
+        - gpt-5-ca-startup-case2_a1
+        - gpt-5-ca-startup-case4_a1
+        - gpt-5-ca-startup-case5_a1
+        - deepseek-v3.2-startup-case1_a1
+        - deepseek-v3.2-startup-case2_a1
+        - deepseek-v3.2-startup-case4_a1
+        - deepseek-v3.2-startup-case5_a1
+        - deepseek-v3.2-startup-case7_a1
+        - gemini-2.5-pro-startup-case4_a1
+        - gemini-2.5-pro-startup-case5_a1
+        - gemini-2.5-pro-startup-case6_a1
+        - gemini-2.5-pro-startup-case7_a1
+        - qwen3.5-plus-startup-case1_a2
+        - qwen3.5-plus-startup-case3_a1
+        - qwen3.5-plus-startup-case4_a1
+        - gpt-5-ca-startup-case1_a1
+        - gpt-5-ca-startup-case3_a1
+        - gpt-5-ca-startup-case6_a1
+        - gpt-5-ca-startup-case7_a1
+        - deepseek-v3.2-startup-case6_a2
+        - gemini-2.5-pro-startup-case1_a1
+        - gemini-2.5-pro-startup-case2_a1
+        - gemini-2.5-pro-startup-case3_a1
+      quality: clean
+      quality_note: Merged from 27 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case2_a1
+      - qwen3.5-plus-startup-case5_a1
+      - qwen3.5-plus-startup-case6_a1
+      - qwen3.5-plus-startup-case7_a1
+      - gpt-5-ca-startup-case2_a1
+      - gpt-5-ca-startup-case4_a1
+      - gpt-5-ca-startup-case5_a1
+      - deepseek-v3.2-startup-case1_a1
+      - deepseek-v3.2-startup-case2_a1
+      - deepseek-v3.2-startup-case4_a1
+      - deepseek-v3.2-startup-case5_a1
+      - deepseek-v3.2-startup-case7_a1
+      - gemini-2.5-pro-startup-case4_a1
+      - gemini-2.5-pro-startup-case5_a1
+      - gemini-2.5-pro-startup-case6_a1
+      - gemini-2.5-pro-startup-case7_a1
+      - qwen3.5-plus-startup-case1_a2
+      - qwen3.5-plus-startup-case3_a1
+      - qwen3.5-plus-startup-case4_a1
+      - gpt-5-ca-startup-case1_a1
+      - gpt-5-ca-startup-case3_a1
+      - gpt-5-ca-startup-case6_a1
+      - gpt-5-ca-startup-case7_a1
+      - deepseek-v3.2-startup-case6_a2
+      - gemini-2.5-pro-startup-case1_a1
+      - gemini-2.5-pro-startup-case2_a1
+      - gemini-2.5-pro-startup-case3_a1
+    - merged_id: m3
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Check for cluster-level alerts to rule out broader network
+        issues after a pod DNS failure.
+      merged_description: Query cluster alerts to see if any active anomalies indicate
+        wider DNS/network problems.
+      when_to_load:
+        hard:
+        - pod with image pull DNS resolution failure identified
+        - node health has been verified
+        - no cluster alerts have been checked yet
+        soft:
+        - other pods on same node are healthy
+        - kubelet and containerd services active
+        negative:
+        - cluster alerts already inspected
+        - DNS failure already confirmed as isolated
+      precondition: After pod DNS failure identified and node health verified, cluster
+        alerts not checked.
+      primary_path: GetAlerts()
+      alternative_paths: []
+      expected_evidence_output:
+      - active_alerts
+      candidate_decision_made:
+      - condition: No active metric anomalies detected.
+        decision: DNS failure is isolated; root cause confirmed as image_registry_dns_failure.
+        evidence_output:
+        - no_active_alerts
+        source_atom_ids:
+        - deepseek-v3.2-startup-case7_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case7_a4
+    - merged_id: m4
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the image pull failure reason from failing pod events.
+      merged_description: Describe the failing pod and inspect its events for the
+        specific pull error message.
+      when_to_load:
+        hard:
+        - a failing pod has been identified with ErrImagePull or ImagePullBackOff
+        - image pull failure reason is unknown
+        soft:
+        - service availability disruption
+        - startup failure
+        - all other pods are Running and Ready
+        - no active node or other alerts
+        negative:
+        - image pull failure reason already classified
+        - pod is Running and Ready
+      precondition: Pod in ErrImagePull/ImagePullBackOff, pull failure reason unknown.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod_name>, namespace=<application_namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, namespace=<application_namespace>, name=<failing_pod_name>)
+      - DescribeResource(resource_type=pod, namespace=<application_namespace>, name=<failing_pod_name>)
+        -> GetAppYAML(app_name=<failing_service_name>)
+      expected_evidence_output:
+      - pod_events
+      - image_pull_error_message
+      - registry_hostname
+      - dns_resolution_failure_indicator
+      - image_pull_failure_reason
+      - imagePullSecrets_presence
+      candidate_decision_made:
+      - condition: Pod events show DNS resolution failure for the image registry hostname.
+        decision: image_pull_failure_reason=image_registry_dns_failure
+        evidence_output:
+        - image_pull_failure_reason
+        - image_registry_dns_failure
+        - dns_resolution_failure_indicator
+        source_atom_ids:
+        - qwen3.5-plus-startup-case1_a3
+        - qwen3.5-plus-startup-case2_a2
+        - qwen3.5-plus-startup-case3_a2
+        - qwen3.5-plus-startup-case4_a2
+        - qwen3.5-plus-startup-case5_a2
+        - qwen3.5-plus-startup-case6_a2
+        - qwen3.5-plus-startup-case7_a2
+        - gpt-5-ca-startup-case1_a2
+        - gpt-5-ca-startup-case2_a2
+        - gpt-5-ca-startup-case4_a2
+        - gpt-5-ca-startup-case5_a2
+        - gpt-5-ca-startup-case6_a2
+        - deepseek-v3.2-startup-case1_a2
+        - deepseek-v3.2-startup-case2_a2
+        - deepseek-v3.2-startup-case4_a2
+        - deepseek-v3.2-startup-case5_a2
+        - deepseek-v3.2-startup-case6_a3
+        - deepseek-v3.2-startup-case7_a2
+        - gemini-2.5-pro-startup-case1_a2
+        - gemini-2.5-pro-startup-case3_a2
+        - gemini-2.5-pro-startup-case4_a2
+        - gemini-2.5-pro-startup-case5_a2
+        - gemini-2.5-pro-startup-case6_a2
+        - gemini-2.5-pro-startup-case7_a2
+      quality: clean
+      quality_note: Merged from 24 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case1_a3
+      - qwen3.5-plus-startup-case2_a2
+      - qwen3.5-plus-startup-case3_a2
+      - qwen3.5-plus-startup-case4_a2
+      - qwen3.5-plus-startup-case5_a2
+      - qwen3.5-plus-startup-case6_a2
+      - qwen3.5-plus-startup-case7_a2
+      - gpt-5-ca-startup-case1_a2
+      - gpt-5-ca-startup-case2_a2
+      - gpt-5-ca-startup-case4_a2
+      - gpt-5-ca-startup-case5_a2
+      - gpt-5-ca-startup-case6_a2
+      - deepseek-v3.2-startup-case1_a2
+      - deepseek-v3.2-startup-case2_a2
+      - deepseek-v3.2-startup-case4_a2
+      - deepseek-v3.2-startup-case5_a2
+      - deepseek-v3.2-startup-case6_a3
+      - deepseek-v3.2-startup-case7_a2
+      - gemini-2.5-pro-startup-case1_a2
+      - gemini-2.5-pro-startup-case3_a2
+      - gemini-2.5-pro-startup-case4_a2
+      - gemini-2.5-pro-startup-case5_a2
+      - gemini-2.5-pro-startup-case6_a2
+      - gemini-2.5-pro-startup-case7_a2
+    - merged_id: m5
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether the image pull failure is caused by image
+        registry DNS resolution failure.
+      merged_description: Describe the failing pod to inspect events for DNS errors
+        and optionally compare registries.
+      when_to_load:
+        hard:
+        - a failing pod has been identified
+        - pod is in ErrImagePull or ImagePullBackOff
+        - image pull failure root cause not yet confirmed
+        soft:
+        - service availability disruption
+        - pod events hint at DNS failure
+        negative:
+        - root cause already confirmed
+        - pod is Running and Ready
+      precondition: Failing pod with image pull error, root cause not confirmed.
+      primary_path: DescribeResource(resource_type=pod, name=<failing_pod_name>, namespace=<application_namespace>)
+      alternative_paths:
+      - GetAppYAML(app_name=<failing_service_name>) -> GetAppYAML(app_name=<healthy_service_name>)
+      expected_evidence_output:
+      - image_pull_error_details
+      - dns_resolution_failure_detected
+      - root_cause_confirmed
+      - registry_isolation_confirmed
+      candidate_decision_made:
+      - condition: Pod events show DNS resolution error.
+        decision: root_cause=image_registry_dns_failure
+        evidence_output:
+        - dns_resolution_failure_detected
+        - root_cause_confirmed
+        source_atom_ids:
+        - gpt-5-ca-startup-case3_a2
+        - gpt-5-ca-startup-case7_a2
+        - gemini-2.5-pro-startup-case2_a2
+      - condition: Cross-service registry comparison shows failing pod uses unreachable
+          registry while healthy pod uses a working one.
+        decision: root_cause=image_registry_dns_failure (registry isolation confirmed)
+        evidence_output:
+        - registry_isolation_confirmed
+        - root_cause_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-startup-case5_a3
+      quality: clean
+      quality_note: Merged from 4 clean atoms.
+      source_atom_ids:
+      - gpt-5-ca-startup-case3_a2
+      - gpt-5-ca-startup-case7_a2
+      - gemini-2.5-pro-startup-case2_a2
+      - deepseek-v3.2-startup-case5_a3
+    - merged_id: m6
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Verify that the DNS failure is specific to the failing image
+        registry by comparing registries across services.
+      merged_description: Fetch deployment YAMLs of failing and healthy services to
+        compare image registries.
+      when_to_load:
+        hard:
+        - failing pod identified
+        - pod events indicate DNS failure for image registry
+        - image pull failure root cause not yet confirmed
+        soft:
+        - entrypoint service is failing
+        - unreachable registry hostname
+        negative:
+        - root cause already confirmed
+      precondition: Pod DNS failure for image registry observed, root cause not confirmed.
+      primary_path: GetAppYAML(app_name=<failing_service_name>) -> GetAppYAML(app_name=<healthy_service_name>)
+      alternative_paths:
+      - GetAppYAML(app_name=<service_name_1>) -> GetAppYAML(app_name=<service_name_2>)
+        -> GetAppYAML(app_name=<service_name_3>) -> GetAppYAML(app_name=<service_name_4>)
+        -> GetAppYAML(app_name=<service_name_5>)
+      expected_evidence_output:
+      - failing_service_image_registry
+      - healthy_service_image_registry
+      - registry_isolation_confirmed
+      - no_image_pull_secret_issue
+      candidate_decision_made:
+      - condition: Failing service uses the unreachable registry; healthy services
+          use a different reachable registry, no missing secrets.
+        decision: root_cause_confirmed=image_registry_dns_failure
+        evidence_output:
+        - failing_service_image_registry
+        - healthy_service_image_registry
+        - registry_isolation_confirmed
+        - no_image_pull_secret_issue
+        source_atom_ids:
+        - deepseek-v3.2-startup-case1_a3
+        - deepseek-v3.2-startup-case2_a3
+        - deepseek-v3.2-startup-case4_a3
+      quality: clean
+      quality_note: Merged from 3 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case1_a3
+      - deepseek-v3.2-startup-case2_a3
+      - deepseek-v3.2-startup-case4_a3
+    - merged_id: m7
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify that missing image pull secrets are not a contributing
+        cause.
+      merged_description: Fetch the failing deployment YAML to check for image pull
+        secrets.
+      when_to_load:
+        hard:
+        - failing pod identified
+        - image pull failure due to DNS resolution failure detected
+        - image pull secret not yet checked
+        soft:
+        - ErrImagePull
+        - a backing datastore service is failing
+        - unreachable registry hostname
+        negative:
+        - image pull secret already present or missing secret already excluded
+      precondition: Pod DNS failure detected, image pull secret not yet checked.
+      primary_path: GetAppYAML(app_name=<failing_service_name>)
+      alternative_paths: []
+      expected_evidence_output:
+      - deployment_image_reference
+      - presence_of_image_pull_secret
+      candidate_decision_made:
+      - condition: Deployment YAML shows an unreachable registry hostname for the
+          service image without imagePullSecrets.
+        decision: missing_image_pull_secret_excluded
+        evidence_output:
+        - no_image_pull_secret
+        source_atom_ids:
+        - deepseek-v3.2-startup-case6_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case6_a4
+    - merged_id: m8
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Verify that the node hosting the failing pod has no broader
+        health issues.
+      merged_description: List pods on the same node and check kubelet/containerd
+        service status.
+      when_to_load:
+        hard:
+        - failing pod with DNS failure for image registry identified
+        - node of failing pod known
+        - missing imagePullSecret excluded
+        - node health not yet verified
+        soft:
+        - suspected downstream service failing
+        - an internal registry hostname
+        - <node_name>
+        negative:
+        - node health already confirmed or excluded
+      precondition: Failing pod with DNS failure, node known, missing secret excluded,
+        node health unverified.
+      primary_path: GetResources(resource_type=pods, namespace=<application_namespace>,
+        output_wide=true) -> CheckNodeServiceStatus(node_name=<node_name>, service_name=kubelet)
+        -> CheckNodeServiceStatus(node_name=<node_name>, service_name=containerd)
+      alternative_paths: []
+      expected_evidence_output:
+      - node_colocated_pods_status
+      - kubelet_service_status
+      - containerd_service_status
+      candidate_decision_made:
+      - condition: Other pods on same node are Running, kubelet and containerd active;
+          DNS failure appears isolated.
+        decision: node_health_issues_excluded
+        evidence_output:
+        - node_colocated_pods_healthy
+        - kubelet_active
+        - containerd_active
+        source_atom_ids:
+        - deepseek-v3.2-startup-case7_a3
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case7_a3
+  incorrect_image_reference:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: check
+      atom_type: discovery
+      diagnostic_intent: Identify the failing pod causing service disruption by checking
+        pod image pull errors and readiness.
+      merged_description: List all pods in the namespace and check their readiness;
+        optionally check alerts first to rule out cluster‑wide issues.
+      when_to_load:
+        hard:
+        - service availability disruption reported
+        - failing pod not yet identified
+        - pod health baseline not collected (pod health unknown)
+        soft:
+        - partial service unreachability (HTTP 503)
+        - cluster health baseline not yet checked
+        negative:
+        - failing pod already identified
+        - pod health baseline already collected
+      precondition: Service disruption reported, failing pod unknown, pod health not
+        baselined.
+      primary_path: GetResources(resource_type=pods, namespace=<application_namespace>,
+        output_wide=true)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<application_namespace>)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<application_namespace>,
+        output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<application_namespace>)
+      - GetResources(resource_type=pods, namespace=<application_namespace>, show_labels=true)
+      - GetResources(namespace=<application_namespace>, resource_type=pods, output_wide=true)
+      expected_evidence_output:
+      - active_alerts_status
+      - pod_health_status
+      - failing_pod_identified
+      - failing_pod_name
+      - failing_pod_status_reason
+      candidate_decision_made:
+      - condition: One pod is in a non‑Running state (ErrImagePull or ImagePullBackOff)
+          with 0/1 Ready, while all other pods are Running and Ready.
+        decision: failing_pod_identified
+        evidence_output:
+        - active_alerts_status
+        - pod_health_status
+        - failing_pod_identified
+        - failing_pod_name
+        - failing_pod_status_reason
+        source_atom_ids:
+        - qwen3.5-plus-startup-case14_a1
+        - qwen3.5-plus-startup-case16_a1
+        - qwen3.5-plus-startup-case17_a1
+        - qwen3.5-plus-startup-case18_a1
+        - qwen3.5-plus-startup-case20_a1
+        - qwen3.5-plus-startup-case22_a1
+        - qwen3.5-plus-startup-case23_a1
+        - qwen3.5-plus-startup-case25_a1
+        - gpt-5-ca-startup-case14_a1
+        - gpt-5-ca-startup-case17_a1
+        - gpt-5-ca-startup-case20_a1
+        - gpt-5-ca-startup-case21_a1
+        - gpt-5-ca-startup-case27_a1
+        - deepseek-v3.2-startup-case14_a1
+        - deepseek-v3.2-startup-case15_a1
+        - deepseek-v3.2-startup-case17_a1
+        - deepseek-v3.2-startup-case19_a1
+        - deepseek-v3.2-startup-case20_a1
+        - deepseek-v3.2-startup-case21_a1
+        - deepseek-v3.2-startup-case22_a1
+        - deepseek-v3.2-startup-case23_a1
+        - deepseek-v3.2-startup-case24_a1
+        - deepseek-v3.2-startup-case25_a1
+        - deepseek-v3.2-startup-case26_a1
+        - gemini-2.5-pro-startup-case15_a1
+        - gemini-2.5-pro-startup-case17_a1
+        - gemini-2.5-pro-startup-case20_a1
+        - gemini-2.5-pro-startup-case21_a1
+        - gemini-2.5-pro-startup-case22_a1
+        - gemini-2.5-pro-startup-case23_a1
+        - qwen3.5-plus-startup-case15_a1
+        - qwen3.5-plus-startup-case19_a1
+        - qwen3.5-plus-startup-case21_a1
+        - qwen3.5-plus-startup-case24_a1
+        - qwen3.5-plus-startup-case26_a1
+        - qwen3.5-plus-startup-case27_a1
+        - gpt-5-ca-startup-case15_a1
+        - gpt-5-ca-startup-case16_a1
+        - gpt-5-ca-startup-case18_a1
+        - gpt-5-ca-startup-case19_a1
+        - gpt-5-ca-startup-case22_a1
+        - gpt-5-ca-startup-case23_a1
+        - gpt-5-ca-startup-case24_a1
+        - gpt-5-ca-startup-case25_a1
+        - gpt-5-ca-startup-case26_a1
+        - deepseek-v3.2-startup-case16_a2
+        - deepseek-v3.2-startup-case18_a1
+        - deepseek-v3.2-startup-case27_a1
+        - gemini-2.5-pro-startup-case14_a1
+        - gemini-2.5-pro-startup-case16_a1
+        - gemini-2.5-pro-startup-case18_a1
+        - gemini-2.5-pro-startup-case19_a1
+        - gemini-2.5-pro-startup-case24_a1
+        - gemini-2.5-pro-startup-case25_a1
+        - gemini-2.5-pro-startup-case26_a1
+        - gemini-2.5-pro-startup-case27_a1
+      quality: clean
+      quality_note: Merged from 56 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case14_a1
+      - qwen3.5-plus-startup-case16_a1
+      - qwen3.5-plus-startup-case17_a1
+      - qwen3.5-plus-startup-case18_a1
+      - qwen3.5-plus-startup-case20_a1
+      - qwen3.5-plus-startup-case22_a1
+      - qwen3.5-plus-startup-case23_a1
+      - qwen3.5-plus-startup-case25_a1
+      - gpt-5-ca-startup-case14_a1
+      - gpt-5-ca-startup-case17_a1
+      - gpt-5-ca-startup-case20_a1
+      - gpt-5-ca-startup-case21_a1
+      - gpt-5-ca-startup-case27_a1
+      - deepseek-v3.2-startup-case14_a1
+      - deepseek-v3.2-startup-case15_a1
+      - deepseek-v3.2-startup-case17_a1
+      - deepseek-v3.2-startup-case19_a1
+      - deepseek-v3.2-startup-case20_a1
+      - deepseek-v3.2-startup-case21_a1
+      - deepseek-v3.2-startup-case22_a1
+      - deepseek-v3.2-startup-case23_a1
+      - deepseek-v3.2-startup-case24_a1
+      - deepseek-v3.2-startup-case25_a1
+      - deepseek-v3.2-startup-case26_a1
+      - gemini-2.5-pro-startup-case15_a1
+      - gemini-2.5-pro-startup-case17_a1
+      - gemini-2.5-pro-startup-case20_a1
+      - gemini-2.5-pro-startup-case21_a1
+      - gemini-2.5-pro-startup-case22_a1
+      - gemini-2.5-pro-startup-case23_a1
+      - qwen3.5-plus-startup-case15_a1
+      - qwen3.5-plus-startup-case19_a1
+      - qwen3.5-plus-startup-case21_a1
+      - qwen3.5-plus-startup-case24_a1
+      - qwen3.5-plus-startup-case26_a1
+      - qwen3.5-plus-startup-case27_a1
+      - gpt-5-ca-startup-case15_a1
+      - gpt-5-ca-startup-case16_a1
+      - gpt-5-ca-startup-case18_a1
+      - gpt-5-ca-startup-case19_a1
+      - gpt-5-ca-startup-case22_a1
+      - gpt-5-ca-startup-case23_a1
+      - gpt-5-ca-startup-case24_a1
+      - gpt-5-ca-startup-case25_a1
+      - gpt-5-ca-startup-case26_a1
+      - deepseek-v3.2-startup-case16_a2
+      - deepseek-v3.2-startup-case18_a1
+      - deepseek-v3.2-startup-case27_a1
+      - gemini-2.5-pro-startup-case14_a1
+      - gemini-2.5-pro-startup-case16_a1
+      - gemini-2.5-pro-startup-case18_a1
+      - gemini-2.5-pro-startup-case19_a1
+      - gemini-2.5-pro-startup-case24_a1
+      - gemini-2.5-pro-startup-case25_a1
+      - gemini-2.5-pro-startup-case26_a1
+      - gemini-2.5-pro-startup-case27_a1
+    - merged_id: m2
+      action_verb: check
+      atom_type: exclusion
+      diagnostic_intent: Exclude cluster-wide alerts and node health issues before
+        investigating pod-level failure.
+      merged_description: Check active alerts and node status to rule out infrastructure-level
+        causes of service disruption.
+      when_to_load:
+        hard:
+        - service availability disruption reported
+        - no baseline cluster health check performed
+        soft: []
+        negative:
+        - cluster health already checked
+        - failing pod already identified
+      precondition: Service disruption reported; no cluster health baseline available.
+      primary_path: GetAlerts() -> GetClusterConfiguration()
+      alternative_paths: []
+      expected_evidence_output:
+      - active_alerts
+      - node_health_and_capacity
+      candidate_decision_made:
+      - condition: No active metric alerts detected; all nodes Ready with no resource
+          pressure.
+        decision: Excluded cluster-level causes; proceed to pod-level investigation.
+        evidence_output:
+        - no_active_alerts
+        - nodes_healthy
+        source_atom_ids:
+        - deepseek-v3.2-startup-case16_a1
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case16_a1
+    - merged_id: m3
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the image pull failure reason from failing pod events.
+      merged_description: Describe the failing pod to inspect container state and
+        pull error events, optionally check deployment configuration.
+      when_to_load:
+        hard:
+        - failing pod has been identified
+        - pod is in ErrImagePull or ImagePullBackOff
+        - image pull failure reason is unknown
+        soft:
+        - service availability disruption
+        - startup failure
+        - other pods are healthy
+        - manifest unknown, tag not found, or explicit invalid image tag in pod events
+        - 403/Forbidden only when accompanied by manifest-not-found, tag-not-found,
+          or visible typo evidence
+        negative:
+        - image pull failure reason already classified
+        - pod is Running and Ready
+        - pure 403/Forbidden or registry authorization failure without manifest/tag-not-found
+          evidence
+        - registry authorization failure already classified as missing image pull
+          secret candidate
+      precondition: A failing pod with image pull error has been identified and the
+        specific pull failure reason is unknown.
+      primary_path: DescribeResource(resource_type=pod, name=<failing-pod-name>, namespace=<application_namespace>)
+      alternative_paths:
+      - GetAppYAML(app_name=<failing-service-name>)
+      - DescribeResource(resource_type=pod, name=<failing-pod-name>, namespace=<application_namespace>)
+        -> GetAppYAML(app_name=<failing-service-name>)
+      expected_evidence_output:
+      - image_pull_error_message
+      - image_pull_failure_reason
+      - image_reference
+      - image_pull_error_event
+      - image_tag_not_found_or_invalid
+      - authorization_error_context
+      candidate_decision_made:
+      - condition: Pod events show image pull error with 'not found', 'NotFound',
+          or missing image tag.
+        decision: incorrect_image_reference
+        evidence_output:
+        - image_not_found
+        - incorrect_image_reference
+        - image_tag_not_found
+        source_atom_ids:
+        - qwen3.5-plus-startup-case14_a2
+        - qwen3.5-plus-startup-case15_a2
+        - qwen3.5-plus-startup-case16_a2
+        - qwen3.5-plus-startup-case17_a2
+        - qwen3.5-plus-startup-case18_a2
+        - qwen3.5-plus-startup-case19_a2
+        - qwen3.5-plus-startup-case22_a2
+        - qwen3.5-plus-startup-case23_a2
+        - qwen3.5-plus-startup-case24_a2
+        - qwen3.5-plus-startup-case25_a2
+        - qwen3.5-plus-startup-case26_a2
+        - qwen3.5-plus-startup-case27_a2
+        - gpt-5-ca-startup-case14_a2
+        - gpt-5-ca-startup-case15_a2
+        - gpt-5-ca-startup-case17_a2
+        - gpt-5-ca-startup-case18_a2
+        - gpt-5-ca-startup-case19_a2
+        - gpt-5-ca-startup-case21_a2
+        - gpt-5-ca-startup-case24_a2
+        - gpt-5-ca-startup-case25_a2
+        - gpt-5-ca-startup-case26_a2
+        - gpt-5-ca-startup-case27_a2
+        - deepseek-v3.2-startup-case14_a2
+        - deepseek-v3.2-startup-case15_a2
+        - deepseek-v3.2-startup-case16_a3
+        - deepseek-v3.2-startup-case17_a2
+        - deepseek-v3.2-startup-case18_a2
+        - deepseek-v3.2-startup-case19_a2
+        - deepseek-v3.2-startup-case21_a2
+        - deepseek-v3.2-startup-case22_a2
+        - deepseek-v3.2-startup-case23_a2
+        - deepseek-v3.2-startup-case24_a2
+        - deepseek-v3.2-startup-case25_a2
+        - deepseek-v3.2-startup-case26_a2
+        - deepseek-v3.2-startup-case27_a2
+        - gemini-2.5-pro-startup-case14_a2
+        - gemini-2.5-pro-startup-case15_a2
+        - gemini-2.5-pro-startup-case16_a2
+        - gemini-2.5-pro-startup-case17_a2
+        - gemini-2.5-pro-startup-case18_a2
+        - gemini-2.5-pro-startup-case19_a2
+        - gemini-2.5-pro-startup-case20_a2
+        - gemini-2.5-pro-startup-case21_a2
+        - gemini-2.5-pro-startup-case22_a2
+        - gemini-2.5-pro-startup-case23_a2
+        - gemini-2.5-pro-startup-case24_a2
+        - gemini-2.5-pro-startup-case25_a2
+        - gemini-2.5-pro-startup-case26_a2
+        - gemini-2.5-pro-startup-case27_a2
+      - condition: Pod events show 403/Forbidden only together with manifest-not-found,
+          tag-not-found, or an explicitly invalid image tag/reference.
+        decision: incorrect_image_reference; the 403/Forbidden text is not sufficient
+          by itself and must be tied to missing manifest/tag or visible image reference
+          typo evidence.
+        evidence_output:
+        - image_tag_not_found_or_invalid
+        - incorrect_image_reference
+        - authorization_error_context
+        source_atom_ids:
+        - qwen3.5-plus-startup-case20_a2
+        - gpt-5-ca-startup-case20_a2
+        - deepseek-v3.2-startup-case20_a2
+      quality: clean
+      quality_note: Merged from 52 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case14_a2
+      - qwen3.5-plus-startup-case15_a2
+      - qwen3.5-plus-startup-case16_a2
+      - qwen3.5-plus-startup-case17_a2
+      - qwen3.5-plus-startup-case18_a2
+      - qwen3.5-plus-startup-case19_a2
+      - qwen3.5-plus-startup-case20_a2
+      - qwen3.5-plus-startup-case22_a2
+      - qwen3.5-plus-startup-case23_a2
+      - qwen3.5-plus-startup-case24_a2
+      - qwen3.5-plus-startup-case25_a2
+      - qwen3.5-plus-startup-case26_a2
+      - qwen3.5-plus-startup-case27_a2
+      - gpt-5-ca-startup-case14_a2
+      - gpt-5-ca-startup-case15_a2
+      - gpt-5-ca-startup-case17_a2
+      - gpt-5-ca-startup-case18_a2
+      - gpt-5-ca-startup-case19_a2
+      - gpt-5-ca-startup-case20_a2
+      - gpt-5-ca-startup-case21_a2
+      - gpt-5-ca-startup-case24_a2
+      - gpt-5-ca-startup-case25_a2
+      - gpt-5-ca-startup-case26_a2
+      - gpt-5-ca-startup-case27_a2
+      - deepseek-v3.2-startup-case14_a2
+      - deepseek-v3.2-startup-case15_a2
+      - deepseek-v3.2-startup-case16_a3
+      - deepseek-v3.2-startup-case17_a2
+      - deepseek-v3.2-startup-case18_a2
+      - deepseek-v3.2-startup-case19_a2
+      - deepseek-v3.2-startup-case20_a2
+      - deepseek-v3.2-startup-case21_a2
+      - deepseek-v3.2-startup-case22_a2
+      - deepseek-v3.2-startup-case23_a2
+      - deepseek-v3.2-startup-case24_a2
+      - deepseek-v3.2-startup-case25_a2
+      - deepseek-v3.2-startup-case26_a2
+      - deepseek-v3.2-startup-case27_a2
+      - gemini-2.5-pro-startup-case14_a2
+      - gemini-2.5-pro-startup-case15_a2
+      - gemini-2.5-pro-startup-case16_a2
+      - gemini-2.5-pro-startup-case17_a2
+      - gemini-2.5-pro-startup-case18_a2
+      - gemini-2.5-pro-startup-case19_a2
+      - gemini-2.5-pro-startup-case20_a2
+      - gemini-2.5-pro-startup-case21_a2
+      - gemini-2.5-pro-startup-case22_a2
+      - gemini-2.5-pro-startup-case23_a2
+      - gemini-2.5-pro-startup-case24_a2
+      - gemini-2.5-pro-startup-case25_a2
+      - gemini-2.5-pro-startup-case26_a2
+      - gemini-2.5-pro-startup-case27_a2
+    - merged_id: m4
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the ErrImagePull is caused by an incorrect image
+        reference by inspecting the failing pod's events.
+      merged_description: Describe the failing pod to retrieve image pull failure
+        events and confirm an incorrect image reference.
+      when_to_load:
+        hard:
+        - failing pod has been identified
+        - pod is in ErrImagePull or ImagePullBackOff
+        - image pull failure reason is unknown
+        soft:
+        - service availability disruption
+        - startup failure
+        - all other pods are Running
+        negative:
+        - image pull failure reason already classified
+        - root cause already confirmed
+        - pod is Running and Ready
+      precondition: A failing pod is in ErrImagePull/ImagePullBackOff and its image
+        pull failure reason is unknown.
+      primary_path: DescribeResource(resource_type=pod, name=<failing-pod-name>, namespace=<application_namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - image_pull_error_message
+      - image_tag_not_found
+      - root_cause_confirmed
+      candidate_decision_made:
+      - condition: Pod events show image pull failure with 'not found' or 'tag not
+          found' error.
+        decision: root_cause=incorrect_image_reference, image_pull_failure_reason=image_tag_not_found
+        evidence_output:
+        - image_tag_not_found
+        - root_cause_confirmed
+        source_atom_ids:
+        - qwen3.5-plus-startup-case21_a2
+        - gpt-5-ca-startup-case16_a2
+        - gpt-5-ca-startup-case22_a2
+        - gpt-5-ca-startup-case23_a2
+      quality: clean
+      quality_note: Merged from 4 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case21_a2
+      - gpt-5-ca-startup-case16_a2
+      - gpt-5-ca-startup-case22_a2
+      - gpt-5-ca-startup-case23_a2
+    - merged_id: m5
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Confirm that the failing deployment image tag is incorrect
+        by inspecting deployment YAML, comparing with healthy services, and checking
+        image pull secrets.
+      merged_description: Retrieve deployment YAML, optionally compare with healthy
+        service tags, and verify image pull secrets to confirm incorrect image reference.
+      when_to_load:
+        hard:
+        - failing pod has been identified
+        - image pull failure reason is known and indicates a problem with the image
+          reference
+        - the specific failing image tag is known
+        - deployment configuration not yet verified
+        soft:
+        - other services running normally with correct tags
+        - image pull secrets not inspected
+        - service availability disruption
+        negative:
+        - deployment configuration already verified and confirmed
+        - root cause already diagnosed
+      precondition: After identifying a failing pod with an image pull failure and
+        known incorrect image tag, verify deployment configuration to confirm root
+        cause.
+      primary_path: GetAppYAML(app_name=<failing-service-name>)
+      alternative_paths:
+      - GetAppYAML(app_name=<entrypoint-service>) -> GetResources(resource_type=serviceaccounts,
+        namespace=<application_namespace>, name=<entrypoint-service>)
+      - GetAppYAML(app_name=<entrypoint-service>) -> GetAppYAML(app_name=<failing-service-name>)
+        -> GetAppYAML(app_name=<related-downstream-service>)
+      - GetAppYAML(app_name=<entrypoint-service>) -> GetAppYAML(app_name=<failing-service-name>)
+      - GetAppYAML(app_name=<backing-datastore-service>) -> DescribeResource(resource_type=serviceaccount,
+        namespace=<application_namespace>, name=default)
+      - GetAppYAML(app_name=<failing-service-name>) -> GetAppYAML(app_name=<related-downstream-service>)
+      - GetAppYAML(app_name=<failing-service-name>) -> GetAppYAML(app_name=<related-downstream-service>)
+        -> GetAppYAML(app_name=<entrypoint-service>)
+      - GetAppYAML(app_name=<failing-service-name>) -> GetAppYAML(app_name=<related-downstream-service-1>)
+        -> GetAppYAML(app_name=<related-downstream-service-2>)
+      expected_evidence_output:
+      - deployment_image_tag
+      - healthy_service_tag
+      - image_pull_secrets_status
+      - incorrect_image_reference_confirmed
+      candidate_decision_made:
+      - condition: Deployment YAML contains the incorrect image tag and no cross‑service
+          comparison performed.
+        decision: incorrect_image_reference_confirmed
+        evidence_output:
+        - deployment_image_tag
+        - incorrect_image_reference_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-startup-case16_a4
+        - deepseek-v3.2-startup-case22_a4
+        - deepseek-v3.2-startup-case27_a3
+        - gemini-2.5-pro-startup-case15_a3
+        - gemini-2.5-pro-startup-case26_a3
+        - gemini-2.5-pro-startup-case27_a3
+        - deepseek-v3.2-startup-case24_a3
+        - deepseek-v3.2-startup-case25_a3
+      - condition: Deployment YAML shows same non‑existent image tag as failing pod
+          and no imagePullSecrets configured.
+        decision: incorrect_image_reference_confirmed, no pull secrets
+        evidence_output:
+        - deployment_image_tag_matches
+        - no_image_pull_secrets
+        source_atom_ids:
+        - deepseek-v3.2-startup-case22_a3
+        - deepseek-v3.2-startup-case23_a3
+      - condition: Deployment YAML confirms incorrect tag, and cross‑check with a
+          healthy service tag shows a discrepancy, confirming typo.
+        decision: incorrect_image_reference_confirmed
+        evidence_output:
+        - deployment_image_tag
+        - healthy_service_tag
+        - incorrect_image_reference_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-startup-case21_a3
+      - condition: Cross‑service comparison of image tags shows failing service uses
+          a different tag than running services, confirming typo without deployment
+          YAML check.
+        decision: incorrect_image_reference_confirmed
+        evidence_output:
+        - healthy_service_tags_list
+        - incorrect_image_reference_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-startup-case14_a3
+      - condition: Deployment YAML confirms incorrect tag, and inspection of service
+          account shows no missing image pull secrets, excluding alternative causes.
+        decision: incorrect_image_reference_confirmed, no missing secrets
+        evidence_output:
+        - deployment_image_tag
+        - image_pull_secrets_absent
+        - alternative_causes_excluded
+        - incorrect_image_reference_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-startup-case20_a3
+      - condition: Failing service image tag differs from tags of other running services,
+          confirming incorrect reference.
+        decision: confirmed_incorrect_image_reference
+        evidence_output:
+        - incorrect_image_reference_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-startup-case15_a3
+        - deepseek-v3.2-startup-case17_a3
+        - deepseek-v3.2-startup-case19_a3
+        - deepseek-v3.2-startup-case23_a4
+      quality: clean
+      quality_note: Merged from 17 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case22_a3
+      - deepseek-v3.2-startup-case23_a3
+      - deepseek-v3.2-startup-case16_a4
+      - deepseek-v3.2-startup-case22_a4
+      - deepseek-v3.2-startup-case27_a3
+      - gemini-2.5-pro-startup-case15_a3
+      - gemini-2.5-pro-startup-case26_a3
+      - gemini-2.5-pro-startup-case27_a3
+      - deepseek-v3.2-startup-case14_a3
+      - deepseek-v3.2-startup-case20_a3
+      - deepseek-v3.2-startup-case21_a3
+      - deepseek-v3.2-startup-case24_a3
+      - deepseek-v3.2-startup-case25_a3
+      - deepseek-v3.2-startup-case15_a3
+      - deepseek-v3.2-startup-case17_a3
+      - deepseek-v3.2-startup-case19_a3
+      - deepseek-v3.2-startup-case23_a4
+    - merged_id: m6
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Exclude alternative causes (missing image pull secrets, node
+        issues) to definitively confirm the incorrect image tag as the root cause.
+      merged_description: Check node health, namespace secrets, service account pull
+        secrets on the failing pod's node to exclude non‑typo causes.
+      when_to_load:
+        hard:
+        - a typo in the image tag is strongly suspected
+        - the failing pod is known
+        - pull secrets and node health have not been checked
+        - other pods on the same node run successfully
+        soft: []
+        negative:
+        - alternative causes already verified
+        - root cause already confirmed
+      precondition: An image tag typo is suspected; the failing pod runs on a node
+        with healthy pods; pull secrets and node health are unchecked.
+      primary_path: DescribeResource(resource_type=pod, name=<failing-pod-name>, namespace=<application_namespace>)
+        -> GetClusterConfiguration() -> GetResources(resource_type=secrets, namespace=<application_namespace>)
+        -> DescribeResource(resource_type=serviceaccount, name=<failing-service-name>,
+        namespace=<application_namespace>)
+      alternative_paths: []
+      expected_evidence_output:
+      - node_health
+      - namespace_secrets_exist
+      - service_account_pull_secrets
+      - alternative_causes_excluded
+      - incorrect_image_reference_confirmed
+      candidate_decision_made:
+      - condition: Healthy pod on same node has no imagePullSecrets; all cluster nodes
+          Ready; no secrets in namespace; ServiceAccount has no image pull secrets.
+        decision: root_cause=incorrect_image_reference (no alternative causes)
+        evidence_output:
+        - node_health_ok
+        - namespace_no_secrets
+        - service_account_no_pull_secrets
+        - alternative_causes_excluded
+        - incorrect_image_reference_confirmed
+        source_atom_ids:
+        - deepseek-v3.2-startup-case19_a4
+      quality: clean
+      quality_note: Merged from 1 clean atom.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case19_a4
+  missing_image_pull_secret:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate any failing pod in the namespace when a service disruption
+        is reported.
+      merged_description: List pods in the target namespace to find the unhealthy
+        pod.
+      when_to_load:
+        hard:
+        - service disruption or unreachability symptom is reported
+        - failing pod not yet localized
+        - pod health status in target namespace is unknown
+        soft:
+        - service availability disruption
+        - partial service unreachability
+        - HTTP 503 errors
+        negative:
+        - failing pod already identified
+        - pod health status already established
+      precondition: Service disruption reported and failing pod not yet identified.
+      primary_path: GetResources(resource_type=pods, namespace=<target-namespace>)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=<target-namespace>, output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<target-namespace>,
+        output_wide=true)
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=<target-namespace>)
+      - GetClusterConfiguration() -> GetResources(resource_type=pods, namespace=<target-namespace>)
+      - GetResources(namespace=<target-namespace>, resource_type=pods, output_wide=true)
+      expected_evidence_output:
+      - pod_list_with_status
+      - pod_health_status
+      - failing_pod_identified
+      - active_alerts
+      candidate_decision_made:
+      - condition: One pod is not Ready with ImagePullBackOff or ErrImagePull, all
+          other pods Running and Ready; alerts checked and no active anomalies.
+        decision: failing_pod_identified, image_pull_failure_indicated
+        evidence_output:
+        - failing_pod_identified
+        - pod_health_status
+        source_atom_ids:
+        - qwen3.5-plus-startup-case42_a1
+        - qwen3.5-plus-startup-case43_a1
+        - qwen3.5-plus-startup-case44_a1
+        - qwen3.5-plus-startup-case45_a1
+        - qwen3.5-plus-startup-case46_a1
+        - qwen3.5-plus-startup-case47_a1
+        - qwen3.5-plus-startup-case48_a1
+        - qwen3.5-plus-startup-case49_a1
+        - qwen3.5-plus-startup-case50_a1
+        - gpt-5-ca-startup-case42_a1
+        - gpt-5-ca-startup-case43_a1
+        - gpt-5-ca-startup-case44_a1
+        - gpt-5-ca-startup-case45_a1
+        - gpt-5-ca-startup-case46_a1
+        - gpt-5-ca-startup-case47_a1
+        - gpt-5-ca-startup-case48_a1
+        - gpt-5-ca-startup-case49_a1
+        - gpt-5-ca-startup-case50_a1
+        - deepseek-v3.2-startup-case42_a1
+        - deepseek-v3.2-startup-case43_a1
+        - deepseek-v3.2-startup-case44_a1
+        - deepseek-v3.2-startup-case45_a1
+        - deepseek-v3.2-startup-case46_a1
+        - deepseek-v3.2-startup-case47_a1
+        - deepseek-v3.2-startup-case48_a1
+        - deepseek-v3.2-startup-case49_a1
+        - deepseek-v3.2-startup-case50_a1
+        - gemini-2.5-pro-startup-case42_a1
+        - gemini-2.5-pro-startup-case43_a1
+        - gemini-2.5-pro-startup-case45_a1
+        - gemini-2.5-pro-startup-case46_a1
+        - gemini-2.5-pro-startup-case47_a1
+        - gemini-2.5-pro-startup-case48_a1
+        - gemini-2.5-pro-startup-case49_a1
+        - gemini-2.5-pro-startup-case50_a1
+      quality: clean
+      quality_note: Merged from 35 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case42_a1
+      - qwen3.5-plus-startup-case43_a1
+      - qwen3.5-plus-startup-case44_a1
+      - qwen3.5-plus-startup-case45_a1
+      - qwen3.5-plus-startup-case46_a1
+      - qwen3.5-plus-startup-case47_a1
+      - qwen3.5-plus-startup-case48_a1
+      - qwen3.5-plus-startup-case49_a1
+      - qwen3.5-plus-startup-case50_a1
+      - gpt-5-ca-startup-case42_a1
+      - gpt-5-ca-startup-case43_a1
+      - gpt-5-ca-startup-case44_a1
+      - gpt-5-ca-startup-case45_a1
+      - gpt-5-ca-startup-case46_a1
+      - gpt-5-ca-startup-case47_a1
+      - gpt-5-ca-startup-case48_a1
+      - gpt-5-ca-startup-case49_a1
+      - gpt-5-ca-startup-case50_a1
+      - deepseek-v3.2-startup-case42_a1
+      - deepseek-v3.2-startup-case43_a1
+      - deepseek-v3.2-startup-case44_a1
+      - deepseek-v3.2-startup-case45_a1
+      - deepseek-v3.2-startup-case46_a1
+      - deepseek-v3.2-startup-case47_a1
+      - deepseek-v3.2-startup-case48_a1
+      - deepseek-v3.2-startup-case49_a1
+      - deepseek-v3.2-startup-case50_a1
+      - gemini-2.5-pro-startup-case42_a1
+      - gemini-2.5-pro-startup-case43_a1
+      - gemini-2.5-pro-startup-case45_a1
+      - gemini-2.5-pro-startup-case46_a1
+      - gemini-2.5-pro-startup-case47_a1
+      - gemini-2.5-pro-startup-case48_a1
+      - gemini-2.5-pro-startup-case49_a1
+      - gemini-2.5-pro-startup-case50_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify image pull failure reason from failing pod events
+        to determine if registry authorization failure is present.
+      merged_description: Retrieve pod events to identify image pull error messages
+        indicating authorization failure.
+      when_to_load:
+        hard:
+        - failing pod has been identified
+        - pod status is ImagePullBackOff or ErrImagePull
+        - image pull failure reason is unknown
+        soft:
+        - no active alerts
+        - other pods are healthy and running
+        - cluster nodes healthy
+        negative:
+        - image pull failure reason already classified
+        - pod is Running and Ready
+      precondition: A failing pod with unknown image pull failure reason is identified.
+      primary_path: DescribeResource(resource_type=pod, name=<failing-pod-name>, namespace=<target-namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=<failing-pod-name>, namespace=<target-namespace>)
+        -> GetAppYAML(app_name=<failing-service-name>)
+      expected_evidence_output:
+      - image_pull_error_message
+      - registry_authorization_failure
+      - need_pull_secret_config_check
+      - pod_events
+      candidate_decision_made:
+      - condition: Pod events show 403 Forbidden, anonymous token failure, or authorization
+          denial.
+        decision: image_pull_failure_reason=registry_authorization_failure
+        evidence_output:
+        - registry_authorization_failure
+        - image_pull_error_message
+        - need_pull_secret_config_check
+        - pod_events
+        source_atom_ids:
+        - qwen3.5-plus-startup-case42_a2
+        - qwen3.5-plus-startup-case43_a2
+        - qwen3.5-plus-startup-case44_a2
+        - qwen3.5-plus-startup-case45_a2
+        - qwen3.5-plus-startup-case46_a2
+        - qwen3.5-plus-startup-case47_a3
+        - qwen3.5-plus-startup-case48_a2
+        - qwen3.5-plus-startup-case49_a2
+        - qwen3.5-plus-startup-case50_a2
+        - gpt-5-ca-startup-case42_a2
+        - gpt-5-ca-startup-case43_a2
+        - gpt-5-ca-startup-case44_a2
+        - gpt-5-ca-startup-case45_a2
+        - gpt-5-ca-startup-case46_a2
+        - gpt-5-ca-startup-case47_a2
+        - gpt-5-ca-startup-case48_a2
+        - gpt-5-ca-startup-case49_a2
+        - gpt-5-ca-startup-case50_a2
+        - deepseek-v3.2-startup-case42_a2
+        - deepseek-v3.2-startup-case43_a2
+        - deepseek-v3.2-startup-case44_a2
+        - deepseek-v3.2-startup-case45_a2
+        - deepseek-v3.2-startup-case46_a2
+        - deepseek-v3.2-startup-case47_a2
+        - deepseek-v3.2-startup-case48_a2
+        - deepseek-v3.2-startup-case49_a2
+        - deepseek-v3.2-startup-case50_a2
+        - gemini-2.5-pro-startup-case42_a2
+        - gemini-2.5-pro-startup-case43_a2
+        - gemini-2.5-pro-startup-case45_a2
+        - gemini-2.5-pro-startup-case46_a2
+        - gemini-2.5-pro-startup-case47_a2
+        - gemini-2.5-pro-startup-case48_a2
+        - gemini-2.5-pro-startup-case49_a2
+        - gemini-2.5-pro-startup-case50_a2
+      quality: clean
+      quality_note: Merged from 35 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case42_a2
+      - qwen3.5-plus-startup-case43_a2
+      - qwen3.5-plus-startup-case44_a2
+      - qwen3.5-plus-startup-case45_a2
+      - qwen3.5-plus-startup-case46_a2
+      - qwen3.5-plus-startup-case47_a3
+      - qwen3.5-plus-startup-case48_a2
+      - qwen3.5-plus-startup-case49_a2
+      - qwen3.5-plus-startup-case50_a2
+      - gpt-5-ca-startup-case42_a2
+      - gpt-5-ca-startup-case43_a2
+      - gpt-5-ca-startup-case44_a2
+      - gpt-5-ca-startup-case45_a2
+      - gpt-5-ca-startup-case46_a2
+      - gpt-5-ca-startup-case47_a2
+      - gpt-5-ca-startup-case48_a2
+      - gpt-5-ca-startup-case49_a2
+      - gpt-5-ca-startup-case50_a2
+      - deepseek-v3.2-startup-case42_a2
+      - deepseek-v3.2-startup-case43_a2
+      - deepseek-v3.2-startup-case44_a2
+      - deepseek-v3.2-startup-case45_a2
+      - deepseek-v3.2-startup-case46_a2
+      - deepseek-v3.2-startup-case47_a2
+      - deepseek-v3.2-startup-case48_a2
+      - deepseek-v3.2-startup-case49_a2
+      - deepseek-v3.2-startup-case50_a2
+      - gemini-2.5-pro-startup-case42_a2
+      - gemini-2.5-pro-startup-case43_a2
+      - gemini-2.5-pro-startup-case45_a2
+      - gemini-2.5-pro-startup-case46_a2
+      - gemini-2.5-pro-startup-case47_a2
+      - gemini-2.5-pro-startup-case48_a2
+      - gemini-2.5-pro-startup-case49_a2
+      - gemini-2.5-pro-startup-case50_a2
+    - merged_id: m3
+      action_verb: compare
+      atom_type: classifier
+      diagnostic_intent: Determine if the failing pod's image registry is unique compared
+        to other running services, and whether they have imagePullSecrets, to isolate
+        missing pull secret as the root cause.
+      merged_description: Retrieve deployment YAMLs or describe pods of other services
+        to compare image registries and imagePullSecrets.
+      when_to_load:
+        hard:
+        - a pod is failing with an image pull error (e.g., ErrImagePull) and the reason
+          is registry authentication failure (e.g., 403)
+        - failing pod's image registry is known
+        - the failing pod has been identified
+        soft:
+        - other services are reported as running
+        - service availability disruption
+        negative:
+        - root cause already confirmed as missing imagePullSecrets at cluster‑wide
+          level
+      precondition: A pod fails with registry authentication error and its image registry
+        is known; compare with other services.
+      primary_path: GetAppYAML(app_name=<entrypoint-service>) -> GetAppYAML(app_name=<failing-service>)
+        -> GetAppYAML(app_name=<other-service-1>) -> GetAppYAML(app_name=<other-service-2>)
+      alternative_paths:
+      - GetAppYAML(app_name=<failing-service>) -> GetAppYAML(app_name=<other-service>)
+        -> GetAppYAML(app_name=<other-service>) -> GetResources(resource_type=deployments,
+        namespace=<target-namespace>, output_wide=true)
+      - GetAppYAML(app_name=<entrypoint-service>) -> GetAppYAML(app_name=<failing-service>)
+      - GetAppYAML(app_name=<entrypoint-service>) -> GetAppYAML(app_name=<other-service>)
+        -> GetAppYAML(app_name=<failing-service>) -> DescribeResource(resource_type=pod,
+        name=<failing-pod-name>, namespace=<target-namespace>)
+      - DescribeResource(resource_type=pod, name=<failing-pod-name>, namespace=<target-namespace>)
+        -> GetAppYAML(app_name=<other-service>)
+      expected_evidence_output:
+      - other_service_image_registries
+      - image_pull_secrets_in_other_services
+      - registry_usage_difference_indicator
+      candidate_decision_made:
+      - condition: All inspected other services use a different image registry (e.g.,
+          us-central1-docker.pkg.dev) and also lack imagePullSecrets, but are running
+          successfully.
+        decision: missing_image_pull_secret_is_likely_root_cause
+        evidence_output:
+        - registry_usage_difference_confirmed
+        - no_image_pull_secrets_in_other_services
+        source_atom_ids:
+        - deepseek-v3.2-startup-case43_a4
+        - deepseek-v3.2-startup-case46_a4
+        - deepseek-v3.2-startup-case47_a4
+        - deepseek-v3.2-startup-case48_a4
+        - deepseek-v3.2-startup-case50_a3
+      quality: clean
+      quality_note: Merged from 5 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case43_a4
+      - deepseek-v3.2-startup-case46_a4
+      - deepseek-v3.2-startup-case47_a4
+      - deepseek-v3.2-startup-case48_a4
+      - deepseek-v3.2-startup-case50_a3
+    - merged_id: m4
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether the deployment lacks imagePullSecrets configuration
+        given registry authorization failure.
+      merged_description: Retrieve the deployment YAML and inspect for imagePullSecrets.
+      when_to_load:
+        hard:
+        - image pull authorization failure (e.g., 403 Forbidden) observed
+        - failing pod identified
+        - deployment imagePullSecrets status unknown
+        soft:
+        - pod is in ErrImagePull or ImagePullBackOff
+        - pod uses private registry image
+        - pull failure reason suggests authorization
+        - pod event 403 Forbidden
+        negative:
+        - deployment image pull secrets already checked
+        - pod is Running and Ready
+        - image pull failure reason is not authorization failure
+      precondition: Registry authorization failure detected and deployment pull secrets
+        configuration not yet checked.
+      primary_path: GetAppYAML(app_name=<failing-service>)
+      alternative_paths:
+      - GetAppYAML(app_name=<other-service>) -> GetAppYAML(app_name=<failing-service>)
+      - GetAppYAML(app_name=<failing-service>) -> DescribeResource(resource_type=serviceaccount,
+        name=<failing-service>, namespace=<target-namespace>) -> DescribeResource(resource_type=serviceaccount,
+        name=default, namespace=<target-namespace>)
+      expected_evidence_output:
+      - deployment_yaml
+      - image_pull_secrets_presence
+      - image_reference
+      - missing_image_pull_secret_indicator
+      - image_registry_requirement
+      candidate_decision_made:
+      - condition: Deployment YAML lacks imagePullSecrets and image references a private
+          registry requiring authentication (e.g., ghcr.io).
+        decision: root_cause=missing_image_pull_secret confirmed
+        evidence_output:
+        - missing_image_pull_secret_indicator
+        - deployment_lacks_imagePullSecrets
+        - private_registry_image
+        source_atom_ids:
+        - qwen3.5-plus-startup-case47_a2
+        - gemini-2.5-pro-startup-case46_a3
+      - condition: Deployment YAML does not contain imagePullSecrets field.
+        decision: missing_image_pull_secret confirmed
+        evidence_output:
+        - missing_image_pull_secret_indicator
+        - deployment_lacks_imagePullSecrets
+        source_atom_ids:
+        - deepseek-v3.2-startup-case42_a3
+        - deepseek-v3.2-startup-case44_a3
+        - deepseek-v3.2-startup-case45_a3
+        - deepseek-v3.2-startup-case47_a3
+        - deepseek-v3.2-startup-case48_a3
+        - gpt-5-ca-startup-case43_a3
+        - gemini-2.5-pro-startup-case43_a3
+        - gemini-2.5-pro-startup-case50_a3
+      quality: clean
+      quality_note: Merged from 10 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case47_a2
+      - deepseek-v3.2-startup-case42_a3
+      - deepseek-v3.2-startup-case44_a3
+      - deepseek-v3.2-startup-case45_a3
+      - deepseek-v3.2-startup-case47_a3
+      - deepseek-v3.2-startup-case48_a3
+      - gpt-5-ca-startup-case43_a3
+      - gemini-2.5-pro-startup-case43_a3
+      - gemini-2.5-pro-startup-case50_a3
+      - gemini-2.5-pro-startup-case46_a3
+    - merged_id: m5
+      action_verb: verify
+      atom_type: confirmation
+      diagnostic_intent: Verify existence and binding of image pull secrets after
+        deployment lacks imagePullSecrets.
+      merged_description: List secrets in namespace, inspect service accounts, and
+        compare other deployments to confirm missing image pull secret.
+      when_to_load:
+        hard:
+        - failing pod identified with image pull failure
+        - deployment lacks imagePullSecrets
+        - image pull secret existence or namespace secrets unknown
+        soft:
+        - failing service uses private registry (e.g., ghcr.io)
+        - image pull error is 403 Forbidden
+        - registry requires authentication
+        - a dockerconfigjson secret exists in namespace
+        - no secrets exist in namespace
+        - other services might use different registry
+        negative:
+        - image pull secret already confirmed and bound
+        - pod is running and Ready
+        - root cause already confirmed
+      precondition: Deployment lacks imagePullSecrets; verify absence of secrets in
+        namespace and service accounts to confirm root cause.
+      primary_path: GetResources(resource_type=secrets, namespace=<target-namespace>)
+      alternative_paths:
+      - DescribeResource(resource_type=serviceaccount, name=<failing-service>, namespace=<target-namespace>)
+      - GetResources(resource_type=secrets, namespace=<target-namespace>) -> DescribeResource(resource_type=serviceaccount,
+        name=<failing-service>, namespace=<target-namespace>) -> DescribeResource(resource_type=serviceaccount,
+        name=default, namespace=<target-namespace>) -> DescribeResource(resource_type=secret,
+        name=<secret-name>, namespace=<target-namespace>)
+      - GetAppYAML(app_name=<entrypoint-service>) -> GetAppYAML(app_name=<other-service>)
+        -> GetResources(resource_type=secrets, namespace=<target-namespace>)
+      - GetResources(resource_type=secrets, namespace=<target-namespace>) -> GetResources(resource_type=serviceaccounts,
+        namespace=<target-namespace>, name=default, output_wide=true)
+      - GetResources(resource_type=serviceaccounts, namespace=<target-namespace>,
+        name=<failing-service>, output_wide=true)
+      - GetResources(resource_type=secrets, namespace=<target-namespace>) -> DescribeResource(resource_type=serviceaccount,
+        name=default, namespace=<target-namespace>)
+      - DescribeResource(resource_type=serviceaccount, name=<failing-service>, namespace=<target-namespace>)
+        -> GetResources(resource_type=serviceaccount, namespace=<target-namespace>)
+        -> GetResources(resource_type=secrets, namespace=<target-namespace>)
+      - GetAppYAML(app_name=<other-service>) -> GetAppYAML(app_name=<other-service>)
+        -> GetAppYAML(app_name=<other-service>)
+      expected_evidence_output:
+      - namespace_secrets_status
+      - service_account_image_pull_secrets
+      - namespace_secrets_list_empty
+      - other_deployments_registry_usage
+      - image_pull_secret_found
+      - default_service_account_image_pull_secrets
+      - pod_service_account_image_pull_secrets
+      candidate_decision_made:
+      - condition: No image pull secrets exist in the namespace and no service account
+          has imagePullSecrets attached.
+        decision: root_cause=missing_image_pull_secret
+        evidence_output:
+        - namespace_secrets_list_empty
+        - service_account_no_pull_secrets
+        source_atom_ids:
+        - deepseek-v3.2-startup-case43_a5
+        - deepseek-v3.2-startup-case47_a5
+        - deepseek-v3.2-startup-case42_a5
+        - deepseek-v3.2-startup-case45_a5
+        - deepseek-v3.2-startup-case47_a9
+        - deepseek-v3.2-startup-case50_a5
+        - deepseek-v3.2-startup-case48_a5
+        - deepseek-v3.2-startup-case49_a3
+        - deepseek-v3.2-startup-case50_a4
+      - condition: A dockerconfigjson secret exists in the namespace but is not attached
+          to the service account used by failing pod.
+        decision: image_pull_secret_exists_but_not_bound
+        evidence_output:
+        - pull_secret_exists_unbound
+        - service_account_no_pull_secrets
+        source_atom_ids:
+        - deepseek-v3.2-startup-case44_a4
+        - deepseek-v3.2-startup-case42_a4
+      quality: clean
+      quality_note: Merged from 11 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case42_a4
+      - deepseek-v3.2-startup-case42_a5
+      - deepseek-v3.2-startup-case43_a5
+      - deepseek-v3.2-startup-case44_a4
+      - deepseek-v3.2-startup-case45_a5
+      - deepseek-v3.2-startup-case47_a5
+      - deepseek-v3.2-startup-case47_a9
+      - deepseek-v3.2-startup-case48_a5
+      - deepseek-v3.2-startup-case49_a3
+      - deepseek-v3.2-startup-case50_a4
+      - deepseek-v3.2-startup-case50_a5
+    - merged_id: m6
+      action_verb: verify
+      atom_type: exclusion
+      diagnostic_intent: Exclude node-level infrastructure issues (containerd, node
+        health) as cause of image pull failure.
+      merged_description: Check node conditions and containerd service status on the
+        node hosting the failing pod.
+      when_to_load:
+        hard:
+        - failing pod identified with image pull failure
+        - node hosting failing pod identified
+        - node-level health or container runtime status not verified
+        soft:
+        - image pull error indicates infrastructure issue
+        - suspected registry authentication issue
+        - other pods on same node are running
+        negative:
+        - node health already confirmed healthy
+        - pull secret issue already confirmed
+      precondition: A failing pod is on a node, and node-level health has not been
+        verified.
+      primary_path: CheckNodeServiceStatus(node_name=<failing-node-name>, service_name=containerd)
+      alternative_paths:
+      - DescribeResource(resource_type=node, name=<node-name>)
+      expected_evidence_output:
+      - node_conditions
+      - node_containerd_status
+      - container_runtime_status
+      - node_network_status
+      candidate_decision_made:
+      - condition: Node is Ready, containerd is active and running, and network is
+          healthy.
+        decision: node_infrastructure_healthy, not cause of image pull failure
+        evidence_output:
+        - node_healthy
+        - containerd_running
+        - network_ok
+        source_atom_ids:
+        - deepseek-v3.2-startup-case43_a3
+        - deepseek-v3.2-startup-case46_a5
+        - deepseek-v3.2-startup-case48_a6
+      quality: clean
+      quality_note: Merged from 3 clean atoms.
+      source_atom_ids:
+      - deepseek-v3.2-startup-case43_a3
+      - deepseek-v3.2-startup-case46_a5
+      - deepseek-v3.2-startup-case48_a6
+  volume_mount_permission_denied:
+    merged_atoms:
+    - merged_id: m1
+      action_verb: locate
+      atom_type: discovery
+      diagnostic_intent: Locate the failing pod behind partial service unreachability.
+      merged_description: Check cluster nodes, alerts, and list pods in the affected
+        namespace to identify any failing pod.
+      when_to_load:
+        hard:
+        - partial service unreachability reported
+        - failing pod not yet identified
+        soft:
+        - cluster nodes are healthy
+        - no active alerts
+        - no baseline cluster health evidence collected
+        negative:
+        - failing pod already identified
+        - root cause already confirmed
+        - all pods are Running and Ready
+      precondition: Partial service unreachability reported; no failing pod identified
+        yet.
+      primary_path: GetResources(resource_type=pods, namespace=the affected namespace)
+      alternative_paths:
+      - GetResources(resource_type=pods, namespace=the affected namespace, output_wide=true)
+      - GetClusterConfiguration() -> GetAlerts()
+      - GetAlerts() -> GetResources(resource_type=pods, namespace=the affected namespace)
+      - GetResources(namespace=the affected namespace, resource_type=pods, output_wide=true)
+      expected_evidence_output:
+      - node_health_status
+      - active_alerts
+      - pod_status_summary
+      - failing_pod_identified
+      candidate_decision_made:
+      - condition: All nodes Ready, no active alerts, and all pods Running & Ready.
+        decision: no infrastructure or pod anomaly found; unreachability cause unknown
+        evidence_output:
+        - node_health_normal
+        - no_active_alerts
+        - pod_health_normal
+        source_atom_ids:
+        - deepseek-v3.2-startup-case60_a1
+      - condition: One pod is in CrashLoopBackOff while others are Running.
+        decision: failing_pod_identified, status=CrashLoopBackOff
+        evidence_output:
+        - failing_pod_identified
+        - pod_status_CrashLoopBackOff
+        source_atom_ids:
+        - qwen3.5-plus-startup-case60_a1
+        - qwen3.5-plus-startup-case61_a1
+        - gpt-5-ca-startup-case61_a1
+        - deepseek-v3.2-startup-case60_a2
+        - deepseek-v3.2-startup-case61_a1
+        - gemini-2.5-pro-startup-case60_a1
+        - gemini-2.5-pro-startup-case61_a1
+      quality: clean
+      quality_note: Merged from 8 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case60_a1
+      - qwen3.5-plus-startup-case61_a1
+      - gpt-5-ca-startup-case61_a1
+      - deepseek-v3.2-startup-case60_a2
+      - deepseek-v3.2-startup-case61_a1
+      - deepseek-v3.2-startup-case60_a1
+      - gemini-2.5-pro-startup-case60_a1
+      - gemini-2.5-pro-startup-case61_a1
+    - merged_id: m2
+      action_verb: inspect
+      atom_type: classifier
+      diagnostic_intent: Classify the crash reason of the failing pod by inspecting
+        configuration, events, and logs.
+      merged_description: Describe the crashed pod for exit code, volume mounts, events;
+        then fetch logs for error.
+      when_to_load:
+        hard:
+        - failing pod with CrashLoopBackOff has been identified
+        - crash reason is unknown
+        soft:
+        - other pods are healthy
+        - service disruptions present
+        negative:
+        - crash reason already classified
+        - pod is Running and Ready
+      precondition: A pod is in CrashLoopBackOff, reason unknown.
+      primary_path: DescribeResource(resource_type=pod, name=the crashed datastore
+        pod, namespace=the affected namespace)
+      alternative_paths:
+      - DescribeResource(resource_type=pod, name=the latest crashed pod of the backing
+        datastore service, namespace=the affected namespace) -> GetRecentLogs(namespace=the
+        affected namespace, service_name=the backing datastore service)
+      - DescribeResource(resource_type=pod, namespace=the affected namespace, name=the
+        crashed datastore pod)
+      - DescribeResource(resource_type=pod, name=the crashed pod of the backing datastore
+        service, namespace=the affected namespace)
+      expected_evidence_output:
+      - pod_exit_code
+      - volume_mount_details
+      - pod_events
+      - crash_log_message
+      candidate_decision_made:
+      - condition: Pod description shows hostPath volume and exit code 1, but no specific
+          error in events.
+        decision: crash_reason=undetermined; suspect volume issue; proceed to inspect
+          logs
+        evidence_output:
+        - pod_exit_code
+        - volume_mount_details
+        - pod_events
+        source_atom_ids:
+        - qwen3.5-plus-startup-case61_a2
+        - gpt-5-ca-startup-case61_a2
+        - deepseek-v3.2-startup-case61_a2
+        - gemini-2.5-pro-startup-case60_a2
+        - gemini-2.5-pro-startup-case61_a2
+      - condition: Container logs show 'Permission denied' on RDB file with hostPath
+          volume.
+        decision: crash_reason=volume_mount_permission_denied
+        evidence_output:
+        - pod_exit_code
+        - volume_mount_details
+        - pod_events
+        - crash_log_message
+        source_atom_ids:
+        - qwen3.5-plus-startup-case60_a2
+        - deepseek-v3.2-startup-case60_a3
+      quality: clean
+      quality_note: Merged from 7 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case60_a2
+      - qwen3.5-plus-startup-case61_a2
+      - gpt-5-ca-startup-case61_a2
+      - deepseek-v3.2-startup-case60_a3
+      - deepseek-v3.2-startup-case61_a2
+      - gemini-2.5-pro-startup-case60_a2
+      - gemini-2.5-pro-startup-case61_a2
+    - merged_id: m3
+      action_verb: confirm
+      atom_type: confirmation
+      diagnostic_intent: Confirm whether container logs contain a permission denied
+        error on the mounted volume that explains the pod crash.
+      merged_description: Retrieve container logs of the backing datastore service
+        to check for permission denied error; optionally fetch deployment security
+        context.
+      when_to_load:
+        hard:
+        - failing pod with HostPath volume mount identified
+        - pod is crashing (CrashLoopBackOff)
+        - container logs not yet retrieved
+        soft: []
+        negative:
+        - container logs already retrieved and error confirmed
+        - pod is Running/Ready
+      precondition: A crashing pod with a HostPath volume mount is known; container
+        logs not inspected.
+      primary_path: GetRecentLogs(namespace=the affected namespace, service_name=the
+        backing datastore service)
+      alternative_paths:
+      - GetRecentLogs(namespace=the affected namespace, service_name=the backing datastore
+        service) -> GetAppYAML(app_name=the backing datastore service)
+      expected_evidence_output:
+      - container_error_log
+      - permission_denied_confirmed
+      - volume_permission_denied_error
+      - security_context_uid
+      candidate_decision_made:
+      - condition: 'Logs show ''Fatal error: can''''t open the RDB file dump.rdb for
+          reading: Permission denied'' (without inspecting deployment security context).'
+        decision: root_cause_confirmed=volume_mount_permission_denied
+        evidence_output:
+        - fatal_permission_error_on_rdb_file
+        source_atom_ids:
+        - qwen3.5-plus-startup-case61_a3
+        - gpt-5-ca-startup-case61_a3
+        - gemini-2.5-pro-startup-case60_a3
+        - gemini-2.5-pro-startup-case61_a3
+      - condition: Container logs show permission denied error, and deployment security
+          context reveals runAsUser 999, confirming volume permission denied.
+        decision: root_cause_confirmed=volume_mount_permission_denied
+        evidence_output:
+        - fatal_permission_error_on_rdb_file
+        - security_context_uid
+        source_atom_ids:
+        - deepseek-v3.2-startup-case61_a3
+      quality: clean
+      quality_note: Merged from 5 clean atoms.
+      source_atom_ids:
+      - qwen3.5-plus-startup-case61_a3
+      - gpt-5-ca-startup-case61_a3
+      - gemini-2.5-pro-startup-case60_a3
+      - gemini-2.5-pro-startup-case61_a3
+      - deepseek-v3.2-startup-case61_a3

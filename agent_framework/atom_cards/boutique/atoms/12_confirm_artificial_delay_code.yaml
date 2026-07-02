@@ -1,0 +1,18 @@
+atom_id: codedefect.confirm_artificial_delay_code
+name: confirm_artificial_delay_code
+intent: 'Confirm code_artificial_delay only when an explicit delay operation is active with a meaningful
+  non-zero duration on the failing execution path. A dormant, zero-valued, or unreachable delay hook is
+  insufficient. Active spin or busy-wait code remains code_busy_loop even if a sleep expression also exists.
+
+  '
+core_action: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=main.go)
+optional_actions:
+- ListCodeFiles(app_name=<service_name>)
+- GetSourceCode(app_name=<service_name>, file_path=main.go)
+- ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+expected_evidence:
+- source_file_list
+- target_source_file
+- artificial_delay_present
+- non_delay_code_pattern
+- root_cause_confirmed

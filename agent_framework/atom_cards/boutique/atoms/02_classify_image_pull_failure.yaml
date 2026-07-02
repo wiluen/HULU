@@ -1,0 +1,12 @@
+atom_id: startup.classify_image_pull_failure
+name: classify_image_pull_failure
+intent: Classify the image pull failure reason from failing pod events by extracting pull error messages
+  and distinguishing between DNS failure, incorrect image reference, and registry authorization failure.
+core_action: DescribeResource(resource_type=pod, name=<failing_pod_name>, namespace=<application_namespace>)
+optional_actions:
+- DescribeResource(resource_type=pod, namespace=<application_namespace>, name=<failing_pod_name>)
+- DescribeResource(resource_type=pod, name=<failing_pod_name>, namespace=<application_namespace>) -> GetAppYAML(app_name=<failing_service_name>)
+- GetAppYAML(app_name=<failing_service_name>)
+expected_evidence:
+- image_pull_error_message
+- pull_failure_reason

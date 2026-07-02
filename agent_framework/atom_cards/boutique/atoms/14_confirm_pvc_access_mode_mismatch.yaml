@@ -1,0 +1,11 @@
+atom_id: scheduling.confirm_pvc_access_mode_mismatch
+name: confirm_pvc_access_mode_mismatch
+intent: Compare the PVC's requested access mode and capacity with available PersistentVolumes to verify
+  the binding mismatch.
+core_action: GetResources(resource_type=persistentvolumes) -> GetAppYAML(app_name=<failing_service_name>)
+  -> GetResources(resource_type=storageclasses)
+optional_actions: []
+expected_evidence:
+- pv_access_mode
+- pvc_access_mode
+- access_mode_mismatch_confirmed

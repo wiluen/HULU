@@ -1,0 +1,21 @@
+atom_id: service.confirm_pod_dns_misconfiguration
+name: confirm_pod_dns_misconfiguration
+intent: 'Confirm pod-local DNS misconfiguration by inspecting the failing workload YAML for dnsPolicy
+  and custom nameserver configuration after DNS errors are observed, including cases where the
+  misconfiguration causes repeated service restarts or partial readiness.
+
+  '
+core_action: GetAppYAML(app_name=<failing_service>)
+optional_actions:
+- GetResources(resource_type=deployments, namespace=<namespace>, name=<failing_workload>, output_yaml=true)
+- DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+expected_evidence:
+- deployment_dns_config
+- dns_policy
+- custom_nameserver_configured
+- pod_dns_policy_none
+- unreachable_nameserver
+- dns_failure_causes_service_restart
+- root_cause_service_dns_resolution_failure
+- root_cause_confirmation
+- root_cause_confirmed

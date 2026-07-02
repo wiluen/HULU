@@ -1,0 +1,35 @@
+atom_id: service.confirm_service_target_port_mapping
+name: confirm_service_target_port_mapping
+intent: Compare the Service targetPort with the container's listening port to confirm a port mapping mismatch.
+core_action: GetAppYAML(app_name=suspected_downstream_service)
+optional_actions:
+- GetAppYAML(app_name=suspected_downstream_service)
+- DescribeResource(resource_type=pod, name=suspected_downstream_service-78c5996648-g98k2, namespace=<application_namespace>)
+  -> GetAppYAML(app_name=suspected_downstream_service)
+- DescribeResource(resource_type=pod, name=<failing_service_name>-68db7b6f97-szfvx, namespace=<application_namespace>)
+  -> DescribeResource(resource_type=service, name=<failing_service_name>, namespace=<application_namespace>)
+- DescribeResource(resource_type=service, name=suspected_downstream_service, namespace=<application_namespace>)
+  -> GetAppYAML(app_name=suspected_downstream_service) -> GetAppYAML(app_name=suspected_downstream_service)
+- CheckServiceConnectivity(service_name=suspected_downstream_service, port=50051, namespace=<application_namespace>)
+  -> GetAppYAML(app_name=suspected_downstream_service)
+- DescribeResource(resource_type=service, name=suspected_downstream_service, namespace=<application_namespace>)
+  -> GetAppYAML(app_name=suspected_downstream_service)
+- DescribeResource(resource_type=service, name=suspected_downstream_service, namespace=<application_namespace>)
+  -> DescribeResource(resource_type=pod, name=suspected_downstream_service-75686c9564-5cfsh, namespace=<application_namespace>)
+- DescribeResource(resource_type=service, name=suspected_downstream_service, namespace=<application_namespace>)
+- DescribeResource(resource_type=pod, name=suspected_downstream_service-567f888bb-5jjhb, namespace=<application_namespace>)
+  -> GetAppYAML(app_name=suspected_downstream_service)
+- DescribeResource(resource_type=service, name=suspected_downstream_service, namespace=<application_namespace>)
+  -> GetAppYAML(app_name=suspected_downstream_service) -> GetRecentLogs(namespace=<application_namespace>,
+  service_name=suspected_downstream_service) -> GetResources(resource_type=endpoints, namespace=<application_namespace>,
+  name=suspected_downstream_service)
+- GetAppYAML(app_name=suspected_downstream_service) -> GetResources(resource_type=pods, namespace=<application_namespace>,
+  label_selector=app=suspected_downstream_service)
+- DescribeResource(resource_type=service, name=<failing_service_name>, namespace=<application_namespace>)
+  -> GetResources(resource_type=endpoints, namespace=<application_namespace>, name=<failing_service_name>)
+expected_evidence:
+- container_port
+- container_port_name
+- service_targetPort
+- service_port
+- port_mismatch_verdict

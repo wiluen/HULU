@@ -1,0 +1,19 @@
+atom_id: runtime.confirm_mysql_port_mismatch
+name: confirm_mysql_port_mismatch
+intent: 'Confirm that the application-configured MySQL port differs from the actual MySQL Service
+  port, using Service YAML and optional connectivity checks.
+
+  '
+core_action: GetResources(resource_type=services, namespace=<namespace>, name=<mysql_service>, output_yaml=true)
+optional_actions:
+- GetResources(resource_type=services, namespace=<namespace>)
+- CheckServiceConnectivity(service_name=<mysql_service>, port=<actual_mysql_port>, namespace=<namespace>)
+- CheckServiceConnectivity(service_name=<mysql_service>, port=<configured_mysql_port>, namespace=<namespace>)
+- GetAppYAML(app_name=<affected_service>)
+expected_evidence:
+- actual_mysql_service_port
+- app_configured_db_port
+- configured_port_connectivity_failure
+- standard_port_connectivity_success
+- port_mismatch_confirmed
+- root_cause_confirmation

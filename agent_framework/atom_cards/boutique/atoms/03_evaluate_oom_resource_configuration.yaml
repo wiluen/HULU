@@ -1,0 +1,18 @@
+atom_id: shared.evaluate_oom_resource_configuration
+name: evaluate_oom_resource_configuration
+intent: 'Read the affected workload YAML once and decide whether an independently anomalous memory limit
+  explains the OOM or whether source-level behavior remains the leading branch. A finite limit plus OOMKilled
+  is not sufficient evidence of misconfiguration. When configuration is not explanatory, keep generic
+  allocation/retention and repeated or unbounded file reads as distinct competing source-code hypotheses.
+
+  '
+core_action: GetAppYAML(app_name=<failing_service>)
+optional_actions:
+- GetAppYAML(app_name=<service_name>)
+expected_evidence:
+- deployment_resource_limits
+- deployment_memory_limit
+- memory_limit_value
+- configuration_validity
+- resource_limit_independently_anomalous
+- resource_configuration_not_explanatory

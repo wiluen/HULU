@@ -1,0 +1,19 @@
+atom_id: shared.inspect_node_network_components
+name: inspect_node_network_components
+intent: 'Inspect kube-proxy and containerd health once on the localized suspect node to distinguish component
+  unavailability from component-healthy network delay or packet loss.
+
+  '
+core_action: 'CheckNodeServiceStatus(node_name=<node_name>, service_name=kube-proxy) -> CheckNodeServiceStatus(node_name=<node_name>,
+  service_name=containerd)
+
+  '
+optional_actions:
+- CheckNodeServiceStatus(node_name=<node_name>, service_name=kube-proxy)
+- CheckNodeServiceStatus(node_name=<node_name>, service_name=containerd)
+expected_evidence:
+- kube_proxy_status
+- containerd_status
+- node_network_component_status
+- kube_proxy_unavailable_supported
+- components_healthy_for_network_attribution

@@ -1,0 +1,1387 @@
+{
+  "case_identifier_format": "system/fault_type/case_id",
+  "description": "Clean release file for HULU agent evaluation. It preserves only test cases and root-cause test buckets; training cases are intentionally omitted.",
+  "splits": [
+    {
+      "symptom": "Replica Shortfall",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/admission/7",
+        "boutique/admission/8",
+        "boutique/admission/9",
+        "boutique/admission/10",
+        "boutique/admission/11",
+        "boutique/admission/17",
+        "boutique/admission/18",
+        "boutique/admission/19",
+        "boutique/admission/20",
+        "boutique/admission/21",
+        "boutique/admission/28",
+        "boutique/admission/29",
+        "boutique/admission/30",
+        "boutique/admission/31",
+        "boutique/admission/32",
+        "boutique/admission/39",
+        "boutique/admission/40",
+        "boutique/admission/41",
+        "boutique/admission/42",
+        "boutique/admission/43"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "namespace_cpu_quota_exceeded",
+          "train": [],
+          "test": [
+            "boutique/admission/17",
+            "boutique/admission/18",
+            "boutique/admission/19",
+            "boutique/admission/20",
+            "boutique/admission/21"
+          ]
+        },
+        {
+          "root_cause": "namespace_memory_quota_exceeded",
+          "train": [],
+          "test": [
+            "boutique/admission/28",
+            "boutique/admission/29",
+            "boutique/admission/30",
+            "boutique/admission/31",
+            "boutique/admission/32"
+          ]
+        },
+        {
+          "root_cause": "namespace_pod_quota_exceeded",
+          "train": [],
+          "test": [
+            "boutique/admission/39",
+            "boutique/admission/40",
+            "boutique/admission/41",
+            "boutique/admission/42",
+            "boutique/admission/43"
+          ]
+        },
+        {
+          "root_cause": "missing_service_account",
+          "train": [],
+          "test": [
+            "boutique/admission/7",
+            "boutique/admission/8",
+            "boutique/admission/9",
+            "boutique/admission/10",
+            "boutique/admission/11"
+          ]
+        },
+        {
+          "root_cause": "deployment_zero_replicas",
+          "train": [],
+          "test": []
+        }
+      ]
+    },
+    {
+      "symptom": "Replica Shortfall",
+      "system": "train-ticket",
+      "train": [],
+      "test": [
+        "trainticket/runtime/25",
+        "trainticket/runtime/26",
+        "trainticket/runtime/27",
+        "trainticket/runtime/28",
+        "trainticket/runtime/29",
+        "trainticket/runtime/30",
+        "trainticket/runtime/31",
+        "trainticket/runtime/32"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "namespace_cpu_quota_exceeded",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "namespace_memory_quota_exceeded",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "namespace_pod_quota_exceeded",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "missing_service_account",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "deployment_zero_replicas",
+          "train": [],
+          "test": [
+            "trainticket/runtime/25",
+            "trainticket/runtime/26",
+            "trainticket/runtime/27",
+            "trainticket/runtime/28",
+            "trainticket/runtime/29",
+            "trainticket/runtime/30",
+            "trainticket/runtime/31",
+            "trainticket/runtime/32"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Missing Expected Resource",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/admission/50",
+        "boutique/admission/51",
+        "boutique/admission/52",
+        "boutique/admission/53",
+        "boutique/admission/54"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "namespace_service_quota_exceeded",
+          "train": [],
+          "test": [
+            "boutique/admission/50",
+            "boutique/admission/51",
+            "boutique/admission/52",
+            "boutique/admission/53",
+            "boutique/admission/54"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Pod Pending",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/infrastructure/25",
+        "boutique/infrastructure/26",
+        "boutique/infrastructure/27",
+        "boutique/infrastructure/28",
+        "boutique/infrastructure/29",
+        "boutique/infrastructure/36",
+        "boutique/infrastructure/37",
+        "boutique/infrastructure/38",
+        "boutique/infrastructure/39",
+        "boutique/infrastructure/40",
+        "boutique/scheduling/9",
+        "boutique/scheduling/10",
+        "boutique/scheduling/11",
+        "boutique/scheduling/12",
+        "boutique/scheduling/13",
+        "boutique/scheduling/14",
+        "boutique/scheduling/15",
+        "boutique/scheduling/16",
+        "boutique/scheduling/26",
+        "boutique/scheduling/27",
+        "boutique/scheduling/28",
+        "boutique/scheduling/29",
+        "boutique/scheduling/30",
+        "boutique/scheduling/31",
+        "boutique/scheduling/32",
+        "boutique/scheduling/33",
+        "boutique/scheduling/34",
+        "boutique/scheduling/44",
+        "boutique/scheduling/45",
+        "boutique/scheduling/46",
+        "boutique/scheduling/47",
+        "boutique/scheduling/48",
+        "boutique/scheduling/49",
+        "boutique/scheduling/50",
+        "boutique/scheduling/51",
+        "boutique/scheduling/52",
+        "boutique/scheduling/68",
+        "boutique/scheduling/69",
+        "boutique/scheduling/70",
+        "boutique/scheduling/71",
+        "boutique/scheduling/72",
+        "boutique/scheduling/73",
+        "boutique/scheduling/74",
+        "boutique/scheduling/75",
+        "boutique/scheduling/76",
+        "boutique/scheduling/77",
+        "boutique/scheduling/78",
+        "boutique/scheduling/79",
+        "boutique/scheduling/96",
+        "boutique/scheduling/97",
+        "boutique/scheduling/98",
+        "boutique/scheduling/99",
+        "boutique/scheduling/100",
+        "boutique/scheduling/101",
+        "boutique/scheduling/102",
+        "boutique/scheduling/103",
+        "boutique/scheduling/104",
+        "boutique/scheduling/105",
+        "boutique/scheduling/106",
+        "boutique/scheduling/107",
+        "boutique/scheduling/108",
+        "boutique/scheduling/109",
+        "boutique/scheduling/110",
+        "boutique/scheduling/111",
+        "boutique/scheduling/120",
+        "boutique/scheduling/121",
+        "boutique/scheduling/122",
+        "boutique/scheduling/123",
+        "boutique/scheduling/124",
+        "boutique/scheduling/125",
+        "boutique/scheduling/126",
+        "boutique/scheduling/127",
+        "boutique/scheduling/153",
+        "boutique/scheduling/154",
+        "boutique/scheduling/155",
+        "boutique/scheduling/156",
+        "boutique/scheduling/157",
+        "boutique/scheduling/158",
+        "boutique/scheduling/159",
+        "boutique/scheduling/160",
+        "boutique/scheduling/161",
+        "boutique/scheduling/162",
+        "boutique/scheduling/163",
+        "boutique/scheduling/164",
+        "boutique/admission/57",
+        "boutique/admission/58"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "node_cordon_mismatch",
+          "train": [],
+          "test": [
+            "boutique/scheduling/9",
+            "boutique/scheduling/10",
+            "boutique/scheduling/11",
+            "boutique/scheduling/12",
+            "boutique/scheduling/13",
+            "boutique/scheduling/14",
+            "boutique/scheduling/15",
+            "boutique/scheduling/16"
+          ]
+        },
+        {
+          "root_cause": "node_affinity_mismatch",
+          "train": [],
+          "test": [
+            "boutique/scheduling/68",
+            "boutique/scheduling/69",
+            "boutique/scheduling/70",
+            "boutique/scheduling/71",
+            "boutique/scheduling/72",
+            "boutique/scheduling/73",
+            "boutique/scheduling/74",
+            "boutique/scheduling/75",
+            "boutique/scheduling/76",
+            "boutique/scheduling/77",
+            "boutique/scheduling/78",
+            "boutique/scheduling/79"
+          ]
+        },
+        {
+          "root_cause": "node_selector_mismatch",
+          "train": [],
+          "test": [
+            "boutique/scheduling/96",
+            "boutique/scheduling/97",
+            "boutique/scheduling/98",
+            "boutique/scheduling/99",
+            "boutique/scheduling/100",
+            "boutique/scheduling/101",
+            "boutique/scheduling/102",
+            "boutique/scheduling/103",
+            "boutique/scheduling/104",
+            "boutique/scheduling/105",
+            "boutique/scheduling/106",
+            "boutique/scheduling/107",
+            "boutique/scheduling/108",
+            "boutique/scheduling/109",
+            "boutique/scheduling/110",
+            "boutique/scheduling/111"
+          ]
+        },
+        {
+          "root_cause": "pod_anti_affinity_conflict",
+          "train": [],
+          "test": [
+            "boutique/scheduling/120",
+            "boutique/scheduling/121",
+            "boutique/scheduling/122",
+            "boutique/scheduling/123",
+            "boutique/scheduling/124",
+            "boutique/scheduling/125",
+            "boutique/scheduling/126",
+            "boutique/scheduling/127"
+          ]
+        },
+        {
+          "root_cause": "taint_toleration_mismatch",
+          "train": [],
+          "test": [
+            "boutique/scheduling/153",
+            "boutique/scheduling/154",
+            "boutique/scheduling/155",
+            "boutique/scheduling/156",
+            "boutique/scheduling/157",
+            "boutique/scheduling/158",
+            "boutique/scheduling/159",
+            "boutique/scheduling/160",
+            "boutique/scheduling/161",
+            "boutique/scheduling/162",
+            "boutique/scheduling/163",
+            "boutique/scheduling/164"
+          ]
+        },
+        {
+          "root_cause": "cpu_capacity_mismatch",
+          "train": [],
+          "test": [
+            "boutique/scheduling/26",
+            "boutique/scheduling/27",
+            "boutique/scheduling/28",
+            "boutique/scheduling/29",
+            "boutique/scheduling/30",
+            "boutique/scheduling/31",
+            "boutique/scheduling/32",
+            "boutique/scheduling/33",
+            "boutique/scheduling/34"
+          ]
+        },
+        {
+          "root_cause": "memory_capacity_mismatch",
+          "train": [],
+          "test": [
+            "boutique/scheduling/44",
+            "boutique/scheduling/45",
+            "boutique/scheduling/46",
+            "boutique/scheduling/47",
+            "boutique/scheduling/48",
+            "boutique/scheduling/49",
+            "boutique/scheduling/50",
+            "boutique/scheduling/51",
+            "boutique/scheduling/52"
+          ]
+        },
+        {
+          "root_cause": "kube_scheduler_unavailable",
+          "train": [],
+          "test": [
+            "boutique/infrastructure/25",
+            "boutique/infrastructure/26",
+            "boutique/infrastructure/27",
+            "boutique/infrastructure/28",
+            "boutique/infrastructure/29"
+          ]
+        },
+        {
+          "root_cause": "kubelet_unavailable",
+          "train": [],
+          "test": [
+            "boutique/infrastructure/36",
+            "boutique/infrastructure/37",
+            "boutique/infrastructure/38",
+            "boutique/infrastructure/39",
+            "boutique/infrastructure/40"
+          ]
+        },
+        {
+          "root_cause": "namespace_storage_quota_exceeded",
+          "train": [],
+          "test": [
+            "boutique/admission/57",
+            "boutique/admission/58"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Cascading Service Degradation",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/infrastructure/43",
+        "boutique/infrastructure/44",
+        "boutique/infrastructure/47",
+        "boutique/infrastructure/48",
+        "boutique/performance/7",
+        "boutique/performance/8",
+        "boutique/performance/9",
+        "boutique/performance/10",
+        "boutique/performance/11",
+        "boutique/performance/17",
+        "boutique/performance/18",
+        "boutique/performance/19",
+        "boutique/performance/20",
+        "boutique/performance/21"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "node_network_delay",
+          "train": [],
+          "test": [
+            "boutique/infrastructure/43",
+            "boutique/infrastructure/44"
+          ]
+        },
+        {
+          "root_cause": "node_network_packet_loss",
+          "train": [],
+          "test": [
+            "boutique/infrastructure/47",
+            "boutique/infrastructure/48"
+          ]
+        },
+        {
+          "root_cause": "pod_cpu_overload",
+          "train": [],
+          "test": [
+            "boutique/performance/7",
+            "boutique/performance/8",
+            "boutique/performance/9",
+            "boutique/performance/10",
+            "boutique/performance/11"
+          ]
+        },
+        {
+          "root_cause": "pod_network_delay",
+          "train": [],
+          "test": [
+            "boutique/performance/17",
+            "boutique/performance/18",
+            "boutique/performance/19",
+            "boutique/performance/20",
+            "boutique/performance/21"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Cascading Service Degradation",
+      "system": "train-ticket",
+      "train": [],
+      "test": [
+        "trainticket/performance/25",
+        "trainticket/performance/26",
+        "trainticket/performance/27",
+        "trainticket/performance/28",
+        "trainticket/performance/29",
+        "trainticket/performance/30",
+        "trainticket/performance/31",
+        "trainticket/performance/32",
+        "trainticket/performance/33",
+        "trainticket/performance/34",
+        "trainticket/performance/35",
+        "trainticket/performance/36",
+        "trainticket/performance/37",
+        "trainticket/performance/38",
+        "trainticket/performance/39",
+        "trainticket/performance/40",
+        "trainticket/performance/41",
+        "trainticket/performance/42",
+        "trainticket/performance/43",
+        "trainticket/performance/44",
+        "trainticket/performance/45",
+        "trainticket/performance/46",
+        "trainticket/performance/47"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "node_network_delay",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "node_network_packet_loss",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "pod_cpu_overload",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "pod_network_delay",
+          "train": [],
+          "test": [
+            "trainticket/performance/25",
+            "trainticket/performance/26",
+            "trainticket/performance/27",
+            "trainticket/performance/28",
+            "trainticket/performance/29",
+            "trainticket/performance/30",
+            "trainticket/performance/31",
+            "trainticket/performance/32",
+            "trainticket/performance/33",
+            "trainticket/performance/34",
+            "trainticket/performance/35",
+            "trainticket/performance/36",
+            "trainticket/performance/37",
+            "trainticket/performance/38",
+            "trainticket/performance/39",
+            "trainticket/performance/40",
+            "trainticket/performance/41",
+            "trainticket/performance/42",
+            "trainticket/performance/43",
+            "trainticket/performance/44",
+            "trainticket/performance/45",
+            "trainticket/performance/46",
+            "trainticket/performance/47"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Pod Startup Stuck",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/runtime/27",
+        "boutique/runtime/28",
+        "boutique/runtime/29",
+        "boutique/runtime/30"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "oom_killed",
+          "train": [],
+          "test": [
+            "boutique/runtime/27",
+            "boutique/runtime/28",
+            "boutique/runtime/29",
+            "boutique/runtime/30"
+          ]
+        },
+        {
+          "root_cause": "missing_secret_binding",
+          "train": [],
+          "test": []
+        }
+      ]
+    },
+    {
+      "symptom": "Pod Startup Stuck",
+      "system": "train-ticket",
+      "train": [],
+      "test": [
+        "trainticket/startup/13",
+        "trainticket/startup/14",
+        "trainticket/startup/15",
+        "trainticket/startup/16",
+        "trainticket/startup/17",
+        "trainticket/startup/18",
+        "trainticket/startup/19",
+        "trainticket/startup/20",
+        "trainticket/startup/21",
+        "trainticket/startup/22",
+        "trainticket/startup/23",
+        "trainticket/startup/24"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "oom_killed",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "missing_secret_binding",
+          "train": [],
+          "test": [
+            "trainticket/startup/13",
+            "trainticket/startup/14",
+            "trainticket/startup/15",
+            "trainticket/startup/16",
+            "trainticket/startup/17",
+            "trainticket/startup/18",
+            "trainticket/startup/19",
+            "trainticket/startup/20",
+            "trainticket/startup/21",
+            "trainticket/startup/22",
+            "trainticket/startup/23",
+            "trainticket/startup/24"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Service Call Failure",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/infrastructure/15",
+        "boutique/infrastructure/16",
+        "boutique/infrastructure/17",
+        "boutique/infrastructure/18",
+        "boutique/service/5",
+        "boutique/service/6",
+        "boutique/service/7",
+        "boutique/service/8",
+        "boutique/service/27",
+        "boutique/service/28",
+        "boutique/service/29",
+        "boutique/service/30"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "kube_proxy_unavailable",
+          "train": [],
+          "test": [
+            "boutique/infrastructure/15",
+            "boutique/infrastructure/16",
+            "boutique/infrastructure/17",
+            "boutique/infrastructure/18"
+          ]
+        },
+        {
+          "root_cause": "service_protocol_mismatch",
+          "train": [],
+          "test": [
+            "boutique/service/27",
+            "boutique/service/28",
+            "boutique/service/29",
+            "boutique/service/30"
+          ]
+        },
+        {
+          "root_cause": "service_env_var_address_mismatch",
+          "train": [],
+          "test": [
+            "boutique/service/5",
+            "boutique/service/6",
+            "boutique/service/7",
+            "boutique/service/8"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Image Pull Error",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/startup/8",
+        "boutique/startup/9",
+        "boutique/startup/10",
+        "boutique/startup/11",
+        "boutique/startup/12",
+        "boutique/startup/13",
+        "boutique/startup/28",
+        "boutique/startup/29",
+        "boutique/startup/30",
+        "boutique/startup/31",
+        "boutique/startup/32",
+        "boutique/startup/33",
+        "boutique/startup/34",
+        "boutique/startup/35",
+        "boutique/startup/36",
+        "boutique/startup/37",
+        "boutique/startup/38",
+        "boutique/startup/39",
+        "boutique/startup/40",
+        "boutique/startup/41",
+        "boutique/startup/51",
+        "boutique/startup/52",
+        "boutique/startup/53",
+        "boutique/startup/54",
+        "boutique/startup/55",
+        "boutique/startup/56",
+        "boutique/startup/57",
+        "boutique/startup/58",
+        "boutique/startup/59"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "image_registry_dns_failure",
+          "train": [],
+          "test": [
+            "boutique/startup/8",
+            "boutique/startup/9",
+            "boutique/startup/10",
+            "boutique/startup/11",
+            "boutique/startup/12",
+            "boutique/startup/13"
+          ]
+        },
+        {
+          "root_cause": "missing_image_pull_secret",
+          "train": [],
+          "test": [
+            "boutique/startup/51",
+            "boutique/startup/52",
+            "boutique/startup/53",
+            "boutique/startup/54",
+            "boutique/startup/55",
+            "boutique/startup/56",
+            "boutique/startup/57",
+            "boutique/startup/58",
+            "boutique/startup/59"
+          ]
+        },
+        {
+          "root_cause": "incorrect_image_reference",
+          "train": [],
+          "test": [
+            "boutique/startup/28",
+            "boutique/startup/29",
+            "boutique/startup/30",
+            "boutique/startup/31",
+            "boutique/startup/32",
+            "boutique/startup/33",
+            "boutique/startup/34",
+            "boutique/startup/35",
+            "boutique/startup/36",
+            "boutique/startup/37",
+            "boutique/startup/38",
+            "boutique/startup/39",
+            "boutique/startup/40",
+            "boutique/startup/41"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "PVC Pending",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/scheduling/55",
+        "boutique/scheduling/130",
+        "boutique/scheduling/133",
+        "boutique/scheduling/136",
+        "boutique/scheduling/139",
+        "boutique/scheduling/140"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "pvc_storage_class_mismatch",
+          "train": [],
+          "test": [
+            "boutique/scheduling/136"
+          ]
+        },
+        {
+          "root_cause": "pvc_access_mode_mismatch",
+          "train": [],
+          "test": [
+            "boutique/scheduling/130"
+          ]
+        },
+        {
+          "root_cause": "pvc_capacity_mismatch",
+          "train": [],
+          "test": [
+            "boutique/scheduling/55"
+          ]
+        },
+        {
+          "root_cause": "pv_binding_occupied",
+          "train": [],
+          "test": [
+            "boutique/scheduling/139",
+            "boutique/scheduling/140"
+          ]
+        },
+        {
+          "root_cause": "pvc_selector_mismatch",
+          "train": [],
+          "test": [
+            "boutique/scheduling/133"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Repeated Pod Crashes",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/runtime/5",
+        "boutique/runtime/6",
+        "boutique/runtime/7",
+        "boutique/runtime/8",
+        "boutique/runtime/13",
+        "boutique/runtime/14",
+        "boutique/runtime/15",
+        "boutique/runtime/16",
+        "boutique/runtime/20",
+        "boutique/runtime/21",
+        "boutique/runtime/27",
+        "boutique/runtime/28",
+        "boutique/runtime/29",
+        "boutique/runtime/30",
+        "boutique/startup/62"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "volume_mount_permission_denied",
+          "train": [],
+          "test": [
+            "boutique/startup/62"
+          ]
+        },
+        {
+          "root_cause": "liveness_probe_incorrect_protocol",
+          "train": [],
+          "test": [
+            "boutique/runtime/5",
+            "boutique/runtime/6",
+            "boutique/runtime/7",
+            "boutique/runtime/8"
+          ]
+        },
+        {
+          "root_cause": "liveness_probe_incorrect_port",
+          "train": [],
+          "test": [
+            "boutique/runtime/13",
+            "boutique/runtime/14",
+            "boutique/runtime/15",
+            "boutique/runtime/16"
+          ]
+        },
+        {
+          "root_cause": "liveness_probe_incorrect_timing",
+          "train": [],
+          "test": [
+            "boutique/runtime/20",
+            "boutique/runtime/21"
+          ]
+        },
+        {
+          "root_cause": "service_sidecar_port_conflict",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "service_dns_resolution_failure",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "mysql_invalid_credentials",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "mysql_invalid_port",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "db_connection_exhaustion",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "oom_killed",
+          "train": [],
+          "test": [
+            "boutique/runtime/27",
+            "boutique/runtime/28",
+            "boutique/runtime/29",
+            "boutique/runtime/30"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Repeated Pod Crashes",
+      "system": "train-ticket",
+      "train": [],
+      "test": [
+        "trainticket/runtime/4",
+        "trainticket/runtime/5",
+        "trainticket/runtime/45",
+        "trainticket/runtime/46",
+        "trainticket/runtime/47",
+        "trainticket/runtime/48",
+        "trainticket/runtime/49",
+        "trainticket/runtime/50",
+        "trainticket/runtime/51",
+        "trainticket/runtime/52",
+        "trainticket/runtime/53",
+        "trainticket/runtime/54",
+        "trainticket/runtime/55",
+        "trainticket/runtime/56",
+        "trainticket/runtime/68",
+        "trainticket/runtime/69",
+        "trainticket/runtime/70",
+        "trainticket/runtime/71",
+        "trainticket/runtime/72",
+        "trainticket/runtime/73",
+        "trainticket/runtime/74",
+        "trainticket/runtime/75",
+        "trainticket/runtime/76",
+        "trainticket/runtime/77",
+        "trainticket/runtime/78",
+        "trainticket/runtime/88",
+        "trainticket/runtime/89",
+        "trainticket/runtime/90",
+        "trainticket/runtime/91",
+        "trainticket/runtime/92",
+        "trainticket/runtime/93",
+        "trainticket/runtime/94",
+        "trainticket/runtime/95",
+        "trainticket/runtime/96",
+        "trainticket/service/29",
+        "trainticket/service/30",
+        "trainticket/service/31",
+        "trainticket/service/32",
+        "trainticket/service/33",
+        "trainticket/service/34",
+        "trainticket/service/35",
+        "trainticket/service/36",
+        "trainticket/service/37"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "volume_mount_permission_denied",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "liveness_probe_incorrect_protocol",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "liveness_probe_incorrect_port",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "liveness_probe_incorrect_timing",
+          "train": [],
+          "test": []
+        },
+        {
+          "root_cause": "service_sidecar_port_conflict",
+          "train": [],
+          "test": [
+            "trainticket/runtime/88",
+            "trainticket/runtime/89",
+            "trainticket/runtime/90",
+            "trainticket/runtime/91",
+            "trainticket/runtime/92",
+            "trainticket/runtime/93",
+            "trainticket/runtime/94",
+            "trainticket/runtime/95",
+            "trainticket/runtime/96"
+          ]
+        },
+        {
+          "root_cause": "service_dns_resolution_failure",
+          "train": [],
+          "test": [
+            "trainticket/service/29",
+            "trainticket/service/30",
+            "trainticket/service/31",
+            "trainticket/service/32",
+            "trainticket/service/33",
+            "trainticket/service/34",
+            "trainticket/service/35",
+            "trainticket/service/36",
+            "trainticket/service/37"
+          ]
+        },
+        {
+          "root_cause": "mysql_invalid_credentials",
+          "train": [],
+          "test": [
+            "trainticket/runtime/45",
+            "trainticket/runtime/46",
+            "trainticket/runtime/47",
+            "trainticket/runtime/48",
+            "trainticket/runtime/49",
+            "trainticket/runtime/50",
+            "trainticket/runtime/51",
+            "trainticket/runtime/52",
+            "trainticket/runtime/53",
+            "trainticket/runtime/54",
+            "trainticket/runtime/55",
+            "trainticket/runtime/56"
+          ]
+        },
+        {
+          "root_cause": "mysql_invalid_port",
+          "train": [],
+          "test": [
+            "trainticket/runtime/68",
+            "trainticket/runtime/69",
+            "trainticket/runtime/70",
+            "trainticket/runtime/71",
+            "trainticket/runtime/72",
+            "trainticket/runtime/73",
+            "trainticket/runtime/74",
+            "trainticket/runtime/75",
+            "trainticket/runtime/76",
+            "trainticket/runtime/77",
+            "trainticket/runtime/78"
+          ]
+        },
+        {
+          "root_cause": "db_connection_exhaustion",
+          "train": [],
+          "test": [
+            "trainticket/runtime/4",
+            "trainticket/runtime/5"
+          ]
+        },
+        {
+          "root_cause": "oom_killed",
+          "train": [],
+          "test": []
+        }
+      ]
+    },
+    {
+      "symptom": "Pod NotReady",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/runtime/35",
+        "boutique/runtime/36",
+        "boutique/runtime/37",
+        "boutique/runtime/38",
+        "boutique/runtime/43",
+        "boutique/runtime/44",
+        "boutique/runtime/45"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "readiness_probe_incorrect_protocol",
+          "train": [],
+          "test": [
+            "boutique/runtime/35",
+            "boutique/runtime/36",
+            "boutique/runtime/37",
+            "boutique/runtime/38"
+          ]
+        },
+        {
+          "root_cause": "readiness_probe_incorrect_port",
+          "train": [],
+          "test": [
+            "boutique/runtime/43",
+            "boutique/runtime/44",
+            "boutique/runtime/45"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Empty Endpoints",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/service/16",
+        "boutique/service/17",
+        "boutique/service/18",
+        "boutique/service/19",
+        "boutique/service/20",
+        "boutique/service/21",
+        "boutique/service/22",
+        "boutique/service/43",
+        "boutique/service/44",
+        "boutique/service/45",
+        "boutique/service/46",
+        "boutique/service/47",
+        "boutique/service/48",
+        "boutique/service/49",
+        "boutique/service/50",
+        "boutique/service/51",
+        "boutique/service/52",
+        "boutique/service/53",
+        "boutique/service/54"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "service_selector_mismatch",
+          "train": [],
+          "test": [
+            "boutique/service/43",
+            "boutique/service/44",
+            "boutique/service/45",
+            "boutique/service/46",
+            "boutique/service/47",
+            "boutique/service/48",
+            "boutique/service/49",
+            "boutique/service/50",
+            "boutique/service/51",
+            "boutique/service/52",
+            "boutique/service/53",
+            "boutique/service/54"
+          ]
+        },
+        {
+          "root_cause": "service_port_mapping_mismatch",
+          "train": [],
+          "test": [
+            "boutique/service/16",
+            "boutique/service/17",
+            "boutique/service/18",
+            "boutique/service/19",
+            "boutique/service/20",
+            "boutique/service/21",
+            "boutique/service/22"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "HTTP Status Anomalies",
+      "system": "train-ticket",
+      "train": [],
+      "test": [
+        "trainticket/runtime/11",
+        "trainticket/runtime/12",
+        "trainticket/runtime/13",
+        "trainticket/runtime/14",
+        "trainticket/runtime/15",
+        "trainticket/service/11",
+        "trainticket/service/12",
+        "trainticket/service/13",
+        "trainticket/service/14",
+        "trainticket/service/15",
+        "trainticket/service/16",
+        "trainticket/service/17",
+        "trainticket/service/18",
+        "trainticket/service/19"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "db_readonly_mode",
+          "train": [],
+          "test": [
+            "trainticket/runtime/11",
+            "trainticket/runtime/12",
+            "trainticket/runtime/13",
+            "trainticket/runtime/14",
+            "trainticket/runtime/15"
+          ]
+        },
+        {
+          "root_cause": "gateway_misrouted",
+          "train": [],
+          "test": [
+            "trainticket/service/11",
+            "trainticket/service/12",
+            "trainticket/service/13",
+            "trainticket/service/14",
+            "trainticket/service/15",
+            "trainticket/service/16",
+            "trainticket/service/17",
+            "trainticket/service/18",
+            "trainticket/service/19"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Node NotReady",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/infrastructure/6",
+        "boutique/infrastructure/7",
+        "boutique/infrastructure/8",
+        "boutique/infrastructure/9",
+        "boutique/infrastructure/10",
+        "boutique/infrastructure/36",
+        "boutique/infrastructure/37",
+        "boutique/infrastructure/38",
+        "boutique/infrastructure/39",
+        "boutique/infrastructure/40"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "containerd_unavailable",
+          "train": [],
+          "test": [
+            "boutique/infrastructure/6",
+            "boutique/infrastructure/7",
+            "boutique/infrastructure/8",
+            "boutique/infrastructure/9",
+            "boutique/infrastructure/10"
+          ]
+        },
+        {
+          "root_cause": "kubelet_unavailable",
+          "train": [],
+          "test": [
+            "boutique/infrastructure/36",
+            "boutique/infrastructure/37",
+            "boutique/infrastructure/38",
+            "boutique/infrastructure/39",
+            "boutique/infrastructure/40"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Service Availability Disruption",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/codedefect/30",
+        "boutique/codedefect/31",
+        "boutique/codedefect/32",
+        "boutique/codedefect/33",
+        "boutique/codedefect/42",
+        "boutique/codedefect/43",
+        "boutique/codedefect/44",
+        "boutique/codedefect/45",
+        "boutique/codedefect/46",
+        "boutique/codedefect/47",
+        "boutique/codedefect/48",
+        "boutique/codedefect/49",
+        "boutique/codedefect/50",
+        "boutique/codedefect/58",
+        "boutique/codedefect/59",
+        "boutique/codedefect/70",
+        "boutique/codedefect/71",
+        "boutique/codedefect/76",
+        "boutique/codedefect/77",
+        "boutique/codedefect/78",
+        "boutique/codedefect/79",
+        "boutique/codedefect/80",
+        "boutique/codedefect/90"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "code_wrong_argument_order",
+          "train": [],
+          "test": [
+            "boutique/codedefect/30",
+            "boutique/codedefect/31",
+            "boutique/codedefect/32",
+            "boutique/codedefect/33"
+          ]
+        },
+        {
+          "root_cause": "code_memory_leak",
+          "train": [],
+          "test": [
+            "boutique/codedefect/70",
+            "boutique/codedefect/90"
+          ]
+        },
+        {
+          "root_cause": "code_missing_parameter",
+          "train": [],
+          "test": [
+            "boutique/codedefect/42",
+            "boutique/codedefect/43",
+            "boutique/codedefect/44",
+            "boutique/codedefect/45",
+            "boutique/codedefect/46",
+            "boutique/codedefect/47",
+            "boutique/codedefect/48",
+            "boutique/codedefect/49",
+            "boutique/codedefect/50",
+            "boutique/codedefect/71"
+          ]
+        },
+        {
+          "root_cause": "code_wrong_return",
+          "train": [],
+          "test": [
+            "boutique/codedefect/58",
+            "boutique/codedefect/59",
+            "boutique/codedefect/76",
+            "boutique/codedefect/77",
+            "boutique/codedefect/78",
+            "boutique/codedefect/79",
+            "boutique/codedefect/80"
+          ]
+        }
+      ]
+    },
+    {
+      "symptom": "Service Performance Degradation",
+      "system": "boutique",
+      "train": [],
+      "test": [
+        "boutique/codedefect/64",
+        "boutique/codedefect/65",
+        "boutique/codedefect/66",
+        "boutique/codedefect/67",
+        "boutique/codedefect/68",
+        "boutique/codedefect/69",
+        "boutique/codedefect/72",
+        "boutique/codedefect/73",
+        "boutique/codedefect/74",
+        "boutique/codedefect/75",
+        "boutique/codedefect/83",
+        "boutique/codedefect/84",
+        "boutique/codedefect/85",
+        "boutique/codedefect/86",
+        "boutique/codedefect/87",
+        "boutique/codedefect/88",
+        "boutique/codedefect/89",
+        "boutique/codedefect/91",
+        "boutique/codedefect/92",
+        "boutique/codedefect/93",
+        "boutique/codedefect/94",
+        "boutique/codedefect/95",
+        "boutique/codedefect/96",
+        "boutique/codedefect/97",
+        "boutique/codedefect/98"
+      ],
+      "root_cause_splits": [
+        {
+          "root_cause": "code_busy_loop",
+          "train": [],
+          "test": [
+            "boutique/codedefect/64",
+            "boutique/codedefect/65",
+            "boutique/codedefect/66",
+            "boutique/codedefect/67",
+            "boutique/codedefect/85",
+            "boutique/codedefect/86",
+            "boutique/codedefect/87",
+            "boutique/codedefect/88"
+          ]
+        },
+        {
+          "root_cause": "code_artificial_delay",
+          "train": [],
+          "test": [
+            "boutique/codedefect/68",
+            "boutique/codedefect/69",
+            "boutique/codedefect/89"
+          ]
+        },
+        {
+          "root_cause": "code_excessive_file_reads",
+          "train": [],
+          "test": [
+            "boutique/codedefect/72",
+            "boutique/codedefect/73",
+            "boutique/codedefect/74",
+            "boutique/codedefect/75",
+            "boutique/codedefect/91",
+            "boutique/codedefect/92",
+            "boutique/codedefect/93",
+            "boutique/codedefect/94"
+          ]
+        },
+        {
+          "root_cause": "code_excessive_file_writes",
+          "train": [],
+          "test": [
+            "boutique/codedefect/83",
+            "boutique/codedefect/84",
+            "boutique/codedefect/95",
+            "boutique/codedefect/96",
+            "boutique/codedefect/97",
+            "boutique/codedefect/98"
+          ]
+        }
+      ]
+    }
+  ]
+}

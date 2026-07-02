@@ -1,0 +1,18 @@
+atom_id: runtime.inspect_downstream_db_write_error
+name: inspect_downstream_db_write_error
+intent: 'Inspect the downstream service that emits HTTP 500 to determine whether the failure is
+  caused by database write rejection or read-only database behavior.
+
+  '
+core_action: GetErrorLogs(namespace=<namespace>, service_name=<downstream_service>)
+optional_actions:
+- GetResources(resource_type=deployments, namespace=<namespace>, name=<downstream_workload>) -> GetErrorLogs(namespace=<namespace>,
+  service_name=<downstream_service>)
+- GetRecentLogs(namespace=<namespace>, service_name=<downstream_service>)
+expected_evidence:
+- downstream_error_logs
+- database_write_error
+- sql_error_code
+- read_only_database_error
+- root_cause_evidence
+- root_cause_classified

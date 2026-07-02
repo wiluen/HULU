@@ -1,0 +1,15 @@
+atom_id: scheduling.confirm_node_selector_mismatch
+name: confirm_node_selector_mismatch
+intent: 'Confirm node_selector_mismatch only when the Pod has an explicit nodeSelector and no cluster
+  node carries the required key/value combination. If a matching node exists but is cordoned or blocked
+  by a taint, selector mismatch is refuted.
+
+  '
+core_action: GetAppYAML(app_name=<failing_service>) -> GetClusterConfiguration()
+optional_actions:
+- GetClusterConfiguration()
+expected_evidence:
+- workload_node_selector
+- node_labels
+- selector_matching_nodes
+- node_selector_mismatch_confirmed

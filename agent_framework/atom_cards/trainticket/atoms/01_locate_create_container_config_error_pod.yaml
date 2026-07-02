@@ -1,0 +1,22 @@
+atom_id: startup.locate_create_container_config_error_pod
+name: locate_create_container_config_error_pod
+intent: 'Locate the TrainTicket workload pod blocked during startup with CreateContainerConfigError,
+  while retaining deployment and alert context for later configuration inspection.
+
+  '
+core_action: GetResources(resource_type=pods, namespace=<namespace>)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, output_wide=true)
+- GetAlerts(namespace=<namespace>) -> GetResources(resource_type=pods, namespace=<namespace>)
+- GetResources(resource_type=deployments, namespace=<namespace>) -> GetResources(resource_type=pods,
+  namespace=<namespace>)
+- GetResources(resource_type=deployments, namespace=<namespace>, name=<alerted_service>) -> GetResources(resource_type=pods,
+  namespace=<namespace>, show_labels=true)
+expected_evidence:
+- startup_failed_pod
+- affected_workload
+- affected_deployment_health
+- container_waiting_reason
+- create_container_config_error
+- required_secret_reference
+- required_configmap_reference

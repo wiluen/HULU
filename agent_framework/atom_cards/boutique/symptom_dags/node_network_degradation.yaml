@@ -1,0 +1,43 @@
+system: boutique
+symptom_id: node_network_degradation
+name: node network degradation
+description: Compiled symptom DAG for node-level latency, packet loss, node-correlated service slowdown,
+  and cross-node connectivity differences. Shared atoms localize the suspect node and inspect node-network
+  components once before preserving kube-proxy, node-delay, and packet-loss confirmations. Meaningful
+  TCP Retransmission evidence on the same suspect node distinguishes packet loss from ordinary node network
+  delay.
+surface_signals:
+- performance alert indicates node network degradation
+- multiple services degrade on the same node
+- traffic quality differs by node placement
+- node-level latency or packet-loss symptom is reported
+- the same service is reachable from some nodes but not from one node
+- cross-node connectivity differs by source or destination node
+entry_atoms:
+- shared.locate_node_network_scope
+nodes:
+  shared.locate_node_network_scope:
+    atom_file: ../atoms/03_locate_node_network_scope.yaml
+    next:
+    - shared.localize_degraded_node
+  shared.localize_degraded_node:
+    atom_file: ../atoms/04_localize_degraded_node.yaml
+    next:
+    - shared.inspect_node_network_components
+    - performance.confirm_node_network_delay_from_node_status
+    - performance.inspect_service_logs_for_network_packet_loss
+  shared.inspect_node_network_components:
+    atom_file: ../atoms/05_inspect_node_network_components.yaml
+    next:
+    - shared.confirm_kube_proxy_unavailable
+    - performance.confirm_node_network_delay_from_node_status
+    - performance.inspect_service_logs_for_network_packet_loss
+  shared.confirm_kube_proxy_unavailable:
+    atom_file: ../atoms/06_confirm_kube_proxy_unavailable.yaml
+    next: []
+  performance.confirm_node_network_delay_from_node_status:
+    atom_file: ../atoms/09_confirm_node_network_delay.yaml
+    next: []
+  performance.inspect_service_logs_for_network_packet_loss:
+    atom_file: ../atoms/10_confirm_node_network_packet_loss.yaml
+    next: []

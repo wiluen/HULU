@@ -1,0 +1,19 @@
+atom_id: runtime.inspect_representative_db_connection_crash
+name: inspect_representative_db_connection_crash
+intent: 'Inspect a representative crashing service log to classify whether the shared crash pattern
+  is caused by database connection exhaustion.
+
+  '
+core_action: GetErrorLogs(namespace=<namespace>, service_name=<affected_service>)
+optional_actions:
+- GetRecentLogs(namespace=<namespace>, service_name=<affected_service>)
+- DescribeResource(resource_type=pod, namespace=<namespace>, name=<affected_pod>) -> GetErrorLogs(namespace=<namespace>,
+  service_name=<affected_service>)
+expected_evidence:
+- pod_state_details
+- application_error_logs
+- crash_reason
+- db_connection_exhaustion
+- connection_pool_exhausted
+- too_many_connections
+- pod_exit_error_code_1_no_root_cause

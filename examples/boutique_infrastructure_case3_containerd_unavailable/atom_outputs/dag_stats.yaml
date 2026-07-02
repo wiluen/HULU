@@ -1,0 +1,14 @@
+traces: 20
+total_edges: 11
+total_transitions: 38
+unmapped_atoms: 228
+skipped_candidate_files: 26
+entry_nodes:
+  m3: 17
+  m1: 3
+exit_nodes:
+  m6: 16
+  m7: 2
+  m5: 1
+  m8: 1
+backbone_length: 3

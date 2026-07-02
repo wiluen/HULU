@@ -1,0 +1,28 @@
+atom_id: admission.classify_pod_creation_admission_failure
+name: classify_pod_creation_admission_failure
+intent: Classify the reason for pod creation failure by inspecting deployment conditions, ReplicaSet events,
+  and pod template/admission evidence.
+core_action: DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<application_namespace>)
+optional_actions:
+- DescribeResource(resource_type=deployment, name=<target_workload>, namespace=<application_namespace>)
+  -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<application_namespace>)
+- GetResources(resource_type=replicasets, namespace=<application_namespace>, label_selector=app=<target_workload>)
+  -> DescribeResource(resource_type=replicaset, name=<target_replicaset>, namespace=<application_namespace>)
+- GetResources(resource_type=deployments, namespace=<application_namespace>) -> DescribeResource(resource_type=deployment,
+  name=<target_workload>, namespace=<application_namespace>)
+- GetAppYAML(app_name=<target_workload>)
+expected_evidence:
+- deployment_conditions
+- deployment_condition_failure
+- deployment_replica_status
+- associated_replicaset_name
+- replicaset_reference
+- replicaset_creation_errors
+- admission_failure_reason
+- admission_error_message
+- service_account_name
+- suspected_missing_service_account
+- quota_exceeded_event
+- quota_type_exceeded
+- pod_quota_limit_reached
+- creation_failure_reason

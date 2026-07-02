@@ -1,0 +1,18 @@
+atom_id: service.exclude_backend_route_owner_failure
+name: exclude_backend_route_owner_failure
+intent: |
+  Check whether the backend associated with the failing route or HTTP error is itself unhealthy,
+  misconfigured, or unreachable before attributing the symptom to gateway route mapping.
+core_action: GetResources(resource_type=deployments, namespace=<namespace>, name=<affected_backend>) -> GetResources(resource_type=services, namespace=<namespace>, name=<affected_backend>, output_yaml=true) -> GetErrorLogs(namespace=<namespace>, service_name=<affected_backend>)
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, name=<affected_backend_pod>, show_labels=true) -> GetAppYAML(app_name=<affected_backend>)
+- DescribeResource(resource_type=pod, name=<affected_backend_pod>, namespace=<namespace>) -> CheckServiceConnectivity(service_name=<affected_backend>,
+  port=<backend_port>, namespace=<namespace>)
+- GetRecentLogs(namespace=<namespace>, service_name=<affected_backend>)
+expected_evidence:
+- backend_deployment_health
+- backend_service_configuration
+- backend_pod_health
+- backend_connectivity
+- backend_error_logs
+- backend_failure_excluded

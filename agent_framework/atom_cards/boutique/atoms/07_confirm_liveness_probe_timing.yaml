@@ -1,0 +1,16 @@
+atom_id: runtime.confirm_liveness_probe_timing
+name: confirm_liveness_probe_timing
+intent: Confirm whether liveness probe timing misconfiguration causes pod restarts by inspecting pod events,
+  container state, and probe timing configuration.
+core_action: DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+optional_actions:
+- GetAppYAML(app_name=<failing_app>)
+- DescribeResource(resource_type=pod, name=<failing_pod>, namespace=<namespace>)
+expected_evidence:
+- probe_failure_events
+- effective_probe_configuration
+- container_termination_reason
+- pod_events
+- liveness_probe_timing_configuration
+- liveness_probe_timing_config_from_yaml
+- root_cause_confirmation

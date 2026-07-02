@@ -1,0 +1,26 @@
+atom_id: shared.locate_service_connectivity_failure
+name: locate_service_connectivity_failure
+intent: 'Localize the failed downstream Service and calling path when pods are healthy but DNS, connection,
+  endpoint, or service traffic still fails.
+
+  '
+core_action: 'GetServiceDependencies(service_name=<entrypoint_service>) -> GetErrorLogs(namespace=<namespace>,
+  service_name=<entrypoint_service>)
+
+  '
+optional_actions:
+- GetResources(resource_type=pods, namespace=<namespace>, output_wide=true) -> GetResources(resource_type=services,
+  namespace=<namespace>)
+- GetErrorLogs(namespace=<namespace>, service_name=<entrypoint_service>)
+- CheckServiceConnectivity(service_name=<suspected_downstream_service>, port=<service_port>, namespace=<namespace>)
+expected_evidence:
+- pod_health_status
+- service_inventory
+- entrypoint_service
+- service_dependency_graph
+- calling_service
+- failed_dependency
+- failing_service
+- failing_service_port
+- connectivity_failure_pattern
+- dns_resolution_failure_pattern

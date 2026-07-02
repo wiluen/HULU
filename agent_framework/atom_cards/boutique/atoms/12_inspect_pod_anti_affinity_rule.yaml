@@ -1,0 +1,18 @@
+atom_id: scheduling.inspect_pod_anti_affinity_rule
+name: inspect_pod_anti_affinity_rule
+intent: 'Inspect required pod anti-affinity, its labelSelector/topologyKey, desired replicas, current
+  matching-Pod distribution, and schedulable topology domains. Merely finding an anti-affinity rule is
+  not confirmation; the rule must leave too few valid placements for the desired replicas.
+
+  '
+core_action: GetAppYAML(app_name=<failing_service>) -> GetResources(resource_type=pods, namespace=<namespace>,
+  output_wide=true) -> GetClusterConfiguration()
+optional_actions:
+- GetAppYAML(app_name=<failing_service>) -> GetClusterConfiguration()
+expected_evidence:
+- required_pod_anti_affinity
+- anti_affinity_label_selector
+- topology_key
+- desired_replicas
+- matching_pod_distribution
+- schedulable_topology_domains

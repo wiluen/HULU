@@ -1,0 +1,16 @@
+atom_id: codedefect.confirm_memory_leak_code
+name: confirm_memory_leak_code
+intent: 'Confirm code_memory_leak only when retrieved source shows non-file allocation growth, unbounded
+  collection growth, or retained references that explain the OOMKilled event. Repeated or unbounded file
+  reads are a distinct code_excessive_file_reads root cause; if file I/O is the concrete growth mechanism,
+  reject this branch and load confirm_excessive_file_reads_code.
+
+  '
+core_action: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=<relevant_source_file>)
+optional_actions:
+- ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+- ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=main.go)
+expected_evidence:
+- source_file_content
+- memory_allocation_pattern
+- root_cause_confirmation

@@ -1,0 +1,17 @@
+atom_id: performance.inspect_service_logs_for_network_packet_loss
+name: confirm_node_network_packet_loss
+intent: 'Confirm node_network_packet_loss from a meaningful TCP Retransmission increase on the same suspect
+  node that hosts the affected services. Timeout, Unavailable, DeadlineExceeded, traffic-drop, or latency
+  evidence is supportive but is not sufficient without the node-aligned retransmission signal.
+
+  '
+core_action: GetAlerts() -> GetErrorLogs(namespace=<application_namespace>, service_name=<service_name>)
+optional_actions:
+- GetErrorLogs(namespace=<application_namespace>, service_name=<service_name>)
+expected_evidence:
+- suspect_node
+- high_magnitude_tcp_retransmission
+- retransmission_node_matches_suspect_node
+- affected_services_on_suspect_node
+- packet_loss_supporting_timeouts
+- node_network_packet_loss_supported

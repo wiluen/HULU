@@ -1,0 +1,53 @@
+system: boutique
+symptom_id: pending_pod_storage_dependency
+name: pending pod storage dependency
+description: Compiled symptom DAG for a Pending pod blocked by a missing, Pending, or unbound PVC. Shared
+  atoms locate the workload, distinguish absent PVC from existing unbound PVC, and inspect PVC/PV compatibility
+  once before exposing independent binding, access-mode, capacity, selector, storage-class, or quota confirmation
+  branches.
+surface_signals:
+- pod is Pending with PVC-related event
+- PersistentVolumeClaim is unbound
+- scheduler reports unbound immediate PersistentVolumeClaims
+- storage-backed workload cannot schedule because volume binding is unresolved
+- pod is Pending because a PVC or storage dependency is missing
+- expected PVC is absent
+- pod events point to a storage claim creation dependency
+entry_atoms:
+- shared.locate_pending_storage_workload
+nodes:
+  shared.locate_pending_storage_workload:
+    atom_file: ../atoms/01_locate_pending_storage_workload.yaml
+    next:
+    - shared.classify_pod_pvc_dependency
+  shared.classify_pod_pvc_dependency:
+    atom_file: ../atoms/02_classify_pod_pvc_dependency.yaml
+    next:
+    - shared.classify_pvc_pv_compatibility
+    - admission.confirm_namespace_storage_quota
+  shared.classify_pvc_pv_compatibility:
+    atom_file: ../atoms/03_classify_pvc_pv_compatibility.yaml
+    next:
+    - scheduling.confirm_pv_binding_occupied
+    - scheduling.confirm_pvc_access_mode_mismatch
+    - scheduling.confirm_pvc_capacity_mismatch
+    - scheduling.confirm_pvc_selector_mismatch
+    - scheduling.confirm_pvc_storage_class_mismatch
+  scheduling.confirm_pv_binding_occupied:
+    atom_file: ../atoms/04_confirm_pv_binding_occupied.yaml
+    next: []
+  scheduling.confirm_pvc_access_mode_mismatch:
+    atom_file: ../atoms/14_confirm_pvc_access_mode_mismatch.yaml
+    next: []
+  scheduling.confirm_pvc_capacity_mismatch:
+    atom_file: ../atoms/15_confirm_pvc_capacity_mismatch.yaml
+    next: []
+  scheduling.confirm_pvc_selector_mismatch:
+    atom_file: ../atoms/16_confirm_pvc_selector_mismatch.yaml
+    next: []
+  scheduling.confirm_pvc_storage_class_mismatch:
+    atom_file: ../atoms/05_confirm_pvc_storage_class_mismatch.yaml
+    next: []
+  admission.confirm_namespace_storage_quota:
+    atom_file: ../atoms/09_confirm_namespace_storage_quota.yaml
+    next: []

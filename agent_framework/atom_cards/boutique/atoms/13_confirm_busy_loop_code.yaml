@@ -1,0 +1,17 @@
+atom_id: codedefect.confirm_busy_loop_code
+name: confirm_busy_loop_code
+intent: 'Confirm code_busy_loop when an active CPU-intensive loop or busy-wait explains the observed CPU
+  saturation or latency. Concrete active-spin evidence remains a busy loop even if the same path also
+  contains a sleep expression; a genuinely blocking delay without active spinning belongs to code_artificial_delay.
+
+  '
+core_action: GetSourceCode(app_name=<service_name>, file_path=main.go)
+optional_actions:
+- GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+- ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=main.go)
+expected_evidence:
+- source_code_evidence
+- busy_loop_found
+- non_busy_loop_code_pattern
+- root_cause_confirmation
+- code_defect_pattern

@@ -1,0 +1,22 @@
+atom_id: runtime.trace_missing_backend_dependency
+name: trace_missing_backend_dependency
+intent: 'Use service logs, dependency graph, and connectivity checks to determine whether the
+  request failure points to a downstream service whose backend instances are missing.
+
+  '
+core_action: GetErrorLogs(namespace=<namespace>, service_name=<affected_service>) -> GetServiceDependencies(service_name=<affected_service>) -> CheckServiceConnectivity(service_name=<downstream_service>, port=<service_port>, namespace=<namespace>)
+optional_actions:
+- GetRecentLogs(namespace=<namespace>, service_name=<affected_service>)
+- GetServiceDependencies(service_name=<affected_service>)
+- CheckServiceConnectivity(service_name=<downstream_service>, port=<service_port>, namespace=<namespace>)
+- GetAppYAML(app_name=<affected_service>)
+expected_evidence:
+- error_log_analysis
+- failure_source_service
+- downstream_service_identified
+- downstream_service_instance_missing
+- downstream_service_candidates
+- service_dependencies
+- downstream_connectivity_status
+- unreachable_downstream
+- database_healthy

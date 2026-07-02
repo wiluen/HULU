@@ -1,0 +1,17 @@
+atom_id: shared.attribute_observed_cpu_overload
+name: attribute_observed_cpu_overload
+intent: 'Attribute the observed CPU saturation to pod_cpu_overload only after source inspection finds
+  no busy-loop or other supported code-level CPU defect.
+
+  '
+core_action: 'Reuse CPU metric, pod/resource context, and shared.triage_performance_source evidence; no
+  additional tool call is required.
+
+  '
+optional_actions: []
+expected_evidence:
+- observed_cpu_saturation
+- source_code_review_summary
+- no_supported_cpu_code_defect
+- cpu_limit_context
+- pod_cpu_overload_attributed

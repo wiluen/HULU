@@ -1,0 +1,14 @@
+atom_id: runtime.confirm_probe_protocol_mismatch
+name: confirm_probe_protocol_mismatch
+intent: Confirm liveness or readiness probe protocol mismatch by inspecting workload YAML probe protocol
+  settings.
+core_action: GetAppYAML(app_name=<failing_app>)
+optional_actions:
+- GetAppYAML(app_name=<failing_service>)
+expected_evidence:
+- deployment_yaml
+- liveness_probe_config
+- readiness_probe_config
+- protocol_consistency
+- probe_protocol_mismatch_confirmed
+- root_cause_confirmed

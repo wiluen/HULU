@@ -1,0 +1,21 @@
+atom_id: admission.confirm_namespace_pod_resource_quota
+name: confirm_namespace_pod_resource_quota
+intent: Confirm whether a namespace ResourceQuota for pod count, CPU requests, or memory requests is exhausted
+  and blocking pod creation.
+core_action: GetResources(resource_type=resourcequotas, namespace=<application_namespace>)
+optional_actions:
+- GetResources(resource_type=resourcequotas, namespace=<application_namespace>) -> DescribeResource(resource_type=resourcequota,
+  name=<resource_quota>, namespace=<application_namespace>)
+- GetResources(resource_type=resourcequota, namespace=<application_namespace>)
+expected_evidence:
+- namespace_quota_status
+- quota_resource_type
+- quota_used_value
+- quota_hard_limit
+- quota_exceeded_evidence
+- cpu_quota_exhausted
+- memory_request_quota_match
+- pod_quota_exhausted_confirmed
+- pod_memory_request
+- quota_limit_match
+- root_cause_confirmation

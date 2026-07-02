@@ -1,0 +1,14 @@
+atom_id: codedefect.confirm_excessive_file_writes_code
+name: confirm_excessive_file_writes_code
+intent: 'Confirm whether repeated or unbounded file writes in the affected service''s source code explain
+  FILESYSTEM_WRITE_SURGE / abnormal fs_write_bytes.
+
+  '
+core_action: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=<relevant_source_file>)
+optional_actions:
+- GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+- GetSourceCode(app_name=<service_name>, file_path=main.go)
+expected_evidence:
+- source_code_evidence
+- repeated_or_unbounded_file_write_path
+- code_excessive_file_writes_confirmed

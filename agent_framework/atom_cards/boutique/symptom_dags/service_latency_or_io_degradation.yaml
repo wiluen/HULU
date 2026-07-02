@@ -1,0 +1,43 @@
+system: boutique
+symptom_id: service_latency_or_io_degradation
+name: service latency or io degradation
+description: Compiled symptom DAG for severe service latency, slow response, and slow-response and filesystem-write
+  degradation. Shared atoms inspect service context and source code once. Artificial delay, busy-loop,
+  and excessive file writes are confirmed directly; pod-network delay is attributed only after supported
+  code defects and visible dependencies are excluded. Busy loops may also be reached through the CPU-saturation
+  symptom.
+surface_signals:
+- application service has severe latency or slow response
+- service latency degradation is reported
+- downstream timeout appears in service logs
+- FILESYSTEM_WRITE_SURGE or abnormal fs_write_bytes is reported
+entry_atoms:
+- shared.locate_service_latency_io_scope
+nodes:
+  shared.locate_service_latency_io_scope:
+    atom_file: ../atoms/02_locate_service_latency_io_scope.yaml
+    next:
+    - shared.inspect_latency_io_service_context
+  shared.inspect_latency_io_service_context:
+    atom_file: ../atoms/05_inspect_latency_io_service_context.yaml
+    next:
+    - shared.triage_performance_source
+  shared.triage_performance_source:
+    atom_file: ../atoms/03_triage_performance_source.yaml
+    next:
+    - codedefect.confirm_artificial_delay_code
+    - codedefect.confirm_busy_loop_code
+    - codedefect.confirm_excessive_file_writes_code
+    - shared.attribute_pod_network_delay_after_code_exclusion
+  codedefect.confirm_artificial_delay_code:
+    atom_file: ../atoms/12_confirm_artificial_delay_code.yaml
+    next: []
+  codedefect.confirm_busy_loop_code:
+    atom_file: ../atoms/13_confirm_busy_loop_code.yaml
+    next: []
+  codedefect.confirm_excessive_file_writes_code:
+    atom_file: ../atoms/09_confirm_excessive_file_writes_code.yaml
+    next: []
+  shared.attribute_pod_network_delay_after_code_exclusion:
+    atom_file: ../atoms/08_attribute_pod_network_delay_after_code_exclusion.yaml
+    next: []

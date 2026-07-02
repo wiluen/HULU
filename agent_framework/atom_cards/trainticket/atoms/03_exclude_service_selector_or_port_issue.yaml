@@ -1,0 +1,21 @@
+atom_id: runtime.exclude_service_selector_or_port_issue
+name: exclude_service_selector_or_port_issue
+intent: 'Exclude Service selector, target port, application YAML, and sibling-service configuration
+  issues before confirming that the observed missing backend is due to a scaled-to-zero Deployment.
+
+  '
+core_action: DescribeResource(resource_type=service, name=<affected_service>, namespace=<namespace>) -> DescribeResource(resource_type=deployment, name=<affected_workload>, namespace=<namespace>)
+optional_actions:
+- GetResources(resource_type=deployments, namespace=<namespace>, name=<related_service>)
+- GetAppYAML(app_name=<affected_service>)
+- GetResources(resource_type=services, namespace=<namespace>, name=<affected_service>, output_yaml=true)
+expected_evidence:
+- service_selector_and_port_config
+- selector_mismatch_excluded
+- service_configuration_correct
+- service_misconfiguration_excluded
+- app_configuration_yaml
+- configuration_validity
+- other_service_replica_status
+- cross_service_comparison
+- deployment_configuration

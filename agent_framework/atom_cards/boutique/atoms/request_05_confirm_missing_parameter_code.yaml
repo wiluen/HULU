@@ -1,0 +1,19 @@
+atom_id: codedefect.confirm_missing_parameter_code
+name: confirm_missing_parameter_code
+intent: 'Confirm code_missing_parameter when required request data is made absent before use: omitted
+  from a request, assigned nil, overwritten with an empty string, or replaced by an empty/default value.
+  This includes code such as currency = "" or productID = "" even when the downstream consequence is an
+  error response. Do not reinterpret that downstream error as code_wrong_return, and require an actual
+  swap of existing meaningful values before considering code_wrong_argument_order.
+
+  '
+core_action: ListCodeFiles(app_name=<service_name>) -> GetSourceCode(app_name=<service_name>, file_path=<candidate_source_file>)
+optional_actions:
+- GetSourceCode(app_name=<service_name>, file_path=rpc.go)
+- GetSourceCode(app_name=<service_name>, file_path=handlers.go)
+- GetSourceCode(app_name=<service_name>, file_path=main.go)
+expected_evidence:
+- source_code_evidence
+- required_parameter
+- parameter_cleared_or_omitted
+- code_missing_parameter_confirmed

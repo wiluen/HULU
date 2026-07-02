@@ -1,0 +1,11 @@
+atom_id: shared.confirm_kubelet_unavailable
+name: confirm_kubelet_unavailable
+intent: 'Confirm from existing node-service and node-readiness evidence that kubelet is unavailable on
+  the affected worker node.
+
+  '
+core_action: Confirm from existing node-service and readiness evidence without another tool call.
+optional_actions: []
+expected_evidence:
+- root_cause_confirmation
+- kubelet_service_status

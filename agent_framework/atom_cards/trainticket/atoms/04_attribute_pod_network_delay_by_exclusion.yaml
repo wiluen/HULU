@@ -1,0 +1,22 @@
+atom_id: performance.attribute_pod_network_delay_by_exclusion
+name: attribute_pod_network_delay_by_exclusion
+intent: 'Confirm root cause pod_network_delay by inspecting recent application logs for normal internal processing
+  despite externally observed latency degradation, after pod health and application errors have been
+  excluded. This is an exclusion-based attribution because chaosblade-injected pod network delay leaves
+  no durable configuration artifact. The terminal root cause label emitted by this atom is pod_network_delay.
+
+  '
+core_action: GetRecentLogs(namespace=<namespace>, service_name=<dominant_latency_service>)
+optional_actions:
+- GetRecentLogs(namespace=<namespace>, service_name=<secondary_latency_service>)
+- GetRecentLogs(namespace=<namespace>, service_name=<dependent_service>)
+expected_evidence:
+- recent_log_analysis
+- internal_processing_vs_external_latency_discrepancy
+- pod_surface_health_confirmed
+- application_errors_excluded
+- no_direct_delay_artifact_expected
+- exclusion_based_network_delay_attribution
+- pod_network_delay_attribution
+- root_cause_pod_network_delay
+- root_cause_confirmation
